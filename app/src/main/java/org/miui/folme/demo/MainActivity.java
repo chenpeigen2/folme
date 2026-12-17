@@ -17,6 +17,7 @@ import java.util.Random;
 
 import org.miui.animation.Folme;
 import org.miui.animation.FolmeEase;
+import org.miui.animation.IHoverStyle;
 import org.miui.animation.ITouchStyle;
 import org.miui.animation.base.AnimConfig;
 import org.miui.animation.controller.AnimState;
@@ -24,9 +25,14 @@ import org.miui.animation.listener.EngineListener;
 import org.miui.animation.listener.TransitionListener;
 import org.miui.animation.listener.UpdateInfo;
 import org.miui.animation.physics.FlingAnimation;
+import org.miui.animation.physics.SpringAnimation;
+import org.miui.animation.physics.SpringAnimationSet;
+import org.miui.animation.physics.SpringForce;
+import org.miui.animation.physics.SpringStepForce;
 import org.miui.animation.property.ViewProperty;
 import org.miui.animation.property.ViewPropertyExt;
 import org.miui.animation.styles.AlphaBlendingStateEffect;
+import org.miui.animation.styles.ColorStateEffect;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -51,6 +57,9 @@ public class MainActivity extends AppCompatActivity {
     private final Random random = new Random();
     private EngineListener engineListener;
     private AlphaBlendingStateEffect alphaStateEffect;
+    private ColorStateEffect colorStateEffect;
+    private boolean isHovered = false;
+    private boolean isStepAtEnd = false;
 
     @SuppressLint("ClickableViewAccessibility")
     @Override
@@ -65,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
         setupPagePhysics();
         setupPageGesture();
         setupPageMorph();
+        setupPageApi();
     }
 
     private void setupEngineBadge() {
@@ -98,13 +108,15 @@ public class MainActivity extends AppCompatActivity {
                 findViewById(R.id.tabTouch),
                 findViewById(R.id.tabPhysics),
                 findViewById(R.id.tabGesture),
-                findViewById(R.id.tabMorph)
+                findViewById(R.id.tabMorph),
+                findViewById(R.id.tabApi)
         };
         View[] pages = new View[]{
                 findViewById(R.id.pageTouch),
                 findViewById(R.id.pagePhysics),
                 findViewById(R.id.pageGesture),
-                findViewById(R.id.pageMorph)
+                findViewById(R.id.pageMorph),
+                findViewById(R.id.pageApi)
         };
         for (int i = 0; i < tabs.length; i++) {
             final int index = i;
@@ -476,6 +488,135 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnGauge100).setOnClickListener(v -> Folme.useValue(gaugeHolder).to("gauge", 100f, gaugeConfig));
         findViewById(R.id.btnGaugeRand).setOnClickListener(v ->
                 Folme.useValue(gaugeHolder).to("gauge", 10f + random.nextInt(91), gaugeConfig));
+    }
+
+    private void setupPageApi() {
+        // 1. One-Click 16-case API Self-Test
+        TextView tvSummary = findViewById(R.id.tvSelfTestSummary);
+        TextView tvLog = findViewById(R.id.tvSelfTestLog);
+        View apiBox = findViewById(R.id.apiBox);
+        TextView colorEffectBox = findViewById(R.id.colorEffectBox);
+        FolmeApiSelfTest selfTest = new FolmeApiSelfTest();
+
+        findViewById(R.id.btnRunSelfTest).setOnClickListener(v -> {
+            tvLog.setText("Running 16 API tests...");
+            selfTest.runAll(apiBox, colorEffectBox, (report, passed, failed, total, finished) -> {
+                tvLog.setText(report);
+                tvSummary.setText(String.format(Locale.US, "进度：%d/%d PASS, %d FAIL%s",
+                        passed, total, failed, finished ? "（已完成）" : "..."));
+                tvSummary.setTextColor(failed > 0 ? 0xFFDC2626 : (finished ? 0xFF059669 : 0xFF0284C7));
+            });
+        });
+
+        // 2. Global Time Ratio
+        TextView tvTimeRatio = findViewById(R.id.tvTimeRatio);
+        View.OnClickListener ratioClick = v -> {
+            float r = 1.0f;
+            int id = v.getId();
+            if (id == R.id.btnRatio025) r = 0.25f;
+            else if (id == R.id.btnRatio050) r = 0.50f;
+            else if (id == R.id.btnRatio200) r = 2.00f;
+            Folme.setAnimPlayRatio(r);
+            tvTimeRatio.setText(String.format(Locale.US, "全局动画速率 Folme.setAnimPlayRatio = %.2fx", Folme.getTimeRatio()));
+        };
+        findViewById(R.id.btnRatio025).setOnClickListener(ratioClick);
+        findViewById(R.id.btnRatio050).setOnClickListener(ratioClick);
+        findViewById(R.id.btnRatio100).setOnClickListener(ratioClick);
+        findViewById(R.id.btnRatio200).setOnClickListener(ratioClick);
+
+        // 3. Chained State API: fromTo + then + setSpecial + setDelay + focusProperty + resetTo
+        View apiTrack = findViewById(R.id.apiTrack);
+        TextView tvChainLifecycle = findViewById(R.id.tvChainLifecycle);
+        findViewById(R.id.btnApiFromToThen).setOnClickListener(v -> {
+            float maxX = Math.max(200f, apiTrack.getWidth() - apiTrack.getPaddingLeft()
+                    - apiTrack.getPaddingRight() - apiBox.getWidth());
+            AnimConfig cfg = new AnimConfig()
+                    .setEase(FolmeEase.spring(0.75f, 0.42f))
+                    .setSpecial(ViewProperty.ROTATION, FolmeEase.bounce(650))
+                    .addListeners(new TransitionListener() {
+                        @Override
+                        public void onBegin(Object toTag) {
+                            tvChainLifecycle.setText("Lifecycle: onBegin(" + toTag + ")");
+                        }
+
+                        @Override
+                        public void onComplete(Object toTag) {
+                            tvChainLifecycle.setText("Lifecycle: onComplete(" + toTag + ")");
+                        }
+                    });
+            cfg.addFocusPropertyForComplete(ViewProperty.TRANSLATION_X);
+            AnimState from = new AnimState("start")
+                    .add(ViewProperty.TRANSLATION_X, 0f)
+                    .add(ViewProperty.ROTATION, 0f)
+                    .add(ViewProperty.SCALE_X, 0.85f)
+                    .add(ViewProperty.SCALE_Y, 0.85f);
+            AnimState mid = new AnimState("mid")
+                    .add(ViewProperty.TRANSLATION_X, maxX)
+                    .add(ViewProperty.ROTATION, 360f)
+                    .add(ViewProperty.SCALE_X, 1.15f)
+                    .add(ViewProperty.SCALE_Y, 1.15f);
+            AnimState end = new AnimState("back")
+                    .add(ViewProperty.TRANSLATION_X, maxX * 0.4f)
+                    .add(ViewProperty.ROTATION, 180f)
+                    .add(ViewProperty.SCALE_X, 1.0f)
+                    .add(ViewProperty.SCALE_Y, 1.0f);
+            Folme.use(apiBox).state().fromTo(from, mid, cfg).then(end, new AnimConfig().setDelay(180).setEase(FolmeEase.spring(0.7f, 0.35f)));
+        });
+
+        findViewById(R.id.btnApiResetTo).setOnClickListener(v -> {
+            Folme.use(apiBox).state().resetTo(new AnimState("zero")
+                    .add(ViewProperty.TRANSLATION_X, 0f)
+                    .add(ViewProperty.ROTATION, 0f)
+                    .add(ViewProperty.SCALE_X, 1f)
+                    .add(ViewProperty.SCALE_Y, 1f));
+            tvChainLifecycle.setText("Lifecycle: resetTo(zero)");
+        });
+
+        // 4. Folme 4.0 ColorStateEffect + IHoverStyle + IVarFontStyle
+        colorStateEffect = new ColorStateEffect(colorEffectBox::setBackgroundColor);
+        colorStateEffect.normalColor = 0xFF2563EB;
+        colorStateEffect.pressedColor = 0xFF7C3AED;
+        colorStateEffect.hoveredColor = 0xFF0EA5E9;
+        colorStateEffect.disabledColor = 0xFF94A3B8;
+        colorStateEffect.setEnableAnim(true);
+        colorStateEffect.initStates();
+
+        findViewById(R.id.btnColorEffNormal).setOnClickListener(v ->
+                colorStateEffect.onStateChange(new int[]{android.R.attr.state_enabled}));
+        findViewById(R.id.btnColorEffPress).setOnClickListener(v ->
+                colorStateEffect.onStateChange(new int[]{android.R.attr.state_enabled, android.R.attr.state_pressed}));
+        findViewById(R.id.btnColorEffDisable).setOnClickListener(v ->
+                colorStateEffect.onStateChange(new int[]{}));
+        findViewById(R.id.btnHoverToggle).setOnClickListener(v -> {
+            isHovered = !isHovered;
+            IHoverStyle hover = Folme.useAt(colorEffectBox).hover().setEffect(IHoverStyle.HoverEffect.FLOATED);
+            if (isHovered) {
+                hover.hoverEnter();
+                Folme.useVarFontAt(colorEffectBox, Folme.FontType.MIUI, 400).to(700);
+            } else {
+                hover.hoverExit();
+                Folme.useVarFontAt(colorEffectBox, Folme.FontType.MIUI, 700).to(400);
+            }
+        });
+
+        // 5. :animation SpringStepForce + SpringAnimationSet
+        View stepTrack = findViewById(R.id.stepTrack);
+        View stepBox = findViewById(R.id.stepBox);
+        findViewById(R.id.btnRunStepForce).setOnClickListener(v -> {
+            isStepAtEnd = !isStepAtEnd;
+            float targetX = isStepAtEnd ? Math.max(200f, stepTrack.getWidth() - stepTrack.getPaddingLeft()
+                    - stepTrack.getPaddingRight() - stepBox.getWidth()) : 0f;
+            SpringStepForce stepForce = new SpringStepForce();
+            stepForce.setFinalPosition(targetX);
+            stepForce.setDampingRatio(0.68f);
+            stepForce.setStiffness(280f);
+            SpringAnimation moveAnim = new SpringAnimation(stepBox, ViewProperty.TRANSLATION_X).setSpring(stepForce);
+            SpringAnimation scaleAnim = new SpringAnimation(stepBox, ViewProperty.SCALE_X)
+                    .setSpring(new SpringForce(isStepAtEnd ? 1.25f : 1.0f).setDampingRatio(0.6f).setStiffness(300f));
+            SpringAnimationSet animSet = new SpringAnimationSet();
+            animSet.playTogether(moveAnim, scaleAnim);
+            animSet.start();
+        });
     }
 
     @Override

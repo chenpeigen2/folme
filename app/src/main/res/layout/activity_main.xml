@@ -105,12 +105,25 @@
             android:id="@+id/tabMorph"
             android:layout_width="0dp"
             android:layout_height="36dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:background="@drawable/bg_tab_unselected"
             android:gravity="center"
             android:text="形变"
             android:textColor="#334155"
             android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tabApi"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tab_unselected"
+            android:gravity="center"
+            android:text="API全测"
+            android:textColor="#334155"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -839,6 +852,228 @@
                         <Button android:id="@+id/btnGaugeRand" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:padding="0dp" android:text="随机" android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
+            </LinearLayout>
+
+            <!-- ==================== PAGE 5: FULL API & SELF-TEST ==================== -->
+            <LinearLayout
+                android:id="@+id/pageApi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <!-- 1. One-Click Automated Self-Test -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Folme 4.0 全量 API 自动化自检（16 项）"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSelfTestSummary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="覆盖 Folme / State / Touch / Hover / Visible / Blink / StateEffect / Physics 全部公开 API"
+                        android:textColor="#64748B"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/btnRunSelfTest"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="一键运行 16 项 API 自检" />
+
+                    <TextView
+                        android:id="@+id/tvSelfTestLog"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_track"
+                        android:fontFamily="monospace"
+                        android:padding="10dp"
+                        android:text="点击上方按钮开始真机 API 全量校验..."
+                        android:textColor="#1E293B"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <!-- 2. Global Time Ratio -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvTimeRatio"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="全局动画速率 Folme.setAnimPlayRatio = 1.00x"
+                        android:textColor="#1E293B"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <Button android:id="@+id/btnRatio025" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="0.25x" android:textSize="12sp" />
+                        <Button android:id="@+id/btnRatio050" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="0.5x" android:textSize="12sp" />
+                        <Button android:id="@+id/btnRatio100" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="1.0x" android:textSize="12sp" />
+                        <Button android:id="@+id/btnRatio200" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:padding="0dp" android:text="2.0x" android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 3. Chained State API (fromTo / then / resetTo / special / delay / focusProperty) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="链式状态 &amp; AnimConfig 高级特性"
+                        android:textColor="#1E293B"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvChainLifecycle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="fromTo → then → special(ROTATION=BOUNCE) → focusProperty"
+                        android:textColor="#0284C7"
+                        android:textSize="12sp" />
+
+                    <FrameLayout
+                        android:id="@+id/apiTrack"
+                        android:layout_width="match_parent"
+                        android:layout_height="84dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_track"
+                        android:padding="14dp">
+
+                        <View
+                            android:id="@+id/apiBox"
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:layout_gravity="center_vertical|start"
+                            android:background="@drawable/bg_touch_card" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <Button android:id="@+id/btnApiFromToThen" android:layout_width="0dp" android:layout_height="40dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:text="fromTo + then" android:textSize="12sp" />
+                        <Button android:id="@+id/btnApiResetTo" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="resetTo 复位" android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 4. ColorStateEffect (4.0) + IHoverStyle + IVarFontStyle -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="4.0 ColorStateEffect &amp; Hover &amp; VarFont"
+                        android:textColor="#1E293B"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/colorEffectBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="64dp"
+                        android:layout_marginTop="8dp"
+                        android:background="#2563EB"
+                        android:gravity="center"
+                        android:text="ColorStateEffect + Hover + VarFont"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <Button android:id="@+id/btnColorEffNormal" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="Normal" android:textSize="11sp" />
+                        <Button android:id="@+id/btnColorEffPress" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="Press" android:textSize="11sp" />
+                        <Button android:id="@+id/btnColorEffDisable" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="Disable" android:textSize="11sp" />
+                        <Button android:id="@+id/btnHoverToggle" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:padding="0dp" android:text="Hover" android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 5. :animation SpringStepForce + SpringAnimationSet -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=":animation SpringStepForce + SpringAnimationSet"
+                        android:textColor="#1E293B"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <FrameLayout
+                        android:id="@+id/stepTrack"
+                        android:layout_width="match_parent"
+                        android:layout_height="76dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_track"
+                        android:padding="12dp">
+
+                        <View
+                            android:id="@+id/stepBox"
+                            android:layout_width="50dp"
+                            android:layout_height="50dp"
+                            android:layout_gravity="center_vertical|start"
+                            android:background="@drawable/bg_drag_ball" />
+                    </FrameLayout>
+
+                    <Button
+                        android:id="@+id/btnRunStepForce"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="运行 SpringStepForce + SpringAnimationSet" />
+                </LinearLayout>
+
             </LinearLayout>
 
         </FrameLayout>

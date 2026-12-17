@@ -93,7 +93,7 @@ public abstract class FolmeEngine {
         } else {
             this.mRatio = Folme.getTimeRatio();
             this.mIsRunning = true;
-            Iterator<EngineListener> it = this.mEngineListener.iterator();
+            Iterator<EngineListener> it = new HashSet<>(this.mEngineListener).iterator();
             while (it.hasNext()) {
                 it.next().onBegin();
             }
@@ -125,7 +125,7 @@ public abstract class FolmeEngine {
             LogUtils.debug("- FolmeEngine.endAnim called when runner is not running", new Object[0]);
         }
         stopNextFrame();
-        for (EngineListener listener : this.mEngineListener) {
+        for (EngineListener listener : new HashSet<>(this.mEngineListener)) {
             listener.onComplete();
         }
         if (this.mPendingRemoveEngineListener != null) {
@@ -150,7 +150,7 @@ public abstract class FolmeEngine {
     }
 
     public void doAnimOnFrame(long j, long j2) {
-        Iterator<EngineListener> it = this.mEngineListener.iterator();
+        Iterator<EngineListener> it = new HashSet<>(this.mEngineListener).iterator();
         while (it.hasNext()) {
             it.next().onDoFrame(j, j2);
         }
