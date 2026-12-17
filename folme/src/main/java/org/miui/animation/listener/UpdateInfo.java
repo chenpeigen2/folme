@@ -1,153 +1,178 @@
 package org.miui.animation.listener;
 
+import androidx.annotation.Nullable;
 import java.util.Collection;
-
 import org.miui.animation.IAnimTarget;
+import org.miui.animation.base.AnimSpecialConfig;
 import org.miui.animation.internal.AnimInfo;
 import org.miui.animation.internal.AnimTask;
 import org.miui.animation.property.FloatProperty;
 import org.miui.animation.property.IIntValueProperty;
 import org.miui.animation.utils.LogUtils;
 
+/* loaded from: classes2.dex */
 public class UpdateInfo {
-
-    public static UpdateInfo findByName(Collection<UpdateInfo> list, String name) {
-        for (UpdateInfo update : list) {
-            if (update.property.getName().equals(name)) {
-                return update;
-            }
-        }
-        return null;
-    }
-
-    public static UpdateInfo findBy(Collection<UpdateInfo> list, FloatProperty property) {
-        for (UpdateInfo update : list) {
-            if (update.property.equals(property)) {
-                return update;
-            }
-        }
-        return null;
-    }
-
-    public final FloatProperty property;
-    public final boolean useInt;
-
-    public double velocity;
     public int frameCount;
     public boolean isCompleted;
     public boolean justStart;
-
-    /**
-     * @hide
-     */
+    public final FloatProperty property;
+    public final boolean useInt;
+    public double velocity;
+    public Integer preparedTransitionId = null;
     public final AnimInfo animInfo = new AnimInfo();
 
-    public UpdateInfo(FloatProperty property) {
-        this.property = property;
-        this.useInt = property instanceof IIntValueProperty;
+    public static UpdateInfo findByName(Collection<UpdateInfo> collection, String str) {
+        for (UpdateInfo updateInfo : collection) {
+            FloatProperty floatProperty = updateInfo.property;
+            if (floatProperty != null && floatProperty.getName().equals(str)) {
+                return updateInfo;
+            }
+        }
+        return null;
+    }
+
+    public static UpdateInfo findBy(Collection<UpdateInfo> collection, FloatProperty floatProperty) {
+        for (UpdateInfo updateInfo : collection) {
+            FloatProperty floatProperty2 = updateInfo.property;
+            if (floatProperty2 != null && floatProperty2.equals(floatProperty)) {
+                return updateInfo;
+            }
+        }
+        return null;
+    }
+
+    public UpdateInfo(FloatProperty floatProperty) {
+        this.property = floatProperty;
+        this.useInt = floatProperty instanceof IIntValueProperty;
     }
 
     public Class<?> getType() {
-        return property instanceof IIntValueProperty ? int.class : float.class;
+        return this.property instanceof IIntValueProperty ? Integer.TYPE : Float.TYPE;
     }
 
-    public <T> T getValue(Class<T> clz) {
-        if (clz == Float.class || clz == float.class) {
+    public <T> T getValue(Class<T> cls) {
+        if (cls == Float.class || cls == Float.TYPE) {
             return (T) Float.valueOf(getFloatValue());
-        } else if (clz == Double.class || clz == double.class) {
-            return (T) Double.valueOf(animInfo.value);
-        } else {
-            return (T) Integer.valueOf(getIntValue());
         }
+        if (cls == Double.class || cls == Double.TYPE) {
+            return (T) Double.valueOf(this.animInfo.value);
+        }
+        return (T) Integer.valueOf(getIntValue());
     }
 
     public float getFloatValue() {
-        double setToValue = animInfo.setToValue;
-        if (setToValue != Double.MAX_VALUE) {
-            return (float) setToValue;
+        AnimInfo animInfo = this.animInfo;
+        double d = animInfo.setToValue;
+        if (d != Double.MAX_VALUE) {
+            return (float) d;
         }
-        float value = (float) (animInfo.value >= Float.MAX_VALUE ? Float.MAX_VALUE : animInfo.value);
-        if (value == Float.MAX_VALUE) {
-            LogUtils.debug("warning value is Float.MAX_VALUE !! correct to startValue " + animInfo.startValue + " " + this);
-            animInfo.value = animInfo.startValue;
-            return (float) animInfo.startValue;
+        double d2 = animInfo.value;
+        if (d2 >= 3.4028234663852886E38d) {
+            d2 = 3.4028234663852886E38d;
         }
-        return Math.max(-Float.MAX_VALUE, value);
+        float f = (float) d2;
+        if (f == Float.MAX_VALUE) {
+            LogUtils.debug("warning value is Float.MAX_VALUE !! correct to startValue " + this.animInfo.startValue + " " + this, new Object[0]);
+            AnimInfo animInfo2 = this.animInfo;
+            double d3 = animInfo2.startValue;
+            animInfo2.value = d3;
+            return (float) d3;
+        }
+        return Math.max(-3.4028235E38f, f);
     }
 
     public int getIntValue() {
-        double setToValue = animInfo.setToValue;
-        if (setToValue != Double.MAX_VALUE) {
-            return (int) setToValue;
+        AnimInfo animInfo = this.animInfo;
+        double d = animInfo.setToValue;
+        if (d != Double.MAX_VALUE) {
+            return (int) d;
         }
-        int value = animInfo.value >= Double.MAX_VALUE ? Integer.MAX_VALUE : (int) animInfo.value;
-        if (value == Integer.MAX_VALUE) {
-            LogUtils.debug("warning value is Integer.MAX_VALUE !! correct to startValue " + animInfo.startValue + " " + this);
-            animInfo.value = animInfo.startValue;
-            return (int) animInfo.startValue;
+        double d2 = animInfo.value;
+        int i = d2 >= Double.MAX_VALUE ? Integer.MAX_VALUE : (int) d2;
+        if (i == Integer.MAX_VALUE) {
+            LogUtils.debug("warning value is Integer.MAX_VALUE !! correct to startValue " + this.animInfo.startValue + " " + this, new Object[0]);
+            AnimInfo animInfo2 = this.animInfo;
+            double d3 = animInfo2.startValue;
+            animInfo2.value = d3;
+            return (int) d3;
         }
-        return Math.max(-Integer.MAX_VALUE, value);
+        return Math.max(-2147483647, i);
     }
 
-    @Override
     public String toString() {
-        String value = useInt?Integer.toHexString((int) animInfo.value):Double.toString(animInfo.value);
-        return "UpdateInfo{id=" + hashCode() +
-                ", p=" + property +
-                ", op=" + animInfo.op +
-                ", v=" + animInfo.value +
-                ", start-v=" + animInfo.startValue +
-                ", target-v=" + animInfo.targetValue +
-                ", useInt=" + useInt +
-                ", completed=" + isCompleted +
-                ", v_format=" + value +
-                ", setTo-v=" + animInfo.setToValue +
-                ", velocity=" + velocity +
-                ", start-t=" + animInfo.startTime +
-                ", frameCount=" + frameCount +
-                ", frameInterval=" + animInfo.frameInterval +
-                '}';
+        return "UpdateInfo{id=" + hashCode() + " " + this.property.getName() + "=" + this.animInfo.value + ", v_format=" + (this.useInt ? Integer.toHexString((int) this.animInfo.value) : Double.toString(this.animInfo.value)) + ", p=" + this.property + ", op=" + ((int) this.animInfo.op) + ", v=" + this.animInfo.value + ", start-v=" + this.animInfo.startValue + ", target-v=" + this.animInfo.targetValue + ", useInt=" + this.useInt + ", completed=" + this.isCompleted + ", setTo-v=" + this.animInfo.setToValue + ", velocity=" + this.velocity + ", start-t=" + this.animInfo.startTime + ", frameCount=" + this.frameCount + ", frameInterval=" + this.animInfo.frameInterval + '}';
     }
 
     public void reset() {
-        isCompleted = false;
-        frameCount = 0;
+        this.isCompleted = false;
+        this.frameCount = 0;
     }
 
-    public void setOp(byte op) {
-        isCompleted = op == AnimTask.OP_INVALID || op > AnimTask.OP_UPDATE;
-        if (isCompleted && AnimTask.isRunning(animInfo.op)) {
-            animInfo.justEnd = true;
+    public void setOp(byte b) {
+        boolean z = b == 0 || b > 2;
+        this.isCompleted = z;
+        if (z && AnimTask.isRunning(this.animInfo.op)) {
+            this.animInfo.justEnd = true;
         }
-        animInfo.op = op;
+        this.animInfo.op = b;
         if (LogUtils.isLogMoreEnable()) {
-            LogUtils.debug("---- UpdateInfo id=" + hashCode(),
-                    "name=" + property.getName(),
-                    "setOp=" + op,
-                    "justEnd=" + animInfo.justEnd,
-                    "completed=" + isCompleted
-            );
+            LogUtils.debug("---- UpdateInfo id=" + hashCode(), "name=" + this.property.getName(), "setOp=" + ((int) b), "justEnd=" + this.animInfo.justEnd, "completed=" + this.isCompleted);
         }
     }
 
     public boolean isValid() {
-        return property != null;
+        return this.property != null;
     }
 
-    // work in AnimTask thread (Main or AnimThread)
-    public void setTargetValue(IAnimTarget target, boolean ignoreThreadCheck) {
-        if (ignoreThreadCheck) {
-            if (useInt) {
-                target.doSetIntValue((IIntValueProperty) property, getIntValue());
+    public void skipToTargetValue(IAnimTarget iAnimTarget) {
+        AnimInfo animInfo = this.animInfo;
+        double d = animInfo.targetValue;
+        if (d != Double.MAX_VALUE) {
+            animInfo.value = d;
+        }
+        this.velocity = 0.0d;
+        setTargetValue(iAnimTarget, false);
+        setOp((byte) 3);
+    }
+
+    public void setTargetValue(IAnimTarget iAnimTarget, boolean z) {
+        if (z) {
+            if (this.useInt) {
+                iAnimTarget.doSetIntValue((IIntValueProperty) this.property, getIntValue());
+                return;
             } else {
-                target.doSetValue(property, getFloatValue());
-            }
-        } else {
-            if (useInt) {
-                target.setIntValue((IIntValueProperty) property, getIntValue());
-            } else {
-                target.setValue(property, getFloatValue());
+                iAnimTarget.doSetValue(this.property, getFloatValue());
+                return;
             }
         }
+        if (this.useInt) {
+            iAnimTarget.setIntValue((IIntValueProperty) this.property, getIntValue());
+        } else {
+            iAnimTarget.setValue(this.property, getFloatValue());
+        }
+    }
+
+    public static int getSafeIntValue(int i, @Nullable AnimSpecialConfig animSpecialConfig) {
+        if (animSpecialConfig == null || !animSpecialConfig.hasSetSafeValue) {
+            return i;
+        }
+        double d = animSpecialConfig.minValue;
+        if (i < ((int) d)) {
+            return (int) d;
+        }
+        double d2 = animSpecialConfig.maxValue;
+        return i > ((int) d2) ? (int) d2 : i;
+    }
+
+    public static float getSafeFloatValue(float f, @Nullable AnimSpecialConfig animSpecialConfig) {
+        if (animSpecialConfig == null || !animSpecialConfig.hasSetSafeValue) {
+            return f;
+        }
+        double d = animSpecialConfig.minValue;
+        if (f < ((float) d)) {
+            return (float) d;
+        }
+        double d2 = animSpecialConfig.maxValue;
+        return f > ((float) d2) ? (float) d2 : f;
     }
 }

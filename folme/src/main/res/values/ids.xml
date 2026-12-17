@@ -4,4 +4,5 @@
     <item name="miuix_animation_tag_touch_listener" type="id" />
     <item name="miuix_animation_tag_is_dragging" type="id" />
     <item name="miuix_animation_tag_hover_set_translation_x" type="id"/>
+    <item name="folme_tag_animator" type="id" />
 </resources>

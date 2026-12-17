@@ -1,13 +1,13 @@
 package org.miui.animation.controller;
 
 import android.util.Log;
-
+import androidx.annotation.NonNull;
 import java.lang.reflect.Array;
-
 import org.miui.animation.Folme;
 import org.miui.animation.FolmeFactory;
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.IStateStyle;
+import org.miui.animation.ViewTarget;
 import org.miui.animation.base.AnimConfig;
 import org.miui.animation.base.AnimConfigLink;
 import org.miui.animation.internal.AndroidEngine;
@@ -15,706 +15,864 @@ import org.miui.animation.internal.PredictTask;
 import org.miui.animation.listener.TransitionListener;
 import org.miui.animation.physics.FactorOperator;
 import org.miui.animation.property.FloatProperty;
+import org.miui.animation.property.IIntValueProperty;
 import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.EaseManager;
 import org.miui.animation.utils.LogUtils;
 
+/* loaded from: classes2.dex */
 public class FolmeState implements IFolmeStateStyle {
 
+    @NonNull
     final IAnimTarget mTarget;
     StateManager mStateMgr = new StateManager();
-
     AnimConfigLink mConfigLink = new AnimConfigLink();
-
     private boolean mEnableAnim = true;
 
-    FolmeState(IAnimTarget target) {
-        mTarget = target;
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle autoSetTo(Object... objArr) {
+        return this;
     }
 
-    private AnimConfigLink getConfigLink() {
-        return mConfigLink;
+    @Override // org.miui.animation.IStateStyle
+    @Deprecated
+    public IStateStyle setConfig(AnimConfig animConfig, FloatProperty... floatPropertyArr) {
+        return this;
     }
 
-    /**
-     * run in target thread
-     */
-    private void doSetTo(final Object tag, final AnimConfigLink configLink) {
-        if (mTarget == null) {
+    public FolmeState(@NonNull IAnimTarget iAnimTarget) {
+        this.mTarget = iAnimTarget;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public AnimConfigLink getConfigLink() {
+        return this.mConfigLink;
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void doSetTo(Object obj, AnimConfigLink animConfigLink, boolean z) {
+        if ((obj instanceof Integer) || (obj instanceof Float)) {
+            setTo(obj, animConfigLink);
             return;
         }
-        if (tag instanceof Integer || tag instanceof Float) {
-            setTo(new Object[]{tag, configLink});
-            return;
+        AnimState state = getState(obj);
+        if (LogUtils.isLogMainEnabled() && state != null) {
+            LogUtils.debug("-> do FolmeState.setTo tag:'" + state.getTag() + "'", "\nsetToState:" + state);
         }
-        AnimState toState = getState(tag);
-        if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("-> do FolmeState.setTo, tag:" + tag,"toState:" + toState);
-        }
-        mTarget.animManager.setTo(toState, configLink);
-        mStateMgr.clearTempState(toState);
-        configLink.clear();
+        this.mTarget.animManager.setTo(state, animConfigLink, z);
+        this.mStateMgr.clearTempState(state);
+        animConfigLink.clear();
     }
 
-    /**
-     * run in target thread
-     */
-    private void doFromTo(Object fromTag, Object toTag, AnimConfig... oneTimeConfig) {
+    /* JADX INFO: Access modifiers changed from: private */
+    public void doFromTo(Object obj, Object obj2, AnimConfig... animConfigArr) {
         AnimConfigLink configLink = getConfigLink();
-        for (AnimConfig config : oneTimeConfig) {
-            configLink.add(config);
+        for (AnimConfig animConfig : animConfigArr) {
+            configLink.add(animConfig, new boolean[0]);
         }
-        if (!mEnableAnim) {
-            return;
+        if (this.mEnableAnim) {
+            this.mStateMgr.setup(obj2);
+            if (obj != null) {
+                setTo(obj);
+            }
+            AnimState state = getState(obj2);
+            this.mStateMgr.addTempConfig(state, configLink);
+            if (LogUtils.isLogMainEnabled()) {
+                AnimState state2 = getState(obj);
+                Object tag = "null";
+                Object tag2 = state2 != null ? state2.getTag() : "null";
+                if (state != null) {
+                    tag = state.getTag();
+                }
+                LogUtils.debug("-> do FolmeState fromTo fromTag:'" + tag2 + "' toTag:'" + tag + "'\nfromState:" + state2, "\ntoState:" + state);
+                LogUtils.debug("-> do FolmeState fromTo configLink:\n" + configLink, new Object[0]);
+            }
+            FolmeFactory.fromToState(this.mTarget, getState(obj), getState(obj2), configLink);
+            this.mStateMgr.clearTempState(state);
+            configLink.clear();
         }
-        mStateMgr.setup(toTag);
-        if (fromTag != null) {
-            setTo(fromTag);
-        }
-        AnimState toState = getState(toTag);
-        mStateMgr.addTempConfig(toState, configLink);
-        if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("-> do FolmeState fromTo from:" + fromTag,
-                    "to:" + toTag,
-                    "toState:" + toState);
-        }
-        // start FolmeEngine
-        FolmeFactory.fromToState(mTarget, getState(fromTag), getState(toTag), configLink);
-        mStateMgr.clearTempState(toState);
-        configLink.clear();
     }
 
+    @Override // org.miui.animation.controller.IFolmeStateStyle, org.miui.animation.FolmeStyle
+    @NonNull
     public IAnimTarget getTarget() {
-        return mTarget;
+        return this.mTarget;
     }
 
-    @Override
-    public IStateStyle setTo(Object tag) {
-        return setTo(tag, new AnimConfig[0]);
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle setTo(Object obj) {
+        return setTo(obj, new AnimConfig[0]);
     }
 
-    @Override
-    public IStateStyle setTo(final Object tag, final AnimConfig... oneTimeConfig) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.setTo tag " + tag,
-                    "target " + mTarget);
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle setTo(final Object obj, final AnimConfig... animConfigArr) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            AnimState animState = obj instanceof AnimState ? (AnimState) obj : null;
+            LogUtils.debug("FolmeState.setTo tag:'" + (animState != null ? animState.getTag() : "null") + "'", "\nsetToState:" + animState, "\ntarget " + this.mTarget);
             if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> setTo by trace:" + LogUtils.getStackTrace(4));
+                LogUtils.debug("-> setTo by" + LogUtils.getStackTrace(4), new Object[0]);
             }
         }
         if (LogUtils.isLogDesignEnable()) {
-            Log.i(CommonUtils.D_TAG,
-                    String.format("setTo tag=\"%s\", trace: %s", tag, LogUtils.getStackTrace(4)));
+            Log.i("folme_design", String.format("setTo tag=\"%s\"%s", obj, LogUtils.getStackTrace(4)));
         }
-        if (mTarget == null) {
-            if (enableLogMain) {
-                LogUtils.debug("-> warning!! FolmeState.setTo target is null!!");
-            }
-            return this;
-        }
-        mTarget.post(new Runnable() {
-            @Override
-            public void run() {
-                doSetTo(tag, AnimConfigLink.linkConfig(oneTimeConfig));
-            }
-        });
-        return this;
-    }
-
-    @Override
-    public IStateStyle setTo(Object... propertyAndValues) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.setTo propertyAndValues",
-                    "target " + mTarget);
-            if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> setTo by trace:" + LogUtils.getStackTrace(4));
-            }
-        }
-        if (LogUtils.isLogDesignEnable()) {
-            Log.i(CommonUtils.D_TAG,
-                    String.format("setTo propertyAndValues target=\"%s\", trace: %s", mTarget, LogUtils.getStackTrace(4)));
-        }
-        if (mTarget == null) {
-            if (enableLogMain) {
-                LogUtils.debug("warning!! FolmeState.setTo target is null!!");
-            }
-            return this;
-        }
-        mTarget.post(new Runnable() {
-            @Override
-            public void run() {
-                AnimConfigLink configLink = getConfigLink();
-                AnimState state = mStateMgr.getSetToState(mTarget, configLink, propertyAndValues);
-                doSetTo(state, configLink);
-            }
-        });
-        return this;
-    }
-
-    @Override
-    public IStateStyle to(AnimConfig... oneTimeConfig) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.to oneTimeConfig",
-                    "target " + mTarget);
-            if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> to by trace:" + LogUtils.getStackTrace(5));
-            }
-        }
-        if (LogUtils.isLogDesignEnable()) {
-            Log.i(CommonUtils.D_TAG,
-                    String.format("to oneTimeConfig target=\"%s\", trace: %s", mTarget, LogUtils.getStackTrace(5)));
-        }
-        if (mTarget == null) {
-            if (enableLogMain) {
-                LogUtils.debug("warning!! FolmeState.to target is null!!");
-            }
-            return this;
-        }
-        mTarget.post(new Runnable() {
-            @Override
-            public void run() {
-                doFromTo(null, getCurrentState(), oneTimeConfig);
-            }
-        });
-        return this;
-    }
-
-    @Override
-    public IStateStyle to(Object tag, AnimConfig... oneTimeConfig) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (tag instanceof AnimState || mStateMgr.hasState(tag)) {
-            if (enableLogMain) {
-                LogUtils.debug("FolmeState.to tag with oneTimeConfig",
-                        "target " + mTarget);
-                if (LogUtils.isLogMoreEnable()) {
-                    LogUtils.debug("-> to by trace:" + LogUtils.getStackTrace(5));
-                }
-            }
-            if (LogUtils.isLogDesignEnable()) {
-                Log.i(CommonUtils.D_TAG,
-                        String.format("to tag with oneTimeConfig target=\"%s\", trace: %s", mTarget, LogUtils.getStackTrace(5)));
-            }
-            if (mTarget == null) {
-                if (enableLogMain) {
-                    LogUtils.debug("warning!! FolmeState.to target is null!!");
-                }
-                return this;
-            }
-            mTarget.post(new Runnable() {
-                @Override
+        IAnimTarget iAnimTarget = this.mTarget;
+        if (iAnimTarget != null) {
+            iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.1
+                @Override // java.lang.Runnable
                 public void run() {
-                    doFromTo(null, getState(tag), oneTimeConfig);
+                    FolmeState.this.doSetTo(obj, AnimConfigLink.linkConfig(animConfigArr), false);
                 }
             });
             return this;
-        } else if (tag.getClass().isArray()) {
-            int length = Array.getLength(tag);
-            Object[] argArray = new Object[length + oneTimeConfig.length];
-            System.arraycopy(tag, 0, argArray, 0, length);
-            System.arraycopy(oneTimeConfig, 0, argArray, length, oneTimeConfig.length);
-            return to(argArray);
         }
-        return to(new Object[]{tag, oneTimeConfig});
-    }
-
-    @Override
-    public IStateStyle to(Object... propertyAndValues) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.to propertyAndValues",
-                    "target " + mTarget);
-            if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> to by trace:" + LogUtils.getStackTrace(4));
-            }
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("-> warning!! FolmeState.setTo target is null!!", new Object[0]);
         }
-        if (LogUtils.isLogDesignEnable()) {
-            Log.i(CommonUtils.D_TAG,
-                    String.format("to propertyAndValues target=\"%s\", trace: %s", mTarget, LogUtils.getStackTrace(4)));
-        }
-        if (mTarget == null) {
-            if (enableLogMain) {
-                LogUtils.debug("warning!! FolmeState.to target is null!!");
-            }
-            return this;
-        }
-        mTarget.post(new Runnable() {
-            @Override
-            public void run() {
-                doFromTo(null, mStateMgr.getToState(getTarget(), getConfigLink(), propertyAndValues));
-            }
-        });
         return this;
     }
 
-    @Override
-    public IStateStyle then(Object tag, AnimConfig... oneTimeConfig) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.then tag with oneTimeConfig",
-                    "target " + mTarget);
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle setTo(final Object... objArr) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("FolmeState.setTo propertyAndValues", "target " + this.mTarget);
             if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> to by trace:" + LogUtils.getStackTrace(4));
+                LogUtils.debug("-> setTo by" + LogUtils.getStackTrace(4), new Object[0]);
             }
         }
         if (LogUtils.isLogDesignEnable()) {
-            Log.i(CommonUtils.D_TAG,
-                    String.format("to tag with oneTimeConfig target=\"%s\", trace: %s", mTarget, LogUtils.getStackTrace(4)));
+            Log.i("folme_design", String.format("setTo propertyAndValues target=\"%s\"%s", this.mTarget, LogUtils.getStackTrace(4)));
         }
-        if (mTarget == null) {
-            if (enableLogMain) {
-                LogUtils.debug("warning!! FolmeState.to target is null!!");
-            }
+        IAnimTarget iAnimTarget = this.mTarget;
+        if (iAnimTarget != null) {
+            iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.2
+                @Override // java.lang.Runnable
+                public void run() {
+                    AnimConfigLink configLink = FolmeState.this.getConfigLink();
+                    FolmeState folmeState = FolmeState.this;
+                    FolmeState.this.doSetTo(folmeState.mStateMgr.getSetToState(folmeState.mTarget, configLink, objArr), configLink, false);
+                }
+            });
             return this;
         }
-        mTarget.post(new Runnable() {
-            @Override
-            public void run() {
-                mStateMgr.setStateFlags(tag, AnimState.FLAG_QUEUE);
-                doFromTo(null, tag, oneTimeConfig);
-            }
-        });
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("warning!! FolmeState.setTo target is null!!", new Object[0]);
+        }
         return this;
     }
 
-    @Override
-    public IStateStyle toWithInit(Object... propertyAndValues) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.toWithInit propertyAndValues",
-                    "target " + mTarget);
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle resetTo(Object obj) {
+        return resetTo(obj, new AnimConfig[0]);
+    }
+
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle resetTo(final Object obj, final AnimConfig... animConfigArr) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("FolmeState.resetTo tag " + obj, "target " + this.mTarget);
             if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> toWithInit by trace:" + LogUtils.getStackTrace(4));
+                LogUtils.debug("-> resetTo by" + LogUtils.getStackTrace(4), new Object[0]);
             }
         }
         if (LogUtils.isLogDesignEnable()) {
-            Log.i(CommonUtils.D_TAG,
-                    String.format("toWithInit propertyAndValues target=\"%s\", trace: %s", mTarget, LogUtils.getStackTrace(4)));
+            Log.i("folme_design", String.format("resetTo tag=\"%s\"%s", obj, LogUtils.getStackTrace(4)));
         }
-        if (mTarget == null) {
-            if (enableLogMain) {
-                LogUtils.debug("warning!! FolmeState.toWithInit target is null!!");
-            }
+        IAnimTarget iAnimTarget = this.mTarget;
+        if (iAnimTarget != null) {
+            iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.3
+                @Override // java.lang.Runnable
+                public void run() {
+                    FolmeState.this.doSetTo(obj, AnimConfigLink.linkConfig(animConfigArr), true);
+                }
+            });
             return this;
         }
-        mTarget.post(new Runnable() {
-            @Override
-            public void run() {
-                doFromTo(null, mStateMgr.getToState(getTarget(), getConfigLink(), true, propertyAndValues));
-            }
-        });
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("-> warning!! FolmeState.resetTo target is null!!", new Object[0]);
+        }
         return this;
     }
 
-    @Override
-    public IStateStyle fromTo(Object fromTag, Object toTag, AnimConfig... oneTimeConfig) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.fromTo enter from " + fromTag
-                    ,"to " + toTag,
-                    "target " + mTarget);
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle resetTo(final Object... objArr) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("FolmeState.resetTo propertyAndValues", "target " + this.mTarget);
             if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> fromTo by trace:" + LogUtils.getStackTrace(5));
+                LogUtils.debug("-> resetTo by" + LogUtils.getStackTrace(4), new Object[0]);
             }
         }
         if (LogUtils.isLogDesignEnable()) {
-            Log.i(CommonUtils.D_TAG,
-                    String.format("setTo propertyAndValues from=\"%s\", to=\"%s\", trace: %s",
-                            fromTag, toTag, LogUtils.getStackTrace(5)));
+            Log.i("folme_design", String.format("resetTo propertyAndValues target=\"%s\"%s", this.mTarget, LogUtils.getStackTrace(4)));
         }
-        if (mTarget == null) {
-            if (enableLogMain) {
-                LogUtils.debug("warning!! FolmeState.fromTo target is null!!");
-            }
+        IAnimTarget iAnimTarget = this.mTarget;
+        if (iAnimTarget != null) {
+            iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.4
+                @Override // java.lang.Runnable
+                public void run() {
+                    AnimConfigLink configLink = FolmeState.this.getConfigLink();
+                    FolmeState folmeState = FolmeState.this;
+                    FolmeState.this.doSetTo(folmeState.mStateMgr.getSetToState(folmeState.mTarget, configLink, objArr), configLink, true);
+                }
+            });
             return this;
         }
-        mTarget.post(new Runnable() {
-            @Override
-            public void run() {
-                doFromTo(fromTag, toTag, oneTimeConfig);
-            }
-        });
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("warning!! FolmeState.resetTo target is null!!", new Object[0]);
+        }
         return this;
     }
 
-    @Override
-    public void enableDefaultAnim(boolean enable) {
-        mEnableAnim = enable;
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle to(final AnimConfig... animConfigArr) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("FolmeState.to oneTimeConfig", "target " + this.mTarget);
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("-> to by" + LogUtils.getStackTrace(5), new Object[0]);
+            }
+        }
+        if (LogUtils.isLogDesignEnable()) {
+            Log.i("folme_design", String.format("to oneTimeConfig target=\"%s\"%s", this.mTarget, LogUtils.getStackTrace(5)));
+        }
+        IAnimTarget iAnimTarget = this.mTarget;
+        if (iAnimTarget != null) {
+            iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.5
+                @Override // java.lang.Runnable
+                public void run() {
+                    FolmeState folmeState = FolmeState.this;
+                    folmeState.doFromTo(null, folmeState.getCurrentState(), animConfigArr);
+                }
+            });
+            return this;
+        }
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("warning!! FolmeState.to target is null!!", new Object[0]);
+        }
+        return this;
     }
 
-    @Override
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle to(final Object obj, final AnimConfig... animConfigArr) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if ((obj instanceof AnimState) || this.mStateMgr.hasState(obj)) {
+            if (zIsLogMainEnabled) {
+                LogUtils.debug("FolmeState.to tag with oneTimeConfig", "target " + this.mTarget);
+                if (LogUtils.isLogMoreEnable()) {
+                    LogUtils.debug("-> to by trace:" + LogUtils.getStackTrace(5), new Object[0]);
+                }
+            }
+            if (LogUtils.isLogDesignEnable()) {
+                Log.i("folme_design", String.format("to tag with oneTimeConfig target=\"%s\"%s", this.mTarget, LogUtils.getStackTrace(5)));
+            }
+            IAnimTarget iAnimTarget = this.mTarget;
+            if (iAnimTarget != null) {
+                iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.6
+                    @Override // java.lang.Runnable
+                    public void run() {
+                        FolmeState folmeState = FolmeState.this;
+                        folmeState.doFromTo(null, folmeState.getState(obj), animConfigArr);
+                    }
+                });
+                return this;
+            }
+            if (zIsLogMainEnabled) {
+                LogUtils.debug("warning!! FolmeState.to target is null!!", new Object[0]);
+            }
+            return this;
+        }
+        if (obj.getClass().isArray()) {
+            int length = Array.getLength(obj);
+            Object[] objArr = new Object[animConfigArr.length + length];
+            System.arraycopy(obj, 0, objArr, 0, length);
+            System.arraycopy(animConfigArr, 0, objArr, length, animConfigArr.length);
+            return to(objArr);
+        }
+        return to(obj, animConfigArr);
+    }
+
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle to(final Object... objArr) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("FolmeState.to propertyAndValues", "target " + this.mTarget);
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("-> to by" + LogUtils.getStackTrace(4), new Object[0]);
+            }
+        }
+        if (LogUtils.isLogDesignEnable()) {
+            Log.i("folme_design", String.format("to propertyAndValues target=\"%s\"%s", this.mTarget, LogUtils.getStackTrace(4)));
+        }
+        IAnimTarget iAnimTarget = this.mTarget;
+        if (iAnimTarget != null) {
+            iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.7
+                @Override // java.lang.Runnable
+                public void run() {
+                    FolmeState folmeState = FolmeState.this;
+                    folmeState.doFromTo(null, folmeState.mStateMgr.getToState(folmeState.getTarget(), FolmeState.this.getConfigLink(), objArr), new AnimConfig[0]);
+                }
+            });
+            return this;
+        }
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("warning!! FolmeState.to target is null!!", new Object[0]);
+        }
+        return this;
+    }
+
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle then(final Object obj, final AnimConfig... animConfigArr) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("FolmeState.then tag with oneTimeConfig", "target " + this.mTarget);
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("-> to by" + LogUtils.getStackTrace(4), new Object[0]);
+            }
+        }
+        if (LogUtils.isLogDesignEnable()) {
+            Log.i("folme_design", String.format("to tag with oneTimeConfig target=\"%s\"%s", this.mTarget, LogUtils.getStackTrace(4)));
+        }
+        IAnimTarget iAnimTarget = this.mTarget;
+        if (iAnimTarget != null) {
+            iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.8
+                @Override // java.lang.Runnable
+                public void run() {
+                    FolmeState.this.mStateMgr.setStateFlags(obj, 1L);
+                    FolmeState.this.doFromTo(null, obj, animConfigArr);
+                }
+            });
+            return this;
+        }
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("warning!! FolmeState.to target is null!!", new Object[0]);
+        }
+        return this;
+    }
+
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle toWithInit(final Object... objArr) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("FolmeState.toWithInit propertyAndValues", "target " + this.mTarget);
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("-> toWithInit by" + LogUtils.getStackTrace(4), new Object[0]);
+            }
+        }
+        if (LogUtils.isLogDesignEnable()) {
+            Log.i("folme_design", String.format("toWithInit propertyAndValues target=\"%s\"%s", this.mTarget, LogUtils.getStackTrace(4)));
+        }
+        IAnimTarget iAnimTarget = this.mTarget;
+        if (iAnimTarget != null) {
+            iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.9
+                @Override // java.lang.Runnable
+                public void run() {
+                    FolmeState folmeState = FolmeState.this;
+                    folmeState.doFromTo(null, folmeState.mStateMgr.getToState(folmeState.getTarget(), FolmeState.this.getConfigLink(), true, objArr), new AnimConfig[0]);
+                }
+            });
+            return this;
+        }
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("warning!! FolmeState.toWithInit target is null!!", new Object[0]);
+        }
+        return this;
+    }
+
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle fromTo(final Object obj, final Object obj2, final AnimConfig... animConfigArr) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("FolmeState.fromTo enter from " + obj, "to " + obj2, "target " + this.mTarget);
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("-> fromTo by" + LogUtils.getStackTrace(5), new Object[0]);
+            }
+        }
+        if (LogUtils.isLogDesignEnable()) {
+            Log.i("folme_design", String.format("setTo propertyAndValues from=\"%s\", to=\"%s\"%s", obj, obj2, LogUtils.getStackTrace(5)));
+        }
+        IAnimTarget iAnimTarget = this.mTarget;
+        if (iAnimTarget != null) {
+            iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.10
+                @Override // java.lang.Runnable
+                public void run() {
+                    FolmeState.this.doFromTo(obj, obj2, animConfigArr);
+                }
+            });
+            return this;
+        }
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("warning!! FolmeState.fromTo target is null!!", new Object[0]);
+        }
+        return this;
+    }
+
+    @Override // org.miui.animation.IStateContainer
+    public void enableDefaultAnim(boolean z) {
+        this.mEnableAnim = z;
+    }
+
+    @Override // org.miui.animation.FolmeStyle
     public void clean() {
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("FolmeState.clean " + mTarget + " trace " + LogUtils.getStackTrace(5));
+            LogUtils.debug("FolmeState.clean " + this.mTarget + LogUtils.getStackTrace(5), new Object[0]);
         }
-        mTarget.post(new Runnable() {
-            @Override
+        this.mTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.11
+            @Override // java.lang.Runnable
             public void run() {
-                cancel();
-                mStateMgr.clear();
-                mEnableAnim = true;
-                mConfigLink.clear();
+                FolmeState.this.cancel();
+                FolmeState.this.mStateMgr.clear();
+                FolmeState.this.mEnableAnim = true;
+                FolmeState.this.mConfigLink.clear();
             }
         });
     }
 
-    @Override
+    @Override // org.miui.animation.ICancelableStyle
     public void cancel() {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.cancel empty params " +
-                    "target " + mTarget);
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("FolmeState.cancel empty params target " + this.mTarget, new Object[0]);
         }
-        mTarget.post(new Runnable() {
-            @Override
+        this.mTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.12
+            @Override // java.lang.Runnable
             public void run() {
-                if (mTarget.animManager.isAnimRunning()) {
-                    AnimState toState = mStateMgr.getToState(mTarget, getConfigLink());
-                    //mTarget.animManager.cancel(toState);
-                    AndroidEngine.getInst().cancel(mTarget, toState);
-                }
-            }
-        });
-    }
-
-    @Override
-    public void cancel(FloatProperty... properties) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.cancel FloatProperties " +
-                    "target " + mTarget);
-            if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> cancel by trace:" + LogUtils.getStackTrace(5));
-            }
-        }
-        if (CommonUtils.isArrayEmpty(properties)) {
-            cancel();
-        }
-        mTarget.post(new Runnable() {
-            @Override
-            public void run() {
-                if (mTarget.animManager.isAnimRunning()) {
-                    //mTarget.animManager.cancel(properties);
-                    AndroidEngine.getInst().cancel(mTarget, properties);
-                }
-            }
-        });
-    }
-
-    @Override
-    public void cancel(String... propertyNames) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.cancel PropertyNames " +
-                    "target " + mTarget);
-            if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> cancel by trace:" + LogUtils.getStackTrace(5));
-            }
-        }
-        if (CommonUtils.isArrayEmpty(propertyNames)) {
-            cancel();
-        }
-        mTarget.post(new Runnable() {
-            @Override
-            public void run() {
-                if (mTarget.animManager.isAnimRunning()) {
-                    if (CommonUtils.isArrayEmpty(propertyNames)) {
-                        AnimState toState = mStateMgr.getToState(mTarget, getConfigLink());
-                        //mTarget.animManager.cancel(toState);
-                        AndroidEngine.getInst().cancel(mTarget, toState);
-                        return;
-                    }
-                    //mTarget.animManager.cancel(propertyNames);
-                    AndroidEngine.getInst().cancel(mTarget, propertyNames);
-                }
-            }
-        });
-    }
-
-    @Override
-    public void end(Object... propertyList) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("FolmeState.end propertyList " +
-                    "target " + mTarget);
-            if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> end by trace:" + LogUtils.getStackTrace(5));
-            }
-        }
-        mTarget.post(new Runnable() {
-            @Override
-            public void run() {
-                if (CommonUtils.isArrayEmpty(propertyList)) {
-                    AnimState toState = mStateMgr.getToState(mTarget, getConfigLink());
-                    AndroidEngine.getInst().end(mTarget, toState);
+                if (FolmeState.this.mTarget.isIdle()) {
                     return;
                 }
-                if (propertyList.length > 0) {
-                    if (propertyList[0] instanceof FloatProperty) {
-                        FloatProperty[] propList = new FloatProperty[propertyList.length];
-                        System.arraycopy(propertyList, 0, propList, 0, propertyList.length);
-                        AndroidEngine.getInst().end(mTarget, propList);
+                FolmeState.this.mTarget.cancelRunningAnim();
+            }
+        });
+    }
+
+    @Override // org.miui.animation.IStateStyle
+    public void cancel(@NonNull final AnimState animState) {
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("FolmeState.cancel with state " + animState + " target " + this.mTarget, new Object[0]);
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("-> cancel by" + LogUtils.getStackTrace(5), new Object[0]);
+            }
+        }
+        this.mTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.13
+            @Override // java.lang.Runnable
+            public void run() {
+                AndroidEngine inst;
+                if (FolmeState.this.mTarget.isIdle() || (inst = AndroidEngine.getInst()) == null) {
+                    return;
+                }
+                inst.cancel(FolmeState.this.mTarget, animState);
+            }
+        });
+    }
+
+    @Override // org.miui.animation.ICancelableStyle
+    public void cancel(final FloatProperty... floatPropertyArr) {
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("FolmeState.cancel FloatProperties target " + this.mTarget, new Object[0]);
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("-> cancel by" + LogUtils.getStackTrace(5), new Object[0]);
+            }
+        }
+        if (CommonUtils.isArrayEmpty(floatPropertyArr)) {
+            cancel();
+        } else {
+            this.mTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.14
+                @Override // java.lang.Runnable
+                public void run() {
+                    AndroidEngine inst;
+                    if (FolmeState.this.mTarget.isIdle() || (inst = AndroidEngine.getInst()) == null) {
+                        return;
+                    }
+                    inst.cancel(FolmeState.this.mTarget, floatPropertyArr);
+                }
+            });
+        }
+    }
+
+    @Override // org.miui.animation.ICancelableStyle
+    public void cancel(final String... strArr) {
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("FolmeState.cancel PropertyNames target " + this.mTarget, new Object[0]);
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("-> cancel by" + LogUtils.getStackTrace(5), new Object[0]);
+            }
+        }
+        if (CommonUtils.isArrayEmpty(strArr)) {
+            cancel();
+        } else {
+            this.mTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.15
+                @Override // java.lang.Runnable
+                public void run() {
+                    AndroidEngine inst;
+                    if (FolmeState.this.mTarget.isIdle() || (inst = AndroidEngine.getInst()) == null) {
+                        return;
+                    }
+                    inst.cancel(FolmeState.this.mTarget, strArr);
+                }
+            });
+        }
+    }
+
+    @Override // org.miui.animation.FolmeStyle
+    public void end() {
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("FolmeState.end empty params target " + this.mTarget, new Object[0]);
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("-> end by" + LogUtils.getStackTrace(5), new Object[0]);
+            }
+        }
+        this.mTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.16
+            @Override // java.lang.Runnable
+            public void run() {
+                AndroidEngine inst = AndroidEngine.getInst();
+                if (inst == null) {
+                    return;
+                }
+                FolmeState folmeState = FolmeState.this;
+                inst.end(FolmeState.this.mTarget, folmeState.mStateMgr.getToState(folmeState.mTarget, folmeState.getConfigLink(), new Object[0]));
+            }
+        });
+    }
+
+    @Override // org.miui.animation.ICancelableStyle
+    public void end(final Object... objArr) {
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("FolmeState.end propertyList target " + this.mTarget, new Object[0]);
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("-> end by" + LogUtils.getStackTrace(5), new Object[0]);
+            }
+        }
+        this.mTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.17
+            @Override // java.lang.Runnable
+            public void run() {
+                AndroidEngine inst = AndroidEngine.getInst();
+                if (inst == null) {
+                    return;
+                }
+                if (CommonUtils.isArrayEmpty(objArr)) {
+                    FolmeState folmeState = FolmeState.this;
+                    inst.end(FolmeState.this.mTarget, folmeState.mStateMgr.getToState(folmeState.mTarget, folmeState.getConfigLink(), new Object[0]));
+                    return;
+                }
+                Object[] objArr2 = objArr;
+                if (objArr2.length > 0) {
+                    if (objArr2[0] instanceof FloatProperty) {
+                        FloatProperty[] floatPropertyArr = new FloatProperty[objArr2.length];
+                        System.arraycopy(objArr2, 0, floatPropertyArr, 0, objArr2.length);
+                        inst.end(FolmeState.this.mTarget, floatPropertyArr);
                     } else {
-                        String[] propList = new String[propertyList.length];
-                        System.arraycopy(propertyList, 0, propList, 0, propertyList.length);
-                        AndroidEngine.getInst().end(mTarget, propList);
+                        String[] strArr = new String[objArr2.length];
+                        System.arraycopy(objArr2, 0, strArr, 0, objArr2.length);
+                        inst.end(FolmeState.this.mTarget, strArr);
                     }
                 }
             }
         });
     }
 
-    @Override
-    public long predictDuration(Object... propertyAndValues) {
+    @Override // org.miui.animation.FolmeStyle
+    public long predictDuration(Object... objArr) {
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("FolmeState.predictDuration target:" + mTarget);
+            LogUtils.debug("FolmeState.predictDuration target:" + this.mTarget, new Object[0]);
             if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> predictDuration by trace:" + LogUtils.getStackTrace(4));
+                LogUtils.debug("-> predictDuration by" + LogUtils.getStackTrace(4), new Object[0]);
             }
         }
-        AnimConfigLink configLink = new AnimConfigLink();
-        AnimState state = mStateMgr.getToState(mTarget, configLink, propertyAndValues);
-        long duration = PredictTask.predictDuration(mTarget, null, state, configLink);
-        mStateMgr.clearTempState(state);
-        configLink.clear();
-        return duration;
+        AnimConfigLink animConfigLink = new AnimConfigLink();
+        AnimState toState = this.mStateMgr.getToState(this.mTarget, animConfigLink, objArr);
+        long jPredictDuration = PredictTask.predictDuration(this.mTarget, null, toState, animConfigLink);
+        this.mStateMgr.clearTempState(toState);
+        animConfigLink.clear();
+        return jPredictDuration;
     }
 
-    @Override
-    public IStateStyle then(Object... propertyAndValues) {
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle then(final Object... objArr) {
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("FolmeState.then target:" + mTarget);
+            LogUtils.debug("FolmeState.then target:" + this.mTarget, new Object[0]);
             if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> then by trace:" + LogUtils.getStackTrace(4));
+                LogUtils.debug("-> then by" + LogUtils.getStackTrace(4), new Object[0]);
             }
         }
         if (LogUtils.isLogDesignEnable()) {
-            Log.i(CommonUtils.D_TAG,
-                    String.format("then propertyAndValues target=\"%s\", trace: %s",
-                            mTarget, LogUtils.getStackTrace(4)));
+            Log.i("folme_design", String.format("then propertyAndValues target=\"%s\"%s", this.mTarget, LogUtils.getStackTrace(4)));
         }
-        mTarget.post(new Runnable() {
-            @Override
+        this.mTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.18
+            @Override // java.lang.Runnable
             public void run() {
-                AnimState animState = getState(propertyAndValues);
-                animState.flags = AnimState.FLAG_QUEUE;
-                mStateMgr.setAnimState(getTarget(), animState, getConfigLink(), propertyAndValues);
-                doFromTo(null, animState);
+                AnimState state = FolmeState.this.getState(objArr);
+                state.flags = 1L;
+                FolmeState folmeState = FolmeState.this;
+                folmeState.mStateMgr.setAnimState(folmeState.getTarget(), state, FolmeState.this.getConfigLink(), objArr);
+                FolmeState.this.doFromTo(null, state, new AnimConfig[0]);
             }
         });
         return this;
     }
 
-    @Override
-    public IStateStyle autoSetTo(Object... propertyAndValues) {
-        // TODO:
-        return this;
-    }
-
-    @Override
-    public IStateStyle setFlags(long flag) {
-        if (mTarget == null) {
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle setFlags(final long j) {
+        IAnimTarget iAnimTarget = this.mTarget;
+        if (iAnimTarget == null) {
             return this;
         }
-        mTarget.post(() -> mTarget.setFlags(flag));
+        iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState$$ExternalSyntheticLambda0
+            @Override // java.lang.Runnable
+            public final void run() {
+                FolmeState.this.mTarget.setFlags(j);
+            }
+        });
         return this;
     }
 
-    @Override
-    public AnimState getState(Object tag) {
-        return mStateMgr.getState(tag);
+    @Override // org.miui.animation.controller.IFolmeStateStyle
+    public AnimState getState(Object obj) {
+        return this.mStateMgr.getState(obj);
     }
 
-    @Override
-    public void addState(AnimState state) {
-        mStateMgr.addState(state);
+    @Override // org.miui.animation.controller.IFolmeStateStyle
+    public void addState(AnimState animState) {
+        this.mStateMgr.addState(animState);
     }
 
-    @Override
-    public IStateStyle setup(Object tag) {
+    @Override // org.miui.animation.FolmeStyle
+    public IStateStyle setup(Object obj) {
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("FolmeState.setup tag:" + tag, "target:"+mTarget);
+            LogUtils.debug("FolmeState.setup tag:" + obj, "target:" + this.mTarget);
             if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> setup by trace:" + LogUtils.getStackTrace(5));
+                LogUtils.debug("-> setup by" + LogUtils.getStackTrace(5), new Object[0]);
             }
         }
         if (LogUtils.isLogDesignEnable()) {
-            Log.i(CommonUtils.D_TAG,
-                    String.format("setup tag=\"%s\", trace: %s",
-                            tag, LogUtils.getStackTrace(5)));
+            Log.i("folme_design", String.format("setup tag=\"%s\"%s", obj, LogUtils.getStackTrace(5)));
         }
-        mStateMgr.setup(tag);
+        this.mStateMgr.setup(obj);
         return this;
     }
 
-    @Override
-    public IStateStyle set(Object tag) {
-        mStateMgr.setup(tag);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle set(Object obj) {
+        this.mStateMgr.setup(obj);
         return this;
     }
 
-    @Override
-    public IStateStyle addListener(TransitionListener listener) {
-        mStateMgr.addListener(listener);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle addListener(TransitionListener transitionListener) {
+        this.mStateMgr.addListener(transitionListener);
         return this;
     }
 
-    @Override
-    public IStateStyle removeListener(TransitionListener listener) {
-        mStateMgr.removeListener(listener);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle removeListener(TransitionListener transitionListener) {
+        this.mStateMgr.removeListener(transitionListener);
         return this;
     }
 
-    @Override
-    public IStateStyle addInitProperty(FloatProperty property, int value) {
-        mStateMgr.addInitProperty(property, value);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle addInitProperty(FloatProperty floatProperty, int i) {
+        this.mStateMgr.addInitProperty(floatProperty, i);
         return this;
     }
 
-    @Override
-    public IStateStyle addInitProperty(FloatProperty property, float value) {
-        mStateMgr.addInitProperty(property, value);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle addInitProperty(FloatProperty floatProperty, float f) {
+        this.mStateMgr.addInitProperty(floatProperty, f);
         return this;
     }
 
-    @Override
-    public IStateStyle addInitProperty(String propertyName, int value) {
-        mStateMgr.addInitProperty(propertyName, value);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle addInitProperty(String str, int i) {
+        FloatProperty floatProperty;
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+            if (floatProperty instanceof IIntValueProperty) {
+                this.mStateMgr.addInitProperty(floatProperty, i);
+                return this;
+            }
+            this.mStateMgr.addInitProperty(floatProperty, i);
+            return this;
+        }
+        this.mStateMgr.addInitProperty(str, i);
         return this;
     }
 
-    @Override
-    public IStateStyle addInitProperty(String propertyName, float value) {
-        mStateMgr.addInitProperty(propertyName, value);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle addInitProperty(String str, float f) {
+        FloatProperty floatProperty;
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+            if (floatProperty instanceof IIntValueProperty) {
+                this.mStateMgr.add(floatProperty, (int) f);
+                return this;
+            }
+            this.mStateMgr.add(floatProperty, f);
+            return this;
+        }
+        this.mStateMgr.addInitProperty(str, f);
         return this;
     }
 
-    @Override
-    public IStateStyle add(FloatProperty property, int value, long flag) {
-        mStateMgr.add(property, value, flag);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle add(FloatProperty floatProperty, int i, long j) {
+        this.mStateMgr.add(floatProperty, i, j);
         return this;
     }
 
-    @Override
-    public IStateStyle add(String propertyName, int value, long flag) {
-        mStateMgr.add(propertyName, value, flag);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle add(String str, int i, long j) {
+        FloatProperty floatProperty;
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+            if (floatProperty instanceof IIntValueProperty) {
+                this.mStateMgr.add(floatProperty, i, j);
+                return this;
+            }
+            if (j == 4) {
+                this.mStateMgr.add(floatProperty, i);
+                return this;
+            }
+            this.mStateMgr.add(floatProperty, i, j);
+            return this;
+        }
+        this.mStateMgr.add(str, i, j);
         return this;
     }
 
-    @Override
-    public IStateStyle add(FloatProperty property, int value) {
-        mStateMgr.add(property, value);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle add(FloatProperty floatProperty, int i) {
+        this.mStateMgr.add(floatProperty, i);
         return this;
     }
 
-    @Override
-    public IStateStyle add(FloatProperty property, float value) {
-        mStateMgr.add(property, value);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle add(FloatProperty floatProperty, float f) {
+        this.mStateMgr.add(floatProperty, f);
         return this;
     }
 
-    @Override
-    public IStateStyle add(FloatProperty property, float value, long flag) {
-        mStateMgr.add(property, value, flag);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle add(FloatProperty floatProperty, float f, long j) {
+        this.mStateMgr.add(floatProperty, f, j);
         return this;
     }
 
-    @Override
-    public IStateStyle add(String propertyName, int value) {
-        mStateMgr.add(propertyName, value);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle add(String str, int i) {
+        FloatProperty floatProperty;
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+            if (floatProperty instanceof IIntValueProperty) {
+                this.mStateMgr.add(floatProperty, i);
+                return this;
+            }
+            this.mStateMgr.add(floatProperty, i);
+            return this;
+        }
+        this.mStateMgr.add(str, i);
         return this;
     }
 
-    @Override
-    public IStateStyle add(String propertyName, float value) {
-        mStateMgr.add(propertyName, value);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle add(String str, float f) {
+        FloatProperty floatProperty;
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+            if (floatProperty instanceof IIntValueProperty) {
+                this.mStateMgr.add(floatProperty, (int) f);
+                return this;
+            }
+            this.mStateMgr.add(floatProperty, f);
+            return this;
+        }
+        this.mStateMgr.add(str, f);
         return this;
     }
 
-    @Override
-    public IStateStyle add(String propertyName, float value, long flag) {
-        mStateMgr.add(propertyName, value, flag);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle add(String str, float f, long j) {
+        FloatProperty floatProperty;
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+            if (floatProperty instanceof IIntValueProperty) {
+                this.mStateMgr.add(floatProperty, (int) f, j);
+                return this;
+            }
+            if (j == 4) {
+                this.mStateMgr.add(floatProperty, f);
+                return this;
+            }
+            this.mStateMgr.add(floatProperty, f, j);
+            return this;
+        }
+        this.mStateMgr.add(str, f, j);
         return this;
     }
 
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle setEase(EaseManager.EaseStyle easeStyle, FloatProperty... floatPropertyArr) {
+        this.mStateMgr.setEase(easeStyle, floatPropertyArr);
+        return this;
+    }
+
+    @Override // org.miui.animation.IStateStyle
     @Deprecated
-    @Override
-    public IStateStyle setConfig(AnimConfig config, FloatProperty... properties) {
+    public IStateStyle setEase(int i, float... fArr) {
+        this.mStateMgr.setEase(i, fArr);
         return this;
     }
 
-    @Override
-    public IStateStyle setEase(EaseManager.EaseStyle ease, FloatProperty... properties) {
-        mStateMgr.setEase(ease, properties);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle setEase(FloatProperty floatProperty, int i, float... fArr) {
+        this.mStateMgr.setEase(floatProperty, i, fArr);
         return this;
     }
 
-    @Deprecated
-    @Override
-    public IStateStyle setEase(int style, float... factors) {
-        mStateMgr.setEase(style, factors);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle setEase(int i, FactorOperator... factorOperatorArr) {
+        this.mStateMgr.setEase(i, factorOperatorArr);
         return this;
     }
 
-    @Override
-    public IStateStyle setEase(FloatProperty property, int style, float... factors) {
-        mStateMgr.setEase(property, style, factors);
-        return this;
-    }
-
-    @Override
-    public IStateStyle setEase(int style, FactorOperator... faOperators) {
-        mStateMgr.setEase(style, faOperators);
-        return this;
-    }
-
-    @Override
+    @Override // org.miui.animation.IStateStyle
     public AnimState getCurrentState() {
-        return mStateMgr.getCurrentState();
+        return this.mStateMgr.getCurrentState();
     }
 
-    @Override
-    public float getPredictValue(FloatProperty property, float... friction) {
-        float velocity = (float) mTarget.getVelocity(property);
-        float value = mTarget.getValue(property);
-        float ThresholdVelocity = (float) Folme.getTarget(mTarget).getThresholdVelocity(property);
-        if (velocity != 0) {
-            ThresholdVelocity = Math.signum(velocity) * Math.abs(ThresholdVelocity);
+    @Override // org.miui.animation.IStateStyle
+    public float getPredictValue(FloatProperty floatProperty, float... fArr) {
+        float predictDistance;
+        float velocity = (float) this.mTarget.getVelocity(floatProperty);
+        float value = this.mTarget.getValue(floatProperty);
+        float thresholdVelocity = (float) Folme.getTarget(this.mTarget).getThresholdVelocity(floatProperty);
+        if (velocity != 0.0f) {
+            thresholdVelocity = Math.abs(thresholdVelocity) * Math.signum(velocity);
         }
-
-        if (friction == null || friction.length == 0) {
-            return value + Folme.getPredictDistance(velocity, ThresholdVelocity);
+        if (fArr == null || fArr.length == 0) {
+            predictDistance = Folme.getPredictDistance(velocity, thresholdVelocity);
         } else {
-            return value + Folme.getPredictDistanceWithFriction(velocity, friction[0], ThresholdVelocity);
+            predictDistance = Folme.getPredictDistanceWithFriction(velocity, fArr[0], thresholdVelocity);
         }
+        return value + predictDistance;
     }
 
-    @Override
-    public float getPredictFriction(FloatProperty property, float targetValue) {//获取需要传入的friction
-        float velocity = (float) mTarget.getVelocity(property);
-        if (velocity == 0f) {
-            return -1f;
+    @Override // org.miui.animation.IStateStyle
+    public float getPredictFriction(FloatProperty floatProperty, float f) {
+        float velocity = (float) this.mTarget.getVelocity(floatProperty);
+        if (velocity == 0.0f) {
+            return -1.0f;
         }
-        float value = mTarget.getValue(property);
-        float thresholdVelocity = Math.signum(velocity) * (float) Folme.getTarget(mTarget).getThresholdVelocity(property);
-        return Folme.getPredictFriction(value, targetValue, velocity, thresholdVelocity);
+        return Folme.getPredictFriction(this.mTarget.getValue(floatProperty), f, velocity, Math.signum(velocity) * ((float) Folme.getTarget(this.mTarget).getThresholdVelocity(floatProperty)));
     }
 
-    @Override
-    public IStateStyle setTransitionFlags(long flags, FloatProperty... properties) {
-        mStateMgr.setTransitionFlags(mStateMgr.getCurrentState(), flags, properties);
+    @Override // org.miui.animation.IStateStyle
+    public IStateStyle setTransitionFlags(long j, FloatProperty... floatPropertyArr) {
+        StateManager stateManager = this.mStateMgr;
+        stateManager.setTransitionFlags(stateManager.getCurrentState(), j, floatPropertyArr);
         return this;
     }
 
+    @Override // org.miui.animation.IStateContainer
     @Deprecated
-    @Override
-    public void addConfig(Object tag, AnimConfig... configs) {
+    public void addConfig(Object obj, AnimConfig... animConfigArr) {
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("FolmeState.addConfig warning!! this interface can not work, target:" + mTarget);
+            LogUtils.debug("FolmeState.addConfig warning!! this interface can not work, target:" + this.mTarget, new Object[0]);
             if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("-> addConfig by trace:" + LogUtils.getStackTrace(5));
+                LogUtils.debug("-> addConfig by" + LogUtils.getStackTrace(5), new Object[0]);
             }
         }
     }

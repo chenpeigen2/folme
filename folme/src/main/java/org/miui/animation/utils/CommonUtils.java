@@ -1,7 +1,3 @@
-/**
- * Copyright (C) 2019, Xiaomi Inc. All rights reserved.
- */
-
 package org.miui.animation.utils;
 
 import android.animation.ArgbEvaluator;
@@ -14,156 +10,187 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewTreeObserver;
-
 import androidx.annotation.IntRange;
 import androidx.annotation.NonNull;
-
-import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Array;
+import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Map;
-
+import java.util.Set;
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.property.FloatProperty;
 import org.miui.animation.property.ViewProperty;
 
-/**
- * @hide
- */
+/* loaded from: classes2.dex */
 public class CommonUtils {
-
-    public static final int UNIT_SECOND = 1000;
-    public static final int UNIT_MILLIS_SECOND = 1000000000;
-
-    public static final String TAG = "miuix_anim";
+    private static final Class<?>[] BUILT_IN;
     public static final String D_TAG = "folme_design";
-
+    public static final String TAG = "miuix_anim";
+    public static final int UNIT_MILLIS_SECOND = 1000000000;
+    public static final int UNIT_SECOND = 1000;
     public static final ArgbEvaluator sArgbEvaluator = new ArgbEvaluator();
-
+    private static Method sGetPropMethod;
+    private static ArrayMap<String, Long> sTimeStatArray;
     private static float sTouchSlop;
 
-    private CommonUtils() {}
+    public static boolean hasFlags(long j, long j2) {
+        return (j & j2) != 0;
+    }
 
-    private static class OnPreDrawTask implements ViewTreeObserver.OnPreDrawListener {
+    static {
+        try {
+            sGetPropMethod = Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class);
+        } catch (Exception unused) {
+        }
+        BUILT_IN = new Class[]{String.class, Integer.TYPE, Integer.class, Long.TYPE, Long.class, Short.TYPE, Short.class, Float.TYPE, Float.class, Double.TYPE, Double.class};
+        sTimeStatArray = new ArrayMap<>();
+    }
 
+    private CommonUtils() {
+    }
+
+    public static class OnPreDrawTask implements ViewTreeObserver.OnPreDrawListener {
         Runnable mTask;
         WeakReference<View> mView;
 
-        OnPreDrawTask(Runnable task) {
-            mTask = task;
+        public OnPreDrawTask(Runnable runnable) {
+            this.mTask = runnable;
         }
 
         public void start(View view) {
-            ViewTreeObserver observer = view.getViewTreeObserver();
-            mView = new WeakReference<>(view);
-            observer.addOnPreDrawListener(this);
+            ViewTreeObserver viewTreeObserver = view.getViewTreeObserver();
+            this.mView = new WeakReference<>(view);
+            viewTreeObserver.addOnPreDrawListener(this);
         }
 
-        @Override
+        @Override // android.view.ViewTreeObserver.OnPreDrawListener
         public boolean onPreDraw() {
-            View view = mView.get();
+            View view = this.mView.get();
             if (view != null) {
-                if (mTask != null) {
-                    mTask.run();
+                Runnable runnable = this.mTask;
+                if (runnable != null) {
+                    runnable.run();
                 }
                 view.getViewTreeObserver().removeOnPreDrawListener(this);
             }
-            mTask = null;
+            this.mTask = null;
             return true;
         }
     }
 
-    public static void runOnPreDraw(View view, final Runnable task) {
+    public static void runOnPreDraw(View view, Runnable runnable) {
         if (view == null) {
             return;
         }
-        new OnPreDrawTask(task).start(view);
+        new OnPreDrawTask(runnable).start(view);
     }
 
-    public static int[] toIntArray(float[] floatArray) {
-        int[] intArray = new int[floatArray.length];
-        for (int i = 0; i < floatArray.length; i++) {
-            intArray[i] = (int) floatArray[i];
+    public static int[] toIntArray(float[] fArr) {
+        int[] iArr = new int[fArr.length];
+        for (int i = 0; i < fArr.length; i++) {
+            iArr[i] = (int) fArr[i];
         }
-        return intArray;
+        return iArr;
     }
 
-    public static String mapsToString(Map[] maps) {
-        StringBuilder b = new StringBuilder();
-        b.append('[');
-        for (int i = 0; i < maps.length; i++) {
-            b.append('\n');
-            b.append(i).append('.').append(mapToString(maps[i], "    "));
+    public static StringBuilder setToString(Set set) {
+        StringBuilder sb = new StringBuilder();
+        if (set == null) {
+            sb.append("null");
+            return sb;
         }
-        b.append('\n').append(']');
-        return b.toString();
+        sb.append('{');
+        Object[] array = set.toArray();
+        for (int i = 0; i < set.size(); i++) {
+            sb.append('\n');
+            sb.append(i);
+            sb.append('.');
+            sb.append(array[i]);
+        }
+        sb.append('\n');
+        sb.append('}');
+        return sb;
     }
 
-    public static <K, V> StringBuilder mapToString(Map<K, V> map, String prefix) {
-        StringBuilder b = new StringBuilder();
-        b.append('{');
+    public static String mapsToString(Map[] mapArr) {
+        StringBuilder sb = new StringBuilder();
+        sb.append('[');
+        for (int i = 0; i < mapArr.length; i++) {
+            sb.append('\n');
+            sb.append(i);
+            sb.append('.');
+            sb.append((CharSequence) mapToString(mapArr[i], "    "));
+        }
+        sb.append('\n');
+        sb.append(']');
+        return sb.toString();
+    }
+
+    public static <K, V> StringBuilder mapToString(Map<K, V> map, String str) {
+        StringBuilder sb = new StringBuilder();
+        sb.append('{');
         if (map != null && map.size() > 0) {
             for (Map.Entry<K, V> entry : map.entrySet()) {
-                b.append('\n').append(prefix);
-                b.append(entry.getKey()).append('=').append(entry.getValue());
+                sb.append('\n');
+                sb.append(str);
+                sb.append(entry.getKey());
+                sb.append('=');
+                sb.append(entry.getValue());
             }
-            b.append('\n');
+            sb.append('\n');
         }
-        b.append('}');
-        return b;
+        sb.append('\t');
+        sb.append('}');
+        return sb;
     }
 
     @SafeVarargs
-    public static <T> T[] mergeArray(T[] l, T... r) {
-        if (l == null) {
-            return r;
-        } else if (r == null) {
-            return l;
+    public static <T> T[] mergeArray(T[] tArr, T... tArr2) throws NegativeArraySizeException {
+        if (tArr == null) {
+            return tArr2;
         }
-        Object newArray = Array.newInstance(l.getClass().getComponentType(), l.length + r.length);
-        System.arraycopy(l, 0, newArray, 0, l.length);
-        System.arraycopy(r, 0, newArray, l.length, r.length);
-        return (T[]) newArray;
-    }
-
-    public static boolean hasFlags(long flags, long mask) {
-        return (flags & mask) != 0;
-    }
-
-    public static int toIntValue(Object value) {
-        if (value instanceof Integer) {
-            return (Integer) value;
-        } else if (value instanceof Float) {
-            return ((Float) value).intValue();
-        } else {
-            throw new IllegalArgumentException("toFloat failed, value is " + value);
+        if (tArr2 == null) {
+            return tArr;
         }
+        Object objNewInstance = Array.newInstance(tArr.getClass().getComponentType(), tArr.length + tArr2.length);
+        System.arraycopy(tArr, 0, objNewInstance, 0, tArr.length);
+        System.arraycopy(tArr2, 0, objNewInstance, tArr.length, tArr2.length);
+        return (T[]) ((Object[]) objNewInstance);
     }
 
-    public static float toFloatValue(Object value) {
-        if (value instanceof Integer) {
-            return ((Integer) value).floatValue();
-        } else if (value instanceof Float) {
-            return (Float) value;
-        } else {
-            throw new IllegalArgumentException("toFloat failed, value is " + value);
+    public static int toIntValue(Object obj) {
+        if (obj instanceof Integer) {
+            return ((Integer) obj).intValue();
         }
+        if (obj instanceof Float) {
+            return ((Float) obj).intValue();
+        }
+        throw new IllegalArgumentException("toFloat failed, value is " + obj);
     }
 
-    public static <T> boolean isArrayEmpty(T[] array) {
-        return array == null || array.length == 0;
+    public static float toFloatValue(Object obj) {
+        if (obj instanceof Integer) {
+            return ((Integer) obj).floatValue();
+        }
+        if (obj instanceof Float) {
+            return ((Float) obj).floatValue();
+        }
+        throw new IllegalArgumentException("toFloat failed, value is " + obj);
     }
 
-    public static <T> boolean inArray(T[] array, T element) {
-        if (element != null && array != null && array.length > 0) {
-            for (T item : array) {
-                if (item.equals(element)) {
+    public static <T> boolean isArrayEmpty(T[] tArr) {
+        return tArr == null || tArr.length == 0;
+    }
+
+    public static <T> boolean inArray(T[] tArr, T t) {
+        if (t != null && tArr != null && tArr.length > 0) {
+            for (T t2 : tArr) {
+                if (t2.equals(t)) {
                     return true;
                 }
             }
@@ -171,151 +198,142 @@ public class CommonUtils {
         return false;
     }
 
-    public static float getTouchSlop(View target) {
-        if (sTouchSlop == 0 && target != null) {
-            sTouchSlop = ViewConfiguration.get(target.getContext()).getScaledTouchSlop();
+    public static float getTouchSlop(View view) {
+        if (sTouchSlop == 0.0f && view != null) {
+            sTouchSlop = ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
         }
         return sTouchSlop;
     }
 
-    public static double getDistance(float x1, float y1, float x2, float y2) {
-        return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+    public static double getDistance(float f, float f2, float f3, float f4) {
+        return Math.sqrt(Math.pow(f3 - f, 2.0d) + Math.pow(f4 - f2, 2.0d));
     }
 
-    public static void getRect(IAnimTarget target, RectF rect) {
-        rect.left = target.getValue(ViewProperty.X);
-        rect.top = target.getValue(ViewProperty.Y);
-        rect.right = rect.left + target.getValue(ViewProperty.WIDTH);
-        rect.bottom = rect.top + target.getValue(ViewProperty.HEIGHT);
+    public static void getRect(IAnimTarget iAnimTarget, RectF rectF) {
+        rectF.left = iAnimTarget.getValue(ViewProperty.X);
+        rectF.top = iAnimTarget.getValue(ViewProperty.Y);
+        rectF.right = rectF.left + iAnimTarget.getValue(ViewProperty.WIDTH);
+        rectF.bottom = rectF.top + iAnimTarget.getValue(ViewProperty.HEIGHT);
     }
 
-    public static float getSize(IAnimTarget target, FloatProperty property) {
-        FloatProperty sizeProp = null;
-        if (property == ViewProperty.X) sizeProp = ViewProperty.WIDTH;
-        else if (property == ViewProperty.Y) sizeProp = ViewProperty.HEIGHT;
-        else if (property == ViewProperty.WIDTH || property == ViewProperty.HEIGHT) sizeProp = property;
-        return sizeProp == null ? 0f : target.getValue(sizeProp);
+    public static float getSize(IAnimTarget iAnimTarget, FloatProperty floatProperty) {
+        if (floatProperty == ViewProperty.X) {
+            floatProperty = ViewProperty.WIDTH;
+        } else if (floatProperty == ViewProperty.Y) {
+            floatProperty = ViewProperty.HEIGHT;
+        } else if (floatProperty != ViewProperty.WIDTH && floatProperty != ViewProperty.HEIGHT) {
+            floatProperty = null;
+        }
+        if (floatProperty == null) {
+            return 0.0f;
+        }
+        return iAnimTarget.getValue(floatProperty);
     }
 
-    private static final Class<?>[] BUILT_IN = new Class<?>[] {
-            String.class,
-            int.class, Integer.class, long.class, Long.class, short.class, Short.class,
-            float.class, Float.class, double.class, Double.class
-    };
-
-    public static boolean isBuiltInClass(Class<?> clz) {
-        return inArray(BUILT_IN, clz);
+    public static boolean isBuiltInClass(Class<?> cls) {
+        return inArray(BUILT_IN, cls);
     }
 
-    public static <T> void addTo(Collection<T> src, Collection<T> dst) {
-        for (T t : src) {
-            if (!dst.contains(t)) {
-                dst.add(t);
+    public static <T> void addTo(Collection<T> collection, Collection<T> collection2) {
+        for (T t : collection) {
+            if (!collection2.contains(t)) {
+                collection2.add(t);
             }
         }
     }
 
-    public static String readProp(String prop) {
-        InputStreamReader ir = null;
-        BufferedReader input = null;
+    public static String readProp(String str) {
+        Method method = sGetPropMethod;
+        if (method == null) {
+            return "";
+        }
         try {
-            Process process = Runtime.getRuntime().exec("getprop " + prop);
-            ir = new InputStreamReader(process.getInputStream());
-            input = new BufferedReader(ir);
-            return input.readLine();
-        } catch (IOException e) {
-            Log.i(CommonUtils.TAG, "readProp failed", e);
-        } finally {
-            closeQuietly(input);
-            closeQuietly(ir);
-        }
-        return "";
-    }
-
-    private static void closeQuietly(Closeable io) {
-        if (io != null) {
-            try {
-                io.close();
-            } catch (Exception e) {
-                Log.w(CommonUtils.TAG, "close " + io + " failed", e);
-            }
-        }
-    }
-
-    public static <T> T getLocal(ThreadLocal<T> local, Class clz) {
-        T v = local.get();
-        if (v == null && clz != null) {
-            v = (T) ObjectPool.acquire(clz);
-            local.set(v);
-        }
-        return v;
-    }
-
-
-    /**
-     * Compress an existing bitmap to size 1/inSampleSize
-     *
-     * @param bitmap The original bitmap
-     * @return a compressed bitmap
-     */
-    public static Bitmap compressImage(@NonNull Bitmap bitmap, @IntRange(from = 0, to = 100) int quality, @IntRange(from = 1, to = 50) int inSampleSize) {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        Bitmap decodeStream = null;
-        try {
-            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out);
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = inSampleSize;
-            decodeStream = BitmapFactory.decodeStream(parseToInputStream(out), null, options);
+            return (String) method.invoke(null, str, "");
         } catch (Exception e) {
-            Log.w(CommonUtils.TAG, "TintDrawable.compressImage failed, " + e);
-        } finally {
+            Log.i("miuix_anim", "readProp failed", e);
+            return "";
+        }
+    }
+
+    private static void closeQuietly(Closeable closeable) throws IOException {
+        if (closeable != null) {
             try {
-                out.close();
-            } catch (IOException e) {
-                Log.i(CommonUtils.TAG, "IO close fail, " + e);
+                closeable.close();
+            } catch (Exception e) {
+                Log.w("miuix_anim", "close " + closeable + " failed", e);
             }
         }
-        return decodeStream;
     }
 
-    /**
-     * outputStream to inputStream
-     *
-     * @return ByteArrayInputStream
-     * @throws Exception
-     */
-    public static ByteArrayInputStream parseToInputStream(ByteArrayOutputStream baos) throws Exception {
-        return new ByteArrayInputStream(baos.toByteArray());
+    public static <T> T getLocal(ObjectPool objectPool, ThreadLocal<T> threadLocal, Class cls) {
+        T t = threadLocal.get();
+        if (t != null || cls == null) {
+            return t;
+        }
+        T t2 = (T) ObjectPool.acquire(objectPool, cls, new Object[0]);
+        threadLocal.set(t2);
+        return t2;
     }
 
-    private static ArrayMap<String, Long> sTimeStatArray = new ArrayMap();
+    public static Bitmap compressImage(@NonNull Bitmap bitmap, @IntRange int i, @IntRange int i2) throws IOException {
+        StringBuilder sb;
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        Bitmap bitmapDecodeStream = null;
+        try {
+            try {
+                bitmap.compress(Bitmap.CompressFormat.JPEG, i, byteArrayOutputStream);
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inSampleSize = i2;
+                bitmapDecodeStream = BitmapFactory.decodeStream(parseToInputStream(byteArrayOutputStream), null, options);
+            } catch (Throwable th) {
+                try {
+                    byteArrayOutputStream.close();
+                } catch (IOException e) {
+                    Log.i("miuix_anim", "IO close fail, " + e);
+                }
+                throw th;
+            }
+        } catch (Exception e2) {
+            Log.w("miuix_anim", "TintDrawable.compressImage failed, " + e2);
+            try {
+                byteArrayOutputStream.close();
+            } catch (IOException e3) {
+                Log.i("miuix_anim", "IO close fail, " + e3);
+                return bitmapDecodeStream;
+            }
+        }
+        try {
+            byteArrayOutputStream.close();
+        } catch (IOException e4) {
+            Log.i("miuix_anim", "IO close fail, " + e4);
+            return bitmapDecodeStream;
+        }
+        return bitmapDecodeStream;
+    }
 
-    public static void timeStatBegin(String... tags) {
-        if (tags == null || tags.length == 0) {
+    public static ByteArrayInputStream parseToInputStream(ByteArrayOutputStream byteArrayOutputStream) throws Exception {
+        return new ByteArrayInputStream(byteArrayOutputStream.toByteArray());
+    }
+
+    public static void timeStatBegin(String... strArr) {
+        if (strArr == null || strArr.length == 0) {
             return;
         }
-        long currentTimeMillis = System.currentTimeMillis();
-        for (String tag : tags) {
-            if (TextUtils.isEmpty(tag)) {
-                sTimeStatArray.put(tag, currentTimeMillis);
+        long jCurrentTimeMillis = System.currentTimeMillis();
+        for (String str : strArr) {
+            if (TextUtils.isEmpty(str)) {
+                sTimeStatArray.put(str, Long.valueOf(jCurrentTimeMillis));
             }
         }
     }
 
-    /**
-     * Duration of statistical function
-     *
-     * @param tag 需要统计的tag
-     * @return 对应tag的打点使用的时长
-     */
-    public static long timeStatEnd(String tag) {
-        long currentTimeMillis = System.currentTimeMillis();
-        Long timeLong = sTimeStatArray.get(tag);
-        long duration = currentTimeMillis - (timeLong != null ? currentTimeMillis : 0);
+    public static long timeStatEnd(String str) {
+        long jCurrentTimeMillis = System.currentTimeMillis();
+        long j = jCurrentTimeMillis - (sTimeStatArray.get(str) != null ? jCurrentTimeMillis : 0L);
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("打印当前用时： TAG=" + tag + " 用时为 " + duration);
+            LogUtils.debug("打印当前用时： TAG=" + str + " 用时为 " + j, new Object[0]);
         }
-        return duration;
+        return j;
     }
 
     public static void timeStatClear() {

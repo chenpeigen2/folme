@@ -2,6 +2,9 @@ plugins {
     id("com.android.library")
 }
 
+group = "org.miui.device"
+version = "4.0.0-alpha17"
+
 android {
     namespace = "org.miui.device"
     compileSdk = 37

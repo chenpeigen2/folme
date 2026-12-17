@@ -3,1010 +3,892 @@ package org.miui.animation.internal;
 import android.os.Handler;
 import android.util.Log;
 import android.util.Pair;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import org.miui.animation.Folme;
 import org.miui.animation.IAnimTarget;
+import org.miui.animation.base.AnimConfig;
 import org.miui.animation.controller.AnimState;
 import org.miui.animation.listener.UpdateInfo;
 import org.miui.animation.property.FloatProperty;
 import org.miui.animation.property.IIntValueProperty;
-import org.miui.animation.utils.BoostHelper;
-import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.LinkNode;
 import org.miui.animation.utils.LogUtils;
 
-/**
- * @hide
- */
+/* loaded from: C:\Users\peigen1.chen\.gemini\antigravity-cli\brain\10a6833f-7b0e-4b3c-b709-a2ee2ef15592\scratch\dex\classes2.dex */
 class AnimScheduler {
 
     @Deprecated
-    static final int MSG_TO = 1;
-    @Deprecated
-    static final int MSG_UPDATE = 2;
+    static final int MSG_CLEAN = 5;
+
     @Deprecated
     static final int MSG_RUN = 3;
+
     @Deprecated
     static final int MSG_SET_TO = 4;
+
     @Deprecated
-    static final int MSG_CLEAN = 5;
-    protected HashMap<Integer, Boolean> mAnimTaskSchedMap = null;
-    private final Set<IAnimTarget> mOneShotTargets = new HashSet<>();
-    protected final Set<IAnimTarget> mRunningTarget = new HashSet<>();
-    protected final Map<IAnimTarget, AnimOperationInfo> mOpMap = new ConcurrentHashMap<>();
+    static final int MSG_TO = 1;
 
-    protected final Map<IAnimTarget, TransitionInfo> mPrepareTransMap = new HashMap<>();
-    private final List<AnimTask> mTaskStackList = new ArrayList<>();
-    private final List<IAnimTarget> mPreDelTargetList = new ArrayList<>();
-
-    private final List<TransitionInfo> mTransListForRun = new ArrayList<>();
-    private final List<AnimTask> mAnimTaskForRun = new ArrayList<>();
-    private final List<TransitionInfo> mTempTargetRunningInfo = new ArrayList<>();
-
-    public Handler handler = null;
-    public final long runnerThreadId;
-    public final AtomicInteger runningStackCount = new AtomicInteger();
-
-    protected FolmeEngine mEngine;
+    @Deprecated
+    static final int MSG_UPDATE = 2;
+    protected final FolmeEngine mEngine;
+    private volatile boolean mEngineStart;
     protected boolean mHasTaskStackRunning;
-
-    //private volatile int mRunningTransitionCount = 0;
+    private volatile boolean mStart;
+    protected HashMap<Integer, Boolean> mAnimTaskSchedMap = null;
+    private final Set<IAnimTarget> mOneShotTargets = new HashSet();
+    protected final Set<IAnimTarget> mRunningTarget = new HashSet();
+    protected final Map<IAnimTarget, AnimOperationInfo> mOpMap = new ConcurrentHashMap();
+    protected final Map<IAnimTarget, TransitionInfo> mPrepareTransMap = new HashMap();
+    private final List<TransitionInfo> mTempSetupInfoList = new ArrayList();
+    private final List<AnimTask> mTaskStackList = new ArrayList();
+    private final List<IAnimTarget> mPreDelTargetList = new ArrayList();
+    private final List<TransitionInfo> mTransListForRun = new ArrayList();
+    private final List<AnimTask> mAnimTaskForRun = new ArrayList();
+    private final List<TransitionInfo> mTempTargetRunningInfo = new ArrayList();
+    public Handler handler = null;
+    public final AtomicInteger runningStackCount = new AtomicInteger();
     private int mRunningAnimCount = 0;
     private long mTotalTNanos = 0;
     private int mFrameCount = 0;
-
-    private volatile boolean mStart;
-    private volatile boolean mRunnerStart;
-
     private final int[] mTaskStackSplitInfo = new int[2];
+    public final long runnerThreadId = Thread.currentThread().getId();
 
-    AnimScheduler(FolmeEngine engine) {
-        this.mEngine = engine;
-        this.runnerThreadId = Thread.currentThread().getId();
+    public static class SetToInfo {
+        AnimState state;
+        IAnimTarget target;
     }
 
     public void destroy() {
+    }
 
+    public AnimScheduler(FolmeEngine folmeEngine) {
+        this.mEngine = folmeEngine;
     }
 
     public Set<IAnimTarget> getOneShotTargets() {
-        return mOneShotTargets;
+        return this.mOneShotTargets;
     }
 
-    public void addToOneShot(IAnimTarget animTarget) {
-        mOneShotTargets.add(animTarget);
+    public void addToOneShot(IAnimTarget iAnimTarget) {
+        this.mOneShotTargets.add(iAnimTarget);
     }
 
-    public void removeFromOneShot(IAnimTarget animTarget) {
-        mOneShotTargets.remove(animTarget);
+    public void removeFromOneShot(IAnimTarget iAnimTarget) {
+        this.mOneShotTargets.remove(iAnimTarget);
     }
 
-    public void setOperation(AnimOperationInfo opInfo) {
-        if (opInfo.target.isAnimRunning()) {
-            opInfo.sendTime = System.nanoTime();
-            if (!mHasTaskStackRunning) {
-                // 如果update执行结束，但还没有开始下一次的doAnimationFrame，则立即执行operation操作（cancel、end）
+    public void setOperation(AnimOperationInfo animOperationInfo) {
+        if (animOperationInfo.target.isAnimRunning(new FloatProperty[0])) {
+            animOperationInfo.sendTime = System.nanoTime();
+            if (!this.mHasTaskStackRunning) {
                 if (LogUtils.isLogMainEnabled()) {
-                    Log.i(CommonUtils.TAG,
-                            "++ setOperation: mHasTaskStackRunning is false, execute setOperation immediately");
+                    Log.i("miuix_anim", "++ setOperation: mHasTaskStackRunning is false, execute setOperation immediately");
                 }
-                doOperationForTarget(opInfo);
+                doOperationForTarget(animOperationInfo);
             } else {
-                mOpMap.put(opInfo.target, opInfo);
+                this.mOpMap.put(animOperationInfo.target, animOperationInfo);
                 if (LogUtils.isLogMainEnabled()) {
-                    Log.i(CommonUtils.TAG,
-                            "++ setOperation: mHasTaskStackRunning is true, pending setOperation");
+                    Log.i("miuix_anim", "++ setOperation: mHasTaskStackRunning is true, pending setOperation");
                 }
             }
         }
     }
 
-    private void doOperationForTarget(AnimOperationInfo opInfo) {
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
-        List<TransitionInfo> transList = new ArrayList<>();
-        IAnimTarget target = opInfo.target;
-        target.animManager.addToTransitionInfoList(transList);
-        for (TransitionInfo info : transList) {
-            if (enableLogMore) {
-                LogUtils.debug("-- doOperationForTarget -> update transInfo " + info);
+    /* JADX WARN: Removed duplicated region for block: B:24:0x006a  */
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+    */
+    private void doOperationForTarget(AnimOperationInfo animOperationInfo) {
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
+        ArrayList<TransitionInfo> arrayList = new ArrayList();
+        AnimOperationInfo animOperationInfo2 = animOperationInfo;
+        IAnimTarget iAnimTarget = animOperationInfo2.target;
+        iAnimTarget.animManager.addToTransitionInfoList(arrayList);
+        for (TransitionInfo transitionInfo : arrayList) {
+            if (zIsLogMoreEnable) {
+                LogUtils.debug("-- doOperationForTarget -> update transInfo " + transitionInfo, new Object[0]);
             }
-            // FolmeState调用end或者cancel时会通过setOperation把target加入mOpMap，
-            // 所以只要不是用户调用end或者cancel，targetOpInfo 通常为空
-            if (opInfo != null && info.startTime > opInfo.sendTime) {
-                opInfo = null;
+            if (animOperationInfo2 != null && transitionInfo.startTime > animOperationInfo2.sendTime) {
+                animOperationInfo2 = null;
             }
-            AnimStats infoAnimStats = info.getInfoAnimStats();
+            AnimStats infoAnimStats = transitionInfo.getInfoAnimStats();
             if (infoAnimStats.isStarted()) {
-                doOperationForUpdateInfoList(info, opInfo, infoAnimStats, info.updateList);
+                doOperationForUpdateInfoList(transitionInfo, animOperationInfo2, infoAnimStats, transitionInfo.updateList);
             }
             if (!infoAnimStats.isRunning()) {
-                int actionMsg = (opInfo != null && opInfo.op == AnimTask.OP_CANCEL) ? AnimTask.OP_CANCEL : AnimTask.OP_END;
-                if (enableLogMore) {
-                    LogUtils.debug("--- notifyTransitionEndOrCancel from doOperationForTarget msg=" + actionMsg + ":" + info);
+                if (animOperationInfo2 != null) {
+                    int i = animOperationInfo2.op != 4 ? 3 : 4;
+                    int i2 = infoAnimStats.focusCount;
+                    if (i2 > 0 && i2 == infoAnimStats.focusEndCount) {
+                        i = 3;
+                    }
+                    if (zIsLogMoreEnable) {
+                        LogUtils.debug("--- notifyTransitionEndOrCancel from doOperationForTarget msg=" + i + ":" + transitionInfo, new Object[0]);
+                    }
+                    if (i == 3) {
+                        if (zIsLogMoreEnable) {
+                            LogUtils.debug("--- notifyTransitionUpdate before notifyTransitionEnd from doOperationForTarget", new Object[0]);
+                        }
+                        iAnimTarget.animManager.notifyTransitionUpdate(transitionInfo, transitionInfo.updateListForNotify);
+                    }
+                    iAnimTarget.animManager.notifyTransitionEndOrCancel(transitionInfo, 2, i);
                 }
-                target.animManager.notifyTransitionUpdate(info, info.updateListForNotify);
-                // 经过handleUpdate后，如果发现该transitionInfo的动画结束，则会进行通知
-                target.animManager.notifyTransitionEndOrCancel(info, TargetHandler.ANIM_MSG_END, actionMsg);
             }
-            if (enableLogMore) {
-                LogUtils.debug("-- doOperationForTarget , id=" + info.id
-                        , "key=" + info.key
-                        , "targetOpInfo=" + opInfo
-                        , "info.startTime=" + info.startTime
-                        , "targetOpInfo.time=" + (opInfo != null ? opInfo.sendTime : null)
-                        , "statsFromInfo.isRunning=" + infoAnimStats.isRunning()
-                        , "statsFromInfo=" + infoAnimStats
-                        , "target=" + target
-                );
+            if (zIsLogMoreEnable) {
+                String str = "-- doOperationForTarget , id=" + transitionInfo.id;
+                String str2 = "key=" + transitionInfo.key;
+                String str3 = "targetOpInfo=" + animOperationInfo2;
+                String str4 = "info.startTime=" + transitionInfo.startTime;
+                StringBuilder sb = new StringBuilder();
+                sb.append("targetOpInfo.time=");
+                sb.append(animOperationInfo2 != null ? Long.valueOf(animOperationInfo2.sendTime) : null);
+                LogUtils.debug(str, str2, str3, str4, sb.toString(), "statsFromInfo.isRunning=" + infoAnimStats.isRunning(), "statsFromInfo=" + infoAnimStats, "target=" + iAnimTarget);
             }
         }
     }
 
-    private void doOperationForUpdateInfoList(TransitionInfo info, AnimOperationInfo opInfo,
-                                              AnimStats infoAnimStats, List<UpdateInfo> updateInfoList) {
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
-        boolean isTransitionStart = info.state == TransitionInfo.START;
-        for (AnimTask task : info.animTasks) {
-            for (int i = task.startPos, n = i + task.getAnimCount(); i < n; i++) {
-                UpdateInfo updateInfo = updateInfoList.get(i);
+    private void doOperationForUpdateInfoList(TransitionInfo transitionInfo, AnimOperationInfo animOperationInfo, AnimStats animStats, List<UpdateInfo> list) {
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
+        boolean z = transitionInfo.state == 2;
+        for (AnimTask animTask : transitionInfo.animTasks) {
+            int i = animTask.startPos;
+            int animCount = animTask.getAnimCount() + i;
+            while (i < animCount) {
+                UpdateInfo updateInfo = list.get(i);
                 if (updateInfo != null) {
-                    boolean handled = handleSetToPropertyOnUpdate(updateInfo, task.animStats, infoAnimStats);
-                    if (enableLogMore) {
-                        LogUtils.debug(" |---- step0",
-                                "doSetTo " + handled,
-                                updateInfo);
+                    boolean zHandleSetToPropertyOnUpdate = handleSetToPropertyOnUpdate(updateInfo, animTask.animStats, animStats);
+                    if (zIsLogMoreEnable) {
+                        LogUtils.debug(" |---- step0", "doSetTo " + zHandleSetToPropertyOnUpdate, updateInfo);
                     }
-                    if (opInfo != null && isTransitionStart && !handled) {
-                        changeRunningPropertyOp(updateInfo, opInfo, task.animStats, infoAnimStats, info.target);
-                        if (enableLogMore) {
-                            LogUtils.debug(" |---- step2 changeRunningPropertyOp finish taskInfo "+ task.info);
+                    if (animOperationInfo != null && z && !zHandleSetToPropertyOnUpdate) {
+                        changeRunningPropertyOp(updateInfo, animOperationInfo, animTask.animStats, animStats, transitionInfo.target, transitionInfo.config);
+                        if (zIsLogMoreEnable) {
+                            LogUtils.debug(" |---- step2 changeRunningPropertyOp finish taskInfo " + animTask.info, new Object[0]);
                         }
                     }
                 }
+                i++;
             }
         }
     }
 
-    protected final boolean isInMainThread(long currentTid) {
-        return runnerThreadId == currentTid;
+    public final boolean isInMainThread(long j) {
+        return this.runnerThreadId == j;
     }
 
-    final void execute(Runnable action) {
+    public final void execute(Runnable runnable) {
         if (isInMainThread(Thread.currentThread().getId())) {
-            action.run();
+            runnable.run();
             return;
         }
+        Handler handler = this.handler;
         if (handler != null) {
-            handler.post(action);
-        } else {
-            Log.w(CommonUtils.TAG,
-                    "execute warning!! this scheduler has no handler, trace: "
-                            + LogUtils.getStackTrace(8));
-            action.run();
+            handler.post(runnable);
+            return;
         }
+        Log.w("miuix_anim", "execute warning!! this scheduler has no handler" + LogUtils.getStackTrace(8));
+        runnable.run();
     }
 
     @Deprecated
-    void executePendingSetTo(IAnimTarget target, AnimState to) {
-        SetToInfo info = new SetToInfo();
-        info.target = target;
-        if (to.needDuplicate) {
-            info.state = new AnimState();
-            info.state.set(to);
+    public void executePendingSetTo(IAnimTarget iAnimTarget, AnimState animState) {
+        final SetToInfo setToInfo = new SetToInfo();
+        setToInfo.target = iAnimTarget;
+        if (animState.needDuplicate) {
+            AnimState animState2 = new AnimState();
+            setToInfo.state = animState2;
+            animState2.set(animState);
         } else {
-            info.state = to;
+            setToInfo.state = animState;
         }
         Handler handler = this.handler;
         if (handler == null) {
-            Log.w(CommonUtils.TAG,
-                    "executeSetTo warning!! this scheduler has no handler, so direct run executePendingSetTo(info) trace: "
-                    + LogUtils.getStackTrace(8));
+            Log.w("miuix_anim", "executeSetTo warning!! this scheduler has no handler, so direct run executePendingSetTo(info)" + LogUtils.getStackTrace(8));
         }
         if (isInMainThread(Thread.currentThread().getId()) || handler == null) {
-            pendingSetTo(info);
+            pendingSetTo(setToInfo);
         } else {
-            handler.post(new Runnable() {
-                @Override
+            handler.post(new Runnable() { // from class: org.miui.animation.internal.AnimScheduler.1
+                @Override // java.lang.Runnable
                 public void run() {
-                    pendingSetTo(info);
+                    AnimScheduler.this.pendingSetTo(setToInfo);
                 }
             });
         }
     }
 
-    void executeTo(TransitionInfo info) {
+    public void executeTo(final TransitionInfo transitionInfo) {
         if (LogUtils.isLogDetailEnable()) {
-            LogUtils.debug("++ executeTo");
+            LogUtils.debug("++ executeTo", new Object[0]);
         }
-        if (info.config.delay > 0) {
-            if (handler != null) {
-                boolean enableLogMain = LogUtils.isLogMainEnabled();
-                if (enableLogMain) {
-                    LogUtils.debug("-- to with delay " + "Scheduler@" + hashCode() + " " + info);
+        if (transitionInfo.config.delay > 0) {
+            if (this.handler != null) {
+                if (LogUtils.isLogMainEnabled()) {
+                    LogUtils.debug("-- to with delay Scheduler@" + hashCode() + " " + transitionInfo, new Object[0]);
                 }
-                handler.postDelayed(
-                        () -> to(info),
-                        info.config.delay);
+                this.handler.postDelayed(new Runnable() { // from class: org.miui.animation.internal.AnimScheduler$$ExternalSyntheticLambda3
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        AnimScheduler.this.to(transitionInfo);
+                    }
+                }, transitionInfo.config.delay);
+                return;
             }
             return;
         }
         if (isInMainThread(Thread.currentThread().getId())) {
-            to(info);
+            to(transitionInfo);
             return;
         }
+        Handler handler = this.handler;
         if (handler != null) {
-            handler.post(() -> to(info));
-        } else {
-            Log.w(CommonUtils.TAG,
-                    "executeTo warning!! this scheduler has no handler, so direct run to(info) trace: "
-                            + LogUtils.getStackTrace(8));
-            to(info);
-        }
-    }
-
-    void executeDoAnimOnFrame(long frameTimeNanos, long deltaTNanos) {
-        if (isInMainThread(Thread.currentThread().getId())) {
-            // 如果在一个线程，避免频繁创建 Runnable
-            doAnimationFrame(frameTimeNanos, deltaTNanos);
+            handler.post(new Runnable() { // from class: org.miui.animation.internal.AnimScheduler$$ExternalSyntheticLambda4
+                @Override // java.lang.Runnable
+                public final void run() {
+                    AnimScheduler.this.to(transitionInfo);
+                }
+            });
             return;
         }
-        if (this.handler != null) {
-            handler.post(() -> doAnimationFrame(frameTimeNanos, deltaTNanos));
-        } else {
-            Log.w(CommonUtils.TAG,
-                    "executeOnFrame warning!! this scheduler has no handler, trace: "
-                            + LogUtils.getStackTrace(8));
-            doAnimationFrame(frameTimeNanos, deltaTNanos);
-        }
+        Log.w("miuix_anim", "executeTo warning!! this scheduler has no handler, so direct run to(info)" + LogUtils.getStackTrace(8));
+        to(transitionInfo);
     }
 
-    void executeNotifyTransitionBegin(@NonNull TransitionInfo info) {
+    public void executeDoAnimOnFrame(final long j, final long j2) {
+        if (isInMainThread(Thread.currentThread().getId())) {
+            doAnimationFrame(j, j2);
+            return;
+        }
+        Handler handler = this.handler;
+        if (handler != null) {
+            handler.post(new Runnable() { // from class: org.miui.animation.internal.AnimScheduler$$ExternalSyntheticLambda1
+                @Override // java.lang.Runnable
+                public final void run() {
+                    AnimScheduler.this.doAnimationFrame(j, j2);
+                }
+            });
+            return;
+        }
+        Log.w("miuix_anim", "executeOnFrame warning!! this scheduler has no handler" + LogUtils.getStackTrace(8));
+        doAnimationFrame(j, j2);
+    }
+
+    public void executeNotifyTransitionBegin(@NonNull final TransitionInfo transitionInfo) {
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("----- TaskStackRunner before update : notifyTransitionBegin ");
+            LogUtils.debug("----- TaskStackRunner before update : notifyTransitionBegin ", new Object[0]);
         }
         if (isInMainThread(Thread.currentThread().getId())) {
-            // 如果在一个线程，避免频繁创建 Runnable
-            notifyTransitionBegin(info);
+            notifyTransitionBegin(transitionInfo);
             return;
         }
-        if (this.handler != null) {
-            handler.post(() -> notifyTransitionBegin(info));
-        } else {
-            Log.w(CommonUtils.TAG,
-                    "executeNotifyTransitionBegin warning!! this scheduler has no handler, trace: "
-                            + LogUtils.getStackTrace(8));
-            notifyTransitionBegin(info);
+        Handler handler = this.handler;
+        if (handler != null) {
+            handler.post(new Runnable() { // from class: org.miui.animation.internal.AnimScheduler$$ExternalSyntheticLambda0
+                @Override // java.lang.Runnable
+                public final void run() {
+                    AnimScheduler.this.notifyTransitionBegin(transitionInfo);
+                }
+            });
+            return;
         }
+        Log.w("miuix_anim", "executeNotifyTransitionBegin warning!! this scheduler has no handler" + LogUtils.getStackTrace(8));
+        notifyTransitionBegin(transitionInfo);
     }
 
-    void executeUpdate() {
+    public void executeUpdate() {
         if (LogUtils.isLogDetailEnable()) {
-            LogUtils.debug("-- executeUpdate");
+            LogUtils.debug("-- executeUpdate", new Object[0]);
         }
         if (isInMainThread(Thread.currentThread().getId())) {
-            // 如果在一个线程，避免频繁创建 Runnable
             update();
             return;
         }
-        if (this.handler != null) {
-            handler.post(this::update);
-        } else {
-            Log.w(CommonUtils.TAG,
-                    "executeUpdate warning!! this scheduler has no handler, trace: "
-                            + LogUtils.getStackTrace(8));
-            update();
+        Handler handler = this.handler;
+        if (handler != null) {
+            handler.post(new Runnable() { // from class: org.miui.animation.internal.AnimScheduler$$ExternalSyntheticLambda2
+                @Override // java.lang.Runnable
+                public final void run() {
+                    AnimScheduler.this.update();
+                }
+            });
+            return;
         }
+        Log.w("miuix_anim", "executeUpdate warning!! this scheduler has no handler" + LogUtils.getStackTrace(8));
+        update();
     }
 
-    // work in target thread
+    /* JADX WARN: Multi-variable type inference failed */
     @Deprecated
-    protected final void pendingSetTo(SetToInfo setToInfo) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        IAnimTarget target = setToInfo.target;
-        if (enableLogMain) {
-            LogUtils.debug("-- setTo " + "Scheduler@" + hashCode() + " " + setToInfo + " " + target);
+    public final void pendingSetTo(SetToInfo setToInfo) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        IAnimTarget iAnimTarget = setToInfo.target;
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("-- setTo Scheduler@" + hashCode() + " " + setToInfo + " " + iAnimTarget, new Object[0]);
         }
-        AnimState toState = setToInfo.state;
-        setToInfo.target.animManager.setTo(toState, null);
-        for (Object propertyKey : toState.keySet()) {
-            FloatProperty property = toState.getProperty(propertyKey);
-            UpdateInfo update = target.animManager.mUpdateMap.get(property);
-            if (update == null) {
-                continue;
-            }
-            double setToValue = toState.get(target, property);
-            if (enableLogMain) {
-                LogUtils.debug("-- setTo setToValue=" + setToValue + " " + property + " toState " + toState);
-            }
-            update.animInfo.startValue = setToValue;
-            update.animInfo.setToValue = setToValue;
-            // set value without thread check
-            if (update.useInt && property instanceof IIntValueProperty) {
-                target.doSetIntValue((IIntValueProperty) property, update.getIntValue());
-            } else {
-                if (update.useInt) {
-                    LogUtils.debug("-- setTo Warning!! the property is " + property);
+        AnimState animState = setToInfo.state;
+        setToInfo.target.animManager.setTo(animState, null);
+        Iterator<Object> it = animState.keySet().iterator();
+        while (it.hasNext()) {
+            FloatProperty property = animState.getProperty(iAnimTarget, it.next());
+            UpdateInfo updateInfo = iAnimTarget.animManager.mUpdateMap.get(property);
+            if (updateInfo != null) {
+                double d = animState.get(iAnimTarget, property);
+                if (zIsLogMainEnabled) {
+                    LogUtils.debug("-- setTo setToValue=" + d + " " + property + " toState " + animState, new Object[0]);
                 }
-                target.doSetValue(property, update.getFloatValue());
-            }
-        }
-        if (enableLogMain) {
-            LogUtils.debug("-- setTo done " + target);
-        }
-    }
-
-    // step 1
-    // trace: FolmeState.to -> FolmeState.fromTo -> FolmeEngine.toAnim -> Scheduler.executeTo
-    protected final void to(@Nullable TransitionInfo info) {
-        boolean enableLogMain = LogUtils.isLogMainEnabled();
-        if (enableLogMain) {
-            LogUtils.debug("-- to " + "Scheduler@" + hashCode() + " " + info);
-        }
-        if (info != null) {
-            // 将target和其对应的info放入mPrepareTransMap, 会在setup中安装后从map中移除
-            addToMap(info.target, info, mPrepareTransMap);
-            if (!mHasTaskStackRunning) {
-                if (enableLogMain) {
-                    LogUtils.debug("-- to->startEngine");
-                }
-                startEngine();
-            }
-        }
-        mRunningAnimCount = getTotalAnimCount();
-    }
-
-    // step 2
-    // trace 1: Scheduler.to
-    // trace 2: Scheduler.update, check and setup the anim start during running
-    private void setup() {
-        if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("--- setup" +
-                    " prepareTrans.size=" + mPrepareTransMap.size() +
-                    " runningTarget.size=" + mRunningTarget.size() + " Scheduler@" + hashCode());
-        }
-        if (mAnimTaskSchedMap == null) {
-            mAnimTaskSchedMap = new HashMap<>();
-        }
-        // 遍历map中的所有TransitionInfo，将需要做的动画的target添加到runningTarget
-        for (TransitionInfo info : mPrepareTransMap.values()) {
-            if (LogUtils.isLogMainEnabled()) {
-                LogUtils.debug("---- setupAllInfoToTarget-> " + info);
-            }
-            mRunningTarget.add(info.target);
-            TransitionInfo.setupAllInfoToTarget(info);
-        }
-        mPrepareTransMap.clear();
-    }
-
-    // step 3
-    // do after setup finished
-    private void startEngine() {
-        if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("-- startEngine mRunnerStart=" + mRunnerStart + " Scheduler@" + hashCode());
-        }
-        if (!mRunnerStart) {
-            mRunnerStart = true;
-            mEngine.start();
-        }
-    }
-
-    // step 4
-    // trace: after FolmeEngine.start() then
-    // VSYNC -> Choreographer.postFrameCallback
-    //          -> AnimationHandler.mChoreographerCallback.doFrame
-    //              -> AnimationFrameCallbackProvider.AnimationCallbackDispatcher.dispatchAnimationFrame
-    //                  -> AnimationHandler.doAnimationFrame
-    //                      -> (AnimationHandler.AnimationFrameCallback) FolmeEngine.doAnimationFrame
-    //                          -> FolmeEngine.doAnimOnFrame
-    //                              -> Scheduler.executeDoAnimOnFrame
-    protected final void doAnimationFrame(long frameTimeNanos, long deltaTNanos) {
-        //Trace.beginSection("Folme_Scheduler_do_frame");
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
-        if (enableLogMore) {
-            LogUtils.debug(String.format("++ doAnimationFrame: deltaTNanos=%d Scheduler@%s", deltaTNanos, hashCode()));
-        }
-        if (mRunnerStart) {
-            long averageDeltaNanos = AndroidEngine.getInst().getAverageDeltaNanos();
-            boolean needRunAnim = false;
-            setup();
-            if (enableLogMore) {
-                LogUtils.debug(String.format("++ doAnimationFrame: |-> mRunnerStart after setup: mRunningTarget.size=%s", mRunningTarget.size()));
-            }
-            if (!mRunningTarget.isEmpty()) {
-                if (!mStart) {
-                    mStart = true;
-                    mTotalTNanos = 0;
-                    mFrameCount = 0;
-                    needRunAnim = true;
-                } else if (!mHasTaskStackRunning) {
-                    needRunAnim = true;
-                }
-                if (enableLogMore) {
-                    LogUtils.debug(
-                            String.format("++ doAnimationFrame: |--> hasRunningTarget mStart=%s mHasTaskStackRunning=%s needRunAnim=%s",
-                                    mStart, mHasTaskStackRunning, needRunAnim));
+                AnimInfo animInfo = updateInfo.animInfo;
+                animInfo.startValue = d;
+                animInfo.setToValue = d;
+                boolean z = updateInfo.useInt;
+                if (z && (property instanceof IIntValueProperty)) {
+                    iAnimTarget.doSetIntValue((IIntValueProperty) property, updateInfo.getIntValue());
+                } else {
+                    if (z) {
+                        LogUtils.debug("-- setTo Warning!! the property is " + property, new Object[0]);
+                    }
+                    iAnimTarget.doSetValue(property, updateInfo.getFloatValue());
                 }
             }
-            if (needRunAnim) {
-                runAnimTaskOnFrame(frameTimeNanos, deltaTNanos, averageDeltaNanos);
-            }
-            releaseIdleOneShotTargetAfterRun();
         }
-        //LogUtils.testDebug("Scheduler doAnimationFrame cost " + cost + " mRunningTarget.size() "
-        // + mRunningTarget.size() + " animCount " + mRunningAnimCount);
-        //Trace.endSection();
-    }
-
-    // step 4.1
-    // do in doAnimationFrame
-    protected void runAnimTaskOnFrame(long nowNanos, long deltaTNanos, long averageDeltaNanos) {
-        Set<IAnimTarget> runningTarget = new HashSet<>(mRunningTarget);
-        mTotalTNanos += deltaTNanos;
-        if (deltaTNanos > 0) {
-            mFrameCount++;
-        }
-        long effectiveDeltaNanos = averageDeltaNanos;
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
-        if (enableLogMore) {
-            LogUtils.debug("+++ runAnimTaskOnFrame start frameCount=" + mFrameCount
-                    + "nowNanos=" + nowNanos + " deltaTNanos=" + deltaTNanos
-                    + " averageDelta=" + averageDeltaNanos + " Scheduler@" + hashCode());
-        }
-        ThreadPoolUtil.getSplitCount(Math.max(0, mRunningAnimCount - AnimTask.MAX_MAIN_THREAD_TASK_SIZE), mTaskStackSplitInfo);
-        int maxStackCount = mTaskStackSplitInfo[0];
-        int maxAnimCountInStack = mTaskStackSplitInfo[1];
-        if (BoostHelper.enableBoostBigCpu.get()
-                && !BoostHelper.hasBoostBigCpu.get()
-                && Folme.appContext != null) {
-            BoostHelper.hasBoostBigCpu.set(true);
-            int schedulerTid = (int) handler.getLooper().getThread().getId();
-            try {
-                BoostHelper.getInstance().setTurboSchedActionWithBoostFrequency(
-                        new int[]{schedulerTid}, 3000, Folme.appContext
-                );
-            } catch (Exception e) {
-            }
-        }
-        // 将所有Target需要进行的TransitionInfo都加入到mTransListForRun中
-        for (IAnimTarget target : runningTarget) {
-            target.animManager.addToTransitionInfoList(mTransListForRun);
-        }
-        for (TransitionInfo info : mTransListForRun) {
-            TransitionInfo.tickOnFrame(info, effectiveDeltaNanos);
-            mAnimTaskForRun.addAll(info.animTasks);
-        }
-        assignAnimTaskToStack(mAnimTaskForRun, maxAnimCountInStack, maxStackCount);
-        mHasTaskStackRunning = !mTaskStackList.isEmpty();
-        runningStackCount.getAndAdd(mTaskStackList.size());
-        if (enableLogMore) {
-            LogUtils.debug("+++ runAnimTaskOnFrame mTaskStackList.size " + mTaskStackList.size());
-        }
-        int frameCount = 1;
-        double delta = (double) effectiveDeltaNanos / CommonUtils.UNIT_MILLIS_SECOND;
-        /*
-        if (deltaTNanos > averageDeltaNanos) {
-            frameCount = Math.round((float) deltaTNanos / averageDeltaNanos);
-        }
-         */
-        if (mHasTaskStackRunning) {
-            AnimTask mainThreadStack = mTaskStackList.get(0);
-            if (mTaskStackList.size() > 1) {
-                for (int i = 1; i < mTaskStackList.size(); i++) {
-                    // 由于异步任务不会产生过多主循环耗时，让异步任务优先执行
-                    AnimTask.asyncStart(mTaskStackList.get(i), this, mTotalTNanos, deltaTNanos, frameCount, delta);
-                }
-            }
-            // 只有第一个任务栈在主线程运行
-            AnimTask.start(mainThreadStack, this, mTotalTNanos, deltaTNanos, frameCount, delta);
-        }
-        boolean isAllTransFinish = mTransListForRun.isEmpty();
-        mTransListForRun.clear();
-        mAnimTaskForRun.clear();
-        mTaskStackList.clear();
-        if (enableLogMore) {
-            LogUtils.debug(String.format("--- runAnimTaskOnFrame finish isAllTransFinish:%s mHasTaskStackRunning:%s",
-                    isAllTransFinish, mHasTaskStackRunning));
-        }
-        if (isAllTransFinish && !mHasTaskStackRunning) {
-            if (enableLogMore) {
-                LogUtils.debug("--- runAnimTaskOnFrame->endRunner: no transList then endRunner");
-            }
-            endEngine();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("-- setTo done " + iAnimTarget, new Object[0]);
         }
     }
 
-    protected final void notifyTransitionBegin(TransitionInfo info) {
-        info.target.animManager.notifyTransitionBegin(info, info.updateList, false);
-    }
-
-    // step 5
-    // trace: AnimTask.run (if sTaskCount == 0) -> FolmeEngine.update -> Scheduler.executeUpdate
-    protected final void update() {
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
-        if (enableLogMore) {
-            LogUtils.debug("-- update from runningStackCount == 0 frameCount=" + mFrameCount + " Scheduler@" + hashCode());
+    public final void to(@Nullable TransitionInfo transitionInfo) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("-- to Scheduler@" + hashCode() + " " + transitionInfo, new Object[0]);
         }
-        boolean isRunning = false;
-        mRunningAnimCount = 0;
-        Set<IAnimTarget> runningTarget = new HashSet<>(mRunningTarget);
-        for (IAnimTarget target : runningTarget) {
-            if (updateTarget(target, mTempTargetRunningInfo)
-                    || prepareWaitTransAfterUpdated(target)) {
-                isRunning = true;
-            } else {
-                mPreDelTargetList.add(target);
+        if (transitionInfo != null) {
+            addToMap(transitionInfo.target, transitionInfo, this.mPrepareTransMap);
+            if (this.mHasTaskStackRunning) {
+                return;
             }
-            mRunningAnimCount += target.animManager.getTotalAnimCount();
-        }
-        // updateTarget 中会发送回调，在回调中可能会发起新的动画
-        // mHasTaskStackRunning 必须在回调后置为 false
-        // 否则回调中发起的动画会直接setup，而不是等到update流程后再setup
-        mHasTaskStackRunning = false;
-        if (!mPreDelTargetList.isEmpty()) {
-            mRunningTarget.removeAll(mPreDelTargetList);
-            mPreDelTargetList.clear();
-        }
-        if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("-- update after traversal all target",
-                    "mRunningAnimCount=" + mRunningAnimCount,
-                    "mPrepareTransMap.size=" + mPrepareTransMap.size(),
-                    "mRunningTarget.size=" + mRunningTarget.size()
-                    );
-        }
-        if (mRunningAnimCount == 0) {
-            if (mAnimTaskSchedMap != null) {
-                mAnimTaskSchedMap.clear();
-            }
-            BoostHelper.hasBindBigCpu.set(false);
-            BoostHelper.hasBoostBigCpu.set(false);
-        }
-        boolean hasPrepareTrans = !mPrepareTransMap.isEmpty();
-        boolean hasRunningTarget = !mRunningTarget.isEmpty();
-        if (hasPrepareTrans || hasRunningTarget) {
-            if (enableLogMore) {
-                LogUtils.debug("-- update finish->startRunner hasPrepareTrans:" + hasPrepareTrans + " hasRunningTarget:" + hasRunningTarget);
+            if (zIsLogMainEnabled) {
+                LogUtils.debug("-- to->startEngine", new Object[0]);
             }
             startEngine();
-            isRunning = true;
         }
-        if (!isRunning) {
-            if (enableLogMore) {
-                LogUtils.debug("-- update->endRunner when isRunning is false");
+    }
+
+    private void setup() {
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("--- setup prepareTrans.size=" + this.mPrepareTransMap.size() + " runningTarget.size=" + this.mRunningTarget.size() + " Scheduler@" + hashCode(), new Object[0]);
+        }
+        for (TransitionInfo transitionInfo : this.mPrepareTransMap.values()) {
+            if (LogUtils.isLogMainEnabled()) {
+                LogUtils.debug("---- setupAllInfoToTarget-> " + transitionInfo, new Object[0]);
+            }
+            this.mRunningTarget.add(transitionInfo.target);
+            this.mTempSetupInfoList.add(transitionInfo);
+        }
+        this.mPrepareTransMap.clear();
+        for (int i = 0; i < this.mTempSetupInfoList.size(); i++) {
+            TransitionInfo.setupAllInfoToTarget(this.mTempSetupInfoList.get(i));
+        }
+        this.mTempSetupInfoList.clear();
+    }
+
+    private void startEngine() {
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("-- startEngine mEngineStart=" + this.mEngineStart + " Scheduler@" + hashCode(), new Object[0]);
+        }
+        if (this.mEngineStart) {
+            return;
+        }
+        this.mEngineStart = true;
+        this.mEngine.start();
+    }
+
+    public final void doAnimationFrame(long j, long j2) {
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug(String.format("++ doAnimationFrame: deltaTNanos=%d Scheduler@%s", Long.valueOf(j2), Integer.valueOf(hashCode())), new Object[0]);
+        }
+        setup();
+        if (zIsLogMoreEnable) {
+            LogUtils.debug(String.format("++ doAnimationFrame: |-> after setup: mRunningTarget.size=%s", Integer.valueOf(this.mRunningTarget.size())), new Object[0]);
+        }
+        if (!this.mRunningTarget.isEmpty()) {
+            AndroidEngine inst = AndroidEngine.getInst();
+            long averageDeltaNanos = inst != null ? inst.getAverageDeltaNanos() : 16666666L;
+            if (zIsLogMoreEnable) {
+                LogUtils.debug(String.format("++ doAnimationFrame: |--> hasRunningTarget mStart=%s mHasTaskStackRunning=%s ", Boolean.valueOf(this.mStart), Boolean.valueOf(this.mHasTaskStackRunning)), new Object[0]);
+            }
+            if (!this.mStart) {
+                this.mStart = true;
+                this.mTotalTNanos = 0L;
+                this.mFrameCount = 0;
+            }
+            runAnimTaskOnFrame(j, j2, averageDeltaNanos);
+        }
+        releaseIdleOneShotTargetAfterRun();
+    }
+
+    public void runAnimTaskOnFrame(long j, long j2, long j3) {
+        long j4 = j2;
+        HashSet hashSet = new HashSet<>(this.mRunningTarget);
+        this.mTotalTNanos += j4;
+        if (j4 > 0) {
+            this.mFrameCount++;
+        }
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("+++ runAnimTaskOnFrame start frameCount=" + this.mFrameCount + " nowNanos=" + j + " deltaTNanos=" + j4 + " averageDelta=" + j3 + " Scheduler@" + hashCode(), new Object[0]);
+        }
+        this.mRunningAnimCount = 0;
+        Iterator it = hashSet.iterator();
+        while (it.hasNext()) {
+            ((IAnimTarget) it.next()).animManager.addToTransitionInfoList(this.mTransListForRun);
+        }
+        for (TransitionInfo transitionInfo : this.mTransListForRun) {
+            this.mRunningAnimCount += transitionInfo.getAnimCount();
+            TransitionInfo.tickOnFrame(transitionInfo, j3);
+            this.mAnimTaskForRun.addAll(transitionInfo.animTasks);
+        }
+        boolean zIsEmpty = this.mTransListForRun.isEmpty();
+        this.mTransListForRun.clear();
+        ThreadPoolUtil.getSplitCount(Math.max(0, this.mRunningAnimCount - 4000), this.mTaskStackSplitInfo);
+        int[] iArr = this.mTaskStackSplitInfo;
+        assignAnimTaskToStack(this.mAnimTaskForRun, iArr[1], iArr[0]);
+        this.mAnimTaskForRun.clear();
+        this.mHasTaskStackRunning = !this.mTaskStackList.isEmpty();
+        this.runningStackCount.getAndAdd(this.mTaskStackList.size());
+        if (zIsLogMoreEnable) {
+            LogUtils.debug("+++ runAnimTaskOnFrame mTaskStackList.size " + this.mTaskStackList.size(), new Object[0]);
+        }
+        double d = j3 / 1.0E9d;
+        if (this.mHasTaskStackRunning) {
+            AnimTask animTask = this.mTaskStackList.get(0);
+            int i = 1;
+            if (this.mTaskStackList.size() > 1) {
+                int i2 = 1;
+                while (i2 < this.mTaskStackList.size()) {
+                    int i3 = i;
+                    AnimTask.asyncStart(this.mTaskStackList.get(i2), this, this.mTotalTNanos, j4, i3, d);
+                    i2++;
+                    j4 = j2;
+                    i = i3;
+                }
+            }
+            AnimTask.start(animTask, this, this.mTotalTNanos, j2, i, d);
+            this.mTaskStackList.clear();
+        }
+        if (zIsLogMoreEnable) {
+            LogUtils.debug(String.format("--- runAnimTaskOnFrame finish isAllTransFinish:%s mHasTaskStackRunning:%s", Boolean.valueOf(zIsEmpty), Boolean.valueOf(this.mHasTaskStackRunning)), new Object[0]);
+        }
+        if (this.mHasTaskStackRunning) {
+            this.mEngineStart = false;
+            this.mEngine.waitForAllTaskFinish();
+        } else if (zIsEmpty) {
+            if (zIsLogMoreEnable) {
+                LogUtils.debug("--- runAnimTaskOnFrame->endEngine: no transList then endEngine", new Object[0]);
             }
             endEngine();
         }
     }
 
-    // step 6
-    // trace 1: FolmeEngine.update (when mPrepareTransMap.isEmpty())
-    // trace 2: Scheduler.doAnimationFrame -> Scheduler.runAnimTaskOnFrame
-    private void endEngine() {
-        boolean enableMainLog = LogUtils.isLogMainEnabled();
-        if (enableMainLog) {
-            LogUtils.debug("-- endEngine Scheduler@" + hashCode());
+    public final void notifyTransitionBegin(TransitionInfo transitionInfo) {
+        transitionInfo.target.animManager.notifyTransitionBegin(transitionInfo, transitionInfo.updateList, false);
+    }
+
+    public final void update() {
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
+        if (zIsLogMoreEnable) {
+            LogUtils.debug("-- update from runningStackCount == 0 frameCount=" + this.mFrameCount + " Scheduler@" + hashCode(), new Object[0]);
         }
-        mRunningTarget.clear();
-        if (enableMainLog) {
-            LogUtils.debug("-- endEngine after mRunningTarget.clear()");
-        }
-        if (mStart) {
-            if (enableMainLog) {
-                LogUtils.debug("-- endEngine",
-                        "frames=" + mFrameCount,
-                        "total_time_ms=" + mTotalTNanos / 1000000,
-                        "Scheduler@" + hashCode()
-                );
+        this.mRunningAnimCount = 0;
+        boolean z = false;
+        for (IAnimTarget iAnimTarget : new HashSet<>(this.mRunningTarget)) {
+            if (updateTarget(iAnimTarget, this.mTempTargetRunningInfo) || prepareWaitTransAfterUpdated(iAnimTarget)) {
+                z = true;
+            } else {
+                this.mPreDelTargetList.add(iAnimTarget);
             }
-            mStart = false;
-            mRunnerStart = false;
-            mTotalTNanos = 0;
-            mFrameCount = 0;
-            mEngine.end();
+            if (LogUtils.isLogMainEnabled()) {
+                this.mRunningAnimCount += iAnimTarget.animManager.getTotalAnimCount();
+            }
+        }
+        this.mHasTaskStackRunning = false;
+        if (!this.mPreDelTargetList.isEmpty()) {
+            this.mRunningTarget.removeAll(this.mPreDelTargetList);
+            this.mPreDelTargetList.clear();
+        }
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("-- update after traversal all target", "mRunningAnimCount=" + this.mRunningAnimCount, "mPrepareTransMap.size=" + this.mPrepareTransMap.size(), "mRunningTarget.size=" + this.mRunningTarget.size());
+        }
+        boolean zIsEmpty = this.mPrepareTransMap.isEmpty();
+        boolean z2 = !zIsEmpty;
+        boolean zIsEmpty2 = this.mRunningTarget.isEmpty();
+        boolean z3 = !zIsEmpty2;
+        if (!zIsEmpty || !zIsEmpty2) {
+            if (zIsLogMoreEnable) {
+                LogUtils.debug("-- update finish->startEngine hasPrepareTrans:" + z2 + " hasRunningTarget:" + z3, new Object[0]);
+            }
+            startEngine();
+            z = true;
+        }
+        if (z) {
+            return;
+        }
+        if (zIsLogMoreEnable) {
+            LogUtils.debug("-- update->endEngine when isRunning is false", new Object[0]);
+        }
+        endEngine();
+    }
+
+    private void endEngine() {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("-- endEngine Scheduler@" + hashCode(), new Object[0]);
+        }
+        this.mRunningTarget.clear();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("-- endEngine after mRunningTarget.clear()", new Object[0]);
+        }
+        if (this.mStart) {
+            if (zIsLogMainEnabled) {
+                LogUtils.debug("-- endEngine", "frames=" + this.mFrameCount, "total_time_ms=" + (this.mTotalTNanos / 1000000), "Scheduler@" + hashCode());
+            }
+            this.mStart = false;
+            this.mEngineStart = false;
+            this.mTotalTNanos = 0L;
+            this.mFrameCount = 0;
+            this.mEngine.end();
         }
     }
 
     private void releaseIdleOneShotTargetAfterRun() {
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
-        if (enableLogMore) {
-            LogUtils.debug("--- releaseIdleOneShotTargetAfterRun");
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
+        if (zIsLogMoreEnable) {
+            LogUtils.debug("--- releaseIdleOneShotTargetAfterRun", new Object[0]);
         }
-        List<IAnimTarget> delTargets = null;
-        Collection<IAnimTarget> oneShotTargets = mEngine.getOneShotTargets();
+        Set<IAnimTarget> oneShotTargets = this.mEngine.getOneShotTargets();
         if (oneShotTargets.isEmpty()) {
             return;
         }
-        for (IAnimTarget target:oneShotTargets) {
-            if (target.isIdle()) {
-                if (delTargets == null) {
-                    delTargets = new ArrayList<>();
+        ArrayList<IAnimTarget> arrayList = null;
+        for (IAnimTarget iAnimTarget : oneShotTargets) {
+            if (iAnimTarget.isIdle()) {
+                if (arrayList == null) {
+                    arrayList = new ArrayList();
                 }
-                delTargets.add(target);
+                arrayList.add(iAnimTarget);
             }
         }
-        if (delTargets != null) {
-            for (IAnimTarget delTarget : delTargets) {
-                if (enableLogMore) {
-                    LogUtils.debug(" |--- clean idle oneshot target " + delTarget);
+        if (arrayList != null) {
+            for (IAnimTarget iAnimTarget2 : arrayList) {
+                if (zIsLogMoreEnable) {
+                    LogUtils.debug(" |--- clean idle oneshot target " + iAnimTarget2, new Object[0]);
                 }
-                if (delTarget.hasFlags(IAnimTarget.FLAT_ONESHOT)) {
-                    removeFromOneShot(delTarget);
+                if (iAnimTarget2.hasFlags(1L)) {
+                    removeFromOneShot(iAnimTarget2);
                 }
-                Folme.clean(delTarget);
+                Folme.clean(iAnimTarget2);
             }
         }
     }
 
-    /**
-     * step 5.1
-     * trace: Scheduler.update
-     * 遍历每个target的transList，检查每个TransitionInfo,并把动画生命周期的回调发送出去
-     * @param target 需要更新的target
-     * @param transList 动画信息集合，外部传入用于target从动画管理器获取所有动画信息装载进去
-     *                  update结束后会清空给下一个target用
-     * @return
-     */
-    private boolean updateTarget(IAnimTarget target, List<TransitionInfo> transList) {
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
-        target.animManager.addToTransitionInfoList(transList);
-        if (enableLogMore) {
-            LogUtils.debug("--- update->updateTarget start transList " + transList.size() + " " + target);
+    private boolean updateTarget(IAnimTarget iAnimTarget, List<TransitionInfo> list) {
+        boolean z;
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
+        iAnimTarget.animManager.addToTransitionInfoList(list);
+        int i = 0;
+        if (zIsLogMoreEnable) {
+            LogUtils.debug("--- update->updateTarget start transList " + list.size() + " " + iAnimTarget, new Object[0]);
         }
-        int runCount = 0;
-        int animStartAfterCancel = 0;
-        AnimOperationInfo targetOpInfo = mOpMap.get(target);
-        for (TransitionInfo info : transList) {
-            if (enableLogMore) {
-                LogUtils.debug("--- update->updateTarget-> update transInfo " + info);
+        AnimOperationInfo animOperationInfo = this.mOpMap.get(iAnimTarget);
+        int i2 = 0;
+        int i3 = 0;
+        for (TransitionInfo transitionInfo : list) {
+            if (zIsLogMoreEnable) {
+                LogUtils.debug("--- update->updateTarget-> update transInfo " + transitionInfo, new Object[i]);
             }
-            if (info.state == TransitionInfo.PREPARE) {
-                runCount++;
-                if (enableLogMore) {
-                    LogUtils.debug("---- update->updateTarget-> this info isInfoOnPrepare runCount " + runCount);
+            if (transitionInfo.state == 0) {
+                i3++;
+                if (zIsLogMoreEnable) {
+                    LogUtils.debug("---- update->updateTarget-> this info isInfoOnPrepare runCount " + i3, new Object[i]);
                 }
-                continue;
-            }
-            // FolmeState调用end或者cancel时会通过setOperation把target加入mOpMap，
-            // 所以只要不是用户调用end或者cancel，targetOpInfo 通常为空
-            // todo 重写 end 和 cancel 时需要review这里的逻辑
-            if (targetOpInfo != null && info.startTime > targetOpInfo.sendTime) {
-                targetOpInfo = null;
-                animStartAfterCancel++;
-            }
-            AnimStats infoAnimStats = info.getInfoAnimStats();
-            if (infoAnimStats.isStarted()) {
-                updateTransInfo(info, targetOpInfo, infoAnimStats);
-                // 经过handleUpdate处理后，如果存在动画结束或者取消的情况，
-                // statsFromInfo.isRunning()会变为false
-            }
-            if (enableLogMore) {
-                LogUtils.debug("---- update->updateTarget after updateTransInfo " + infoAnimStats);
-            }
-            if (!infoAnimStats.isRunning()) {
-                int actionMsg = infoAnimStats.cancelCount > infoAnimStats.endCount ? AnimTask.OP_CANCEL : AnimTask.OP_END;
-                if (enableLogMore) {
-                    LogUtils.debug("--- notifyTransitionEndOrCancel from updateTarget msg=" + actionMsg + ":" + info);
-                }
-                if (actionMsg == AnimTask.OP_END) {
-                    if (enableLogMore) {
-                        LogUtils.debug("--- notifyTransitionUpdate before notifyTransitionEnd from updateTarget");
-                    }
-                    target.animManager.notifyTransitionUpdate(info, info.updateListForNotify);
-                }
-                // 经过handleUpdate后，如果发现该transitionInfo的动画结束，则会进行通知
-                target.animManager.notifyTransitionEndOrCancel(info, TargetHandler.ANIM_MSG_END, actionMsg);
             } else {
-                runCount++;
-            }
-            if (enableLogMore) {
-                LogUtils.debug("--- update->after handleUpdate , id=" + info.id
-                        , "key=" + info.key
-                        , "runCount=" + runCount
-                        , "animStartAfterCancel=" + animStartAfterCancel
-                        , "targetOpInfo=" + targetOpInfo
-                        , "info.startTime=" + info.startTime
-                        , "targetOpInfo.time=" + (targetOpInfo != null ? targetOpInfo.sendTime : null)
-                        , "statsFromInfo.isRunning=" + infoAnimStats.isRunning()
-                        , "statsFromInfo=" + infoAnimStats
-                        , "target=" + target
-                );
-            }
-        }
-        if (targetOpInfo != null && (animStartAfterCancel == transList.size() || targetOpInfo.isUsed())) {
-            mOpMap.remove(target);
-        }
-        transList.clear();
-        if (enableLogMore) {
-            LogUtils.debug("--- update->updateTarget finish runCount=" + runCount);
-        }
-        return runCount > 0;
-    }
-
-    // step 5.2
-    // trace: Scheduler.update -> Scheduler.updateTarget
-    private void updateTransInfo(TransitionInfo info,
-                                 AnimOperationInfo opInfo,
-                                 @Nullable AnimStats infoAnimStats) {
-        if (infoAnimStats == null) {
-            infoAnimStats = info.getInfoAnimStats();
-        }
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
-        if (enableLogMore) {
-            LogUtils.debug("---- updateTransInfo start " + info + " opInfo:" + opInfo);
-        }
-        boolean isTransitionStart = info.state == TransitionInfo.START;
-        doOperationForUpdateInfoList(info, opInfo, infoAnimStats, info.updateList);
-        if (infoAnimStats.isRunning() && infoAnimStats.updateCount > 0) {
-            if (enableLogMore) {
-                LogUtils.debug("---- updateTransInfo finish " + info);
-            }
-            if (!isTransitionStart || (!info.hasSendNotifyStart && !info.hasOnStart)) {
-                // 对于一个属性，当动画A被cancel后，开始动画B时，且此时没有进入下一帧周期时，
-                // transInfo 没有机会在AnimTask中进行通知开始，只能在update周期内进行通知
-                // 常见场景：对控件快速按下抬起
-                if (enableLogMore) {
-                    LogUtils.debug("---- notifyTransitionBegin from updateTransInfo: " + info);
+                if (animOperationInfo != null && transitionInfo.startTime > animOperationInfo.sendTime) {
+                    i2++;
+                    animOperationInfo = null;
                 }
-                info.target.animManager.notifyTransitionBegin(info, info.updateList, true);
-            } else {
-                if (enableLogMore) {
-                    LogUtils.debug("---- notifyTransitionUpdate from updateTransInfo:" + info);
+                AnimStats infoAnimStats = transitionInfo.getInfoAnimStats();
+                if (infoAnimStats.isStarted()) {
+                    updateTransInfo(transitionInfo, animOperationInfo, infoAnimStats);
                 }
-                if (info.updateList != null && !info.updateList.isEmpty()) {
-                    List<UpdateInfo> updateListForNotify = info.updateListForNotify;
-                    if (info.target.shouldCheckValue()) {
-                        List<UpdateInfo> updateList = info.updateList;
-                        updateListForNotify.clear();
-                        // 直接遍历 info.updateList 会影响性能
-                        for (UpdateInfo update : updateList) {
-                            // 如果 value 处于初始化状态或者属性处于为开始状态（如有delay的场景）则不会
-                            if (update.animInfo.op > AnimTask.OP_START
-                                    && update.animInfo.op < AnimTask.OP_REUSE &&
-                                    AnimValueUtils.isValid(update.animInfo.value)) {
-                                updateListForNotify.add(update);
-                            }
-                        }
-                        if (!updateListForNotify.isEmpty()) {
-                            if (enableLogMore) {
-                                LogUtils.debug("---- notifyTransitionUpdate withCheckValue info.id=" + info.id,
-                                        "info.key=" + info.key,
-                                        "updateList.size=" + updateListForNotify.size()
-                                );
-                            }
-                        }
-                    } else {
-                        updateListForNotify.addAll(info.updateList);
-                    }
-                    info.target.animManager.notifyTransitionUpdate(info, updateListForNotify);
+                if (zIsLogMoreEnable) {
+                    LogUtils.debug("---- update->updateTarget after updateTransInfo " + infoAnimStats, new Object[i]);
+                }
+                if (infoAnimStats.isRunning()) {
+                    i3++;
                 } else {
-                    if (enableLogMore) {
-                        LogUtils.debug("---- notifyTransitionUpdate fail updateList is empty " + info);
+                    int i4 = 3;
+                    int i5 = infoAnimStats.cancelCount > infoAnimStats.endCount ? 4 : 3;
+                    int i6 = infoAnimStats.focusCount;
+                    if (i6 <= 0 || i6 != infoAnimStats.focusEndCount) {
+                        i4 = i5;
+                    } else {
+                        if (zIsLogMoreEnable) {
+                            LogUtils.debug("--- transitionComplete by focus end all info.id=" + transitionInfo.id, new Object[i]);
+                        }
+                        for (int i7 = i; i7 < transitionInfo.updateListForNotify.size(); i7++) {
+                            UpdateInfo updateInfo = transitionInfo.updateListForNotify.get(i7);
+                            if (updateInfo != null && !updateInfo.isCompleted) {
+                                updateInfo.skipToTargetValue(iAnimTarget);
+                            }
+                        }
+                    }
+                    if (zIsLogMoreEnable) {
+                        LogUtils.debug("--- notifyTransitionEndOrCancel from updateTarget msg=" + i4 + ":" + transitionInfo, new Object[i]);
+                        LogUtils.debug("--- notifyTransitionUpdate before notifyTransitionEndOrCancel from updateTarget", new Object[i]);
+                    }
+                    iAnimTarget.animManager.notifyTransitionUpdate(transitionInfo, transitionInfo.updateListForNotify);
+                    iAnimTarget.animManager.notifyTransitionEndOrCancel(transitionInfo, 2, i4);
+                }
+                if (zIsLogMoreEnable) {
+                    String str = "--- update->after handleUpdate , id=" + transitionInfo.id;
+                    String str2 = "key=" + transitionInfo.key;
+                    String str3 = "runCount=" + i3;
+                    String str4 = "animStartAfterCancel=" + i2;
+                    String str5 = "targetOpInfo=" + animOperationInfo;
+                    String str6 = "info.startTime=" + transitionInfo.startTime;
+                    StringBuilder sb = new StringBuilder();
+                    sb.append("targetOpInfo.time=");
+                    sb.append(animOperationInfo != null ? Long.valueOf(animOperationInfo.sendTime) : null);
+                    LogUtils.debug(str, str2, str3, str4, str5, str6, sb.toString(), "statsFromInfo.isRunning=" + infoAnimStats.isRunning(), "statsFromInfo=" + infoAnimStats, "target=" + iAnimTarget);
+                }
+                i = 0;
+            }
+        }
+        if (animOperationInfo != null && (i2 == list.size() || animOperationInfo.isUsed())) {
+            this.mOpMap.remove(iAnimTarget);
+        }
+        list.clear();
+        if (zIsLogMoreEnable) {
+            z = false;
+            LogUtils.debug("--- update->updateTarget finish runCount=" + i3, new Object[0]);
+        } else {
+            z = false;
+        }
+        if (i3 > 0) {
+            return true;
+        }
+        return z;
+    }
+
+    private void updateTransInfo(TransitionInfo transitionInfo, AnimOperationInfo animOperationInfo, @Nullable AnimStats animStats) {
+        if (animStats == null) {
+            animStats = transitionInfo.getInfoAnimStats();
+        }
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
+        if (zIsLogMoreEnable) {
+            LogUtils.debug("---- updateTransInfo start " + transitionInfo + " opInfo:" + animOperationInfo, new Object[0]);
+        }
+        boolean z = transitionInfo.state == 2;
+        doOperationForUpdateInfoList(transitionInfo, animOperationInfo, animStats, transitionInfo.updateList);
+        if (animStats.isRunning() && animStats.updateCount > 0) {
+            if (zIsLogMoreEnable) {
+                LogUtils.debug("---- updateTransInfo finish " + transitionInfo, new Object[0]);
+            }
+            if (!z || (!transitionInfo.hasSendNotifyStart && !transitionInfo.hasOnStart)) {
+                if (zIsLogMoreEnable) {
+                    LogUtils.debug("---- notifyTransitionBegin from updateTransInfo: " + transitionInfo, new Object[0]);
+                }
+                transitionInfo.target.animManager.notifyTransitionBegin(transitionInfo, transitionInfo.updateList, true);
+                return;
+            }
+            if (zIsLogMoreEnable) {
+                LogUtils.debug("---- notifyTransitionUpdate from updateTransInfo:" + transitionInfo, new Object[0]);
+            }
+            List<UpdateInfo> list = transitionInfo.updateList;
+            if (list == null || list.isEmpty()) {
+                if (zIsLogMoreEnable) {
+                    LogUtils.debug("---- notifyTransitionUpdate fail updateList is empty " + transitionInfo, new Object[0]);
+                    return;
+                }
+                return;
+            }
+            List<UpdateInfo> list2 = transitionInfo.updateListForNotify;
+            if (transitionInfo.target.shouldCheckValue()) {
+                List<UpdateInfo> list3 = transitionInfo.updateList;
+                list2.clear();
+                for (UpdateInfo updateInfo : list3) {
+                    if (updateInfo.animInfo.op > 1 && updateInfo.animInfo.op < 6 && AnimValueUtils.isValid(updateInfo.animInfo.value)) {
+                        list2.add(updateInfo);
                     }
                 }
+                if (!list2.isEmpty() && zIsLogMoreEnable) {
+                    LogUtils.debug("---- notifyTransitionUpdate withCheckValue info.id=" + transitionInfo.id, "info.key=" + transitionInfo.key, "updateList.size=" + list2.size());
+                }
+            } else {
+                list2.addAll(transitionInfo.updateList);
             }
-        } else {
-            if (info.updateListForNotify.isEmpty()) {
-                info.updateListForNotify.addAll(info.updateList);
-            }
+            transitionInfo.target.animManager.notifyTransitionUpdate(transitionInfo, list2);
+            return;
+        }
+        if (transitionInfo.updateListForNotify.isEmpty()) {
+            transitionInfo.updateListForNotify.addAll(transitionInfo.updateList);
         }
     }
 
-    // step 5.3
-    // trace: Scheduler.update -> Scheduler.updateTarget -> Scheduler.handleUpdateTransInfo
-    private static boolean handleSetToPropertyOnUpdate(UpdateInfo updateInfo,
-                                                       AnimStats statsFromTask,
-                                                       AnimStats statsFromInfo) {
-        boolean setToSuccess = AnimValueUtils.handleSetToValue(updateInfo);
-        if (!setToSuccess) {
-            // updateInfo.animInfo.setToValue isInValid, so handle failed
-            // 没有异常
+    private static boolean handleSetToPropertyOnUpdate(UpdateInfo updateInfo, AnimStats animStats, AnimStats animStats2) {
+        if (!AnimValueUtils.handleSetToValue(updateInfo)) {
             return false;
         }
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
         if (AnimTask.isRunning(updateInfo.animInfo.op)) {
-            if (enableLogMore) {
-                LogUtils.debug("----- setToPropertyOnUpdate start updateInfo p="+updateInfo.property,
-                        "id=" + updateInfo.hashCode(),
-                        "op=" + updateInfo.animInfo.op,
-                        updateInfo);
+            if (zIsLogMoreEnable) {
+                LogUtils.debug("----- setToPropertyOnUpdate start updateInfo p=" + updateInfo.property, "id=" + updateInfo.hashCode(), "op=" + ((int) updateInfo.animInfo.op), updateInfo);
             }
-            statsFromTask.cancelCount++;
-            statsFromInfo.cancelCount++;
-            updateInfo.setOp(AnimTask.OP_CANCEL);
-            TransitionInfo.decreasePrepareCountForDelayAnim(
-                    statsFromTask, statsFromInfo,
-                    updateInfo, updateInfo.animInfo.op);
-            if (enableLogMore) {
-                LogUtils.debug("----- setToPropertyOnUpdate finish updateInfo p="+updateInfo.property,
-                        "id=" + updateInfo.hashCode(),
-                        "op=" + updateInfo.animInfo.op,
-                        "task-stats.cancelCount " + statsFromTask.cancelCount,
-                        "info-stats.cancelCount " + statsFromInfo.cancelCount,
-                        updateInfo);
+            animStats.cancelCount++;
+            animStats2.cancelCount++;
+            updateInfo.setOp((byte) 4);
+            TransitionInfo.decreasePrepareCountForDelayAnim(animStats, animStats2, updateInfo, updateInfo.animInfo.op);
+            if (zIsLogMoreEnable) {
+                LogUtils.debug("----- setToPropertyOnUpdate finish updateInfo p=" + updateInfo.property, "id=" + updateInfo.hashCode(), "op=" + ((int) updateInfo.animInfo.op), "task-stats.cancelCount " + animStats.cancelCount, "info-stats.cancelCount " + animStats2.cancelCount, updateInfo);
             }
         }
         return true;
     }
 
-    // step 5.4
-    // trace: Scheduler.update -> Scheduler.updateTarget -> Scheduler.handleUpdateTransInfo
-    private static void changeRunningPropertyOp(UpdateInfo update, AnimOperationInfo opInfo,
-                                                AnimStats statsFromTask, AnimStats statsFromInfo,
-                                                IAnimTarget target) {
-        byte op = update.animInfo.op;
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
-        if (enableLogMore) {
-            boolean doOp = opInfo.propList == null || opInfo.propList.contains(update.property);
-            LogUtils.debug(" |---- before step1 changeRunningPropertyOp doOp " + doOp
-                    + " update.property=" + update.property);
+    private static void changeRunningPropertyOp(UpdateInfo updateInfo, AnimOperationInfo animOperationInfo, AnimStats animStats, AnimStats animStats2, IAnimTarget iAnimTarget, AnimConfig animConfig) {
+        byte b = updateInfo.animInfo.op;
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
+        if (zIsLogMoreEnable) {
+            List<FloatProperty> list = animOperationInfo.propList;
+            LogUtils.debug(" |---- before step1 changeRunningPropertyOp doOp " + (list == null || list.contains(updateInfo.property)) + " update.property=" + updateInfo.property, new Object[0]);
         }
-        // opInfo.propList == null 表示来自无参数的 FolmeState.cancel() 或者 FolmeState.end()
-        if (AnimTask.isRunning(op)
-                && opInfo.op != AnimTask.OP_INVALID
-                && (opInfo.propList == null || opInfo.propList.contains(update.property))
-        ) {
-            if (enableLogMore) {
-                LogUtils.debug(" |---- step1 changeRunningPropertyOp " + update.property.getName()
-                        + "'s op=" + op + " to opInfo.op=" + opInfo.op);
+        if (!AnimTask.isRunning(b) || animOperationInfo.op == 0) {
+            return;
+        }
+        List<FloatProperty> list2 = animOperationInfo.propList;
+        if (list2 == null || list2.contains(updateInfo.property)) {
+            if (zIsLogMoreEnable) {
+                LogUtils.debug(" |---- step1 changeRunningPropertyOp " + updateInfo.property.getName() + "'s op=" + ((int) b) + " to opInfo.op=" + ((int) animOperationInfo.op), new Object[0]);
             }
-            opInfo.usedCount++;
-            if (opInfo.op == AnimTask.OP_END) {
-                if (update.animInfo.targetValue != Double.MAX_VALUE) {
-                    update.animInfo.value = update.animInfo.targetValue;
+            animOperationInfo.usedCount++;
+            byte b2 = animOperationInfo.op;
+            if (b2 == 3) {
+                animStats.endCount++;
+                animStats2.endCount++;
+                updateInfo.skipToTargetValue(iAnimTarget);
+                if (animConfig.isFocusPropertyForComplete(updateInfo.property)) {
+                    animStats.focusEndCount++;
+                    animStats2.focusEndCount++;
                 }
-                statsFromTask.endCount++;
-                statsFromInfo.endCount++;
-                update.setTargetValue(target, false);
-            } else if (opInfo.op == AnimTask.OP_CANCEL) {
-                statsFromTask.cancelCount++;
-                statsFromInfo.cancelCount++;
+            } else if (b2 == 4) {
+                animStats.cancelCount++;
+                animStats2.cancelCount++;
+                if (animConfig.isFocusPropertyForComplete(updateInfo.property)) {
+                    animStats.focusCount--;
+                    animStats2.focusCount--;
+                }
             }
-            update.setOp(opInfo.op);
-            TransitionInfo.decreasePrepareCountForDelayAnim(
-                    statsFromTask,
-                    statsFromInfo,
-                    update, op);
-            if (enableLogMore) {
-                LogUtils.debug("----- changeRunningPropertyOp finish update.animInfo.op=" + op,
-                        "opInfo=" + opInfo,
-                        "task-stats=" + statsFromTask);
+            updateInfo.setOp(animOperationInfo.op);
+            TransitionInfo.decreasePrepareCountForDelayAnim(animStats, animStats2, updateInfo, b);
+            if (zIsLogMoreEnable) {
+                LogUtils.debug("----- changeRunningPropertyOp finish update.animInfo.op=" + ((int) b), "opInfo=" + animOperationInfo, "task-stats=" + animStats);
             }
         }
     }
 
-    // 通用元操作方法，将target和node放入map中
-    private <T extends LinkNode> void addToMap(IAnimTarget target, T node,
-                                               Map<IAnimTarget, T> map) {
-        T head = map.get(target);
-        if (head == null) {
-            // 如果target不存在于map中，则将target和node都放入map
-            // 新建类操作
-            map.put(target, node);
+    private <T extends LinkNode> void addToMap(IAnimTarget iAnimTarget, T t, Map<IAnimTarget, T> map) {
+        T t2 = map.get(iAnimTarget);
+        if (t2 == null) {
+            map.put(iAnimTarget, t);
         } else {
-            // 如果target已经存在于map中, 则将node添加到target现有info node的末尾
-            // 相当于只是新对target新添加一项node
-            // 增量类操作
-            head.addToTail(node);
+            t2.addToTail(t);
         }
     }
 
-    /**
-     * 在update后 将run时新加入的未执行的动画信息添加到准备队列 mPrepareTransMap 中
-     * @param target
-     * @return
-     */
-    private boolean prepareWaitTransAfterUpdated(IAnimTarget target) {
-        boolean enableLogMore = LogUtils.isLogMoreEnable();
-        if (enableLogMore) {
-            LogUtils.debug("--- update->prepareWaitTransAfterUpdated " + target);
+    private boolean prepareWaitTransAfterUpdated(IAnimTarget iAnimTarget) {
+        boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
+        if (zIsLogMoreEnable) {
+            LogUtils.debug("--- update->prepareWaitTransAfterUpdated " + iAnimTarget, new Object[0]);
         }
-        TransitionInfo info = target.animManager.mWaitState.poll();
-        if (info != null) {
-            addToMap(info.target, info, mPrepareTransMap);
-            if (enableLogMore) {
-                LogUtils.debug("--- update->prepareWaitTransAfterUpdated return true " + info);
+        TransitionInfo transitionInfoPoll = iAnimTarget.animManager.mWaitState.poll();
+        if (transitionInfoPoll == null || !iAnimTarget.animManager.prepareAnim(transitionInfoPoll, true)) {
+            if (zIsLogMoreEnable) {
+                LogUtils.debug("--- update->prepareWaitTransAfterUpdated return false " + transitionInfoPoll, new Object[0]);
             }
-            return true;
+            return false;
         }
-        if (enableLogMore) {
-            LogUtils.debug("--- update->prepareWaitTransAfterUpdated return false");
+        addToMap(transitionInfoPoll.target, transitionInfoPoll, this.mPrepareTransMap);
+        if (zIsLogMoreEnable) {
+            LogUtils.debug("--- update->prepareWaitTransAfterUpdated return true " + transitionInfoPoll, new Object[0]);
         }
-        return false;
+        return true;
     }
 
-    /**
-     * 分配动画到合适的动画任务栈中
-     * 遍历所有TransitionInfo添加动画任务
-     * @param animTasks 所有需要执行的任务动画集合
-     * @param maxAnimCountInStack 单个任务栈中的动画执行最大数，等于单线程最大动画数
-     * @param maxStackCount 最大任务栈数量，等于动画线程池的子线程数-1（-1是因为第一个任务栈由主线程运行）
-     */
-    private void assignAnimTaskToStack(List<AnimTask> animTasks, int maxAnimCountInStack, int maxStackCount) {
-        // AnimTask会分为若干任务栈（即AnimTask的单向链表），每条任务栈中有若干个AnimTask
-        // 每条任务栈对应一个线程
-        for (AnimTask newTask : animTasks) {
-            if (mTaskStackList.isEmpty()) {
-                // 任务栈为空时，直接新开任务栈
-                mTaskStackList.add(newTask);
-                continue;
-            }
-            if (mTaskStackList.size() == 1) {
-                // 首个任务栈只给主线程用，因此最多不超过200个动画
-                AnimTask firstAnimTask = mTaskStackList.get(0);
-                int firstStackCount = AnimTask.getAnimCountOfTaskStack(firstAnimTask);
-                if (AnimTask.getAnimCountOfTaskStack(firstAnimTask) + newTask.getAnimCount() > AnimTask.MAX_MAIN_THREAD_TASK_SIZE) {
-                    mTaskStackList.add(newTask);
+    private void assignAnimTaskToStack(List<AnimTask> list, int i, int i2) {
+        for (AnimTask animTask : list) {
+            if (this.mTaskStackList.isEmpty()) {
+                this.mTaskStackList.add(animTask);
+                if (animTask.next != null) {
+                    Log.w("miuix_anim", "warning!! first task of first stack has next task!! " + animTask + " next:" + animTask.next);
+                    animTask.next = null;
+                }
+            } else if (this.mTaskStackList.size() == 1) {
+                AnimTask animTask2 = this.mTaskStackList.get(0);
+                int animCountOfTaskStack = AnimTask.getAnimCountOfTaskStack(animTask2);
+                if (LogUtils.isLogMainEnabled()) {
+                    LogUtils.debug("+++ assignAnimTaskToStack-> firstStackCount " + animCountOfTaskStack, new Object[0]);
+                }
+                if (animCountOfTaskStack + animTask.getAnimCount() > 4000) {
+                    this.mTaskStackList.add(animTask);
                 } else {
-                    firstAnimTask.addToTail(newTask);
+                    animTask2.addToTail(animTask);
                 }
             } else {
-                Pair<AnimTask, Integer> minAnimCountStackInfo = getMinAnimCountOfOtherStack();
-                AnimTask minAnimCountStack = minAnimCountStackInfo.first;
-                int minAnimCount = minAnimCountStackInfo.second;
-                if (mTaskStackList.size() <= maxStackCount - 1
-                        && minAnimCount + newTask.getAnimCount() > maxAnimCountInStack) {
-                    // 当任务栈数量没有超限且 minAnimCountStack 的预计动画总量超出 单栈最大动画数时
-                    // 新开任务栈
-                    mTaskStackList.add(newTask);
+                Pair<AnimTask, Integer> minAnimCountOfOtherStack = getMinAnimCountOfOtherStack();
+                if (LogUtils.isLogMainEnabled()) {
+                    LogUtils.debug("+++ assignAnimTaskToStack-> minAnimCountStackInfo.min " + minAnimCountOfOtherStack.second, new Object[0]);
+                }
+                AnimTask animTask3 = (AnimTask) minAnimCountOfOtherStack.first;
+                int iIntValue = ((Integer) minAnimCountOfOtherStack.second).intValue();
+                if (this.mTaskStackList.size() <= i2 - 1 && iIntValue + animTask.getAnimCount() > i) {
+                    this.mTaskStackList.add(animTask);
                 } else {
-                    // 作用是平衡每个线程动画任务栈中的动画数量
-                    // 如果新增动画数后符合任务栈容量，则添加进任务栈中
-                    minAnimCountStack.addToTail(newTask);
+                    animTask3.addToTail(animTask);
                 }
             }
         }
     }
 
-    /**
-     * 从mTaskList中得到需要执行动画数最少的那个task
-     * @return
-     */
     private Pair<AnimTask, Integer> getMinAnimCountOfOtherStack() {
-        int min = Integer.MAX_VALUE;
-        AnimTask minAnimCountTask = null;
-        for (int i = 1; i < mTaskStackList.size(); i++) {
-            AnimTask task = mTaskStackList.get(i);
-            int totalCount = AnimTask.getAnimCountOfTaskStack(task);
-            if (totalCount < min) {
-                min = totalCount;
-                minAnimCountTask = task;
+        int i = Integer.MAX_VALUE;
+        AnimTask animTask = null;
+        for (int i2 = 1; i2 < this.mTaskStackList.size(); i2++) {
+            AnimTask animTask2 = this.mTaskStackList.get(i2);
+            int animCountOfTaskStack = AnimTask.getAnimCountOfTaskStack(animTask2);
+            if (animCountOfTaskStack < i) {
+                animTask = animTask2;
+                i = animCountOfTaskStack;
             }
         }
-        return new Pair<>(minAnimCountTask, min);
+        return new Pair<>(animTask, Integer.valueOf(i));
     }
 
-    int getTotalRunningTransitionCount() {
-        int count = 0;
-        Set<IAnimTarget> runningTarget = new HashSet<>(mRunningTarget);
-        for (IAnimTarget target : runningTarget) {
-            count += target.animManager.getRunningTransitionCount();
+    public int getTotalRunningTransitionCount() {
+        Iterator it = new HashSet<>(this.mRunningTarget).iterator();
+        int runningTransitionCount = 0;
+        while (it.hasNext()) {
+            runningTransitionCount += ((IAnimTarget) it.next()).animManager.getRunningTransitionCount();
         }
-        return count;
-    }
-
-    int getTotalAnimCount() {
-        int count = 0;
-        Set<IAnimTarget> runningTarget = new HashSet<>(mRunningTarget);
-        for (IAnimTarget target : runningTarget) {
-            count += target.animManager.getTotalAnimCount();
-        }
-        return count;
-    }
-
-    static class SetToInfo {
-        IAnimTarget target;
-        AnimState state;
+        return runningTransitionCount;
     }
 }

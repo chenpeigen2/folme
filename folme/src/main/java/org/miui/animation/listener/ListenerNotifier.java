@@ -1,160 +1,154 @@
 package org.miui.animation.listener;
 
 import android.util.Log;
-
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-
+import org.miui.animation.FolmeFactory;
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.base.AnimConfig;
+import org.miui.animation.internal.FolmeEngine;
 import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.ObjectPool;
 
+/* loaded from: classes2.dex */
 public class ListenerNotifier {
+    final Map<Object, List<TransitionListener>> mListenerMap = new ConcurrentHashMap();
+    final IAnimTarget mTarget;
+    static final BeginNotifier sBegin = new BeginNotifier();
+    static final UpdateNotifier sUpdate = new UpdateNotifier();
+    static final CancelNotifier sCancelAll = new CancelNotifier();
+    static final EndNotifier sEndAll = new EndNotifier();
 
-    interface INotifier {
-        void doNotify(Object tag, TransitionListener listener,
-                Collection<UpdateInfo> updateList, UpdateInfo update);
+    public interface INotifier {
+        void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo);
     }
 
-    static class BeginNotifier implements INotifier {
-
-        @Override
-        public void doNotify(Object tag, TransitionListener listener,
-                Collection<UpdateInfo> updateList, UpdateInfo update) {
-            listener.onBegin(tag);
-            if (updateList != null) {
-                listener.onBegin(tag, updateList);
+    public static class BeginNotifier implements INotifier {
+        @Override // org.miui.animation.listener.ListenerNotifier.INotifier
+        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onBegin(obj);
+            if (collection != null) {
+                transitionListener.onBegin(obj, collection);
             }
         }
     }
-    static final BeginNotifier sBegin = new BeginNotifier();
 
-    static class PropertyBeginNotifier implements INotifier {
-
-        @Override
-        public void doNotify(Object tag, TransitionListener listener,
-                Collection<UpdateInfo> updateList, UpdateInfo update) {
-            listener.onBegin(tag, updateList);
+    public static class PropertyBeginNotifier implements INotifier {
+        @Override // org.miui.animation.listener.ListenerNotifier.INotifier
+        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onBegin(obj, collection);
         }
     }
 
-    static class MassUpdateNotifier implements INotifier {
+    public static class MassUpdateNotifier implements INotifier {
+        static final List<UpdateInfo> sEmptyList = new ArrayList();
 
-        static final List<UpdateInfo> sEmptyList = new ArrayList<>();
-
-        @Override
-        public void doNotify(Object tag, TransitionListener listener,
-                Collection<UpdateInfo> updateList, UpdateInfo update) {
-            listener.onUpdate(tag, sEmptyList);
+        @Override // org.miui.animation.listener.ListenerNotifier.INotifier
+        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onUpdate(obj, sEmptyList);
         }
     }
 
-    static class UpdateNotifier implements INotifier {
-
-        @Override
-        public void doNotify(Object tag, TransitionListener listener,
-                Collection<UpdateInfo> updateList, UpdateInfo update) {
-            listener.onUpdate(tag, updateList);
+    public static class UpdateNotifier implements INotifier {
+        @Override // org.miui.animation.listener.ListenerNotifier.INotifier
+        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onUpdate(obj, collection);
         }
     }
-    static final UpdateNotifier sUpdate = new UpdateNotifier();
 
-    static class CancelNotifier implements INotifier {
-
-        @Override
-        public void doNotify(Object tag, TransitionListener listener,
-                Collection<UpdateInfo> updateList, UpdateInfo update) {
-            listener.onCancel(tag);
+    public static class CancelNotifier implements INotifier {
+        @Override // org.miui.animation.listener.ListenerNotifier.INotifier
+        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onCancel(obj);
         }
     }
-    static final CancelNotifier sCancelAll = new CancelNotifier();
 
-    static class EndNotifier implements INotifier {
-
-        @Override
-        public void doNotify(Object tag, TransitionListener listener,
-                Collection<UpdateInfo> updateList, UpdateInfo update) {
-            listener.onComplete(tag);
+    public static class EndNotifier implements INotifier {
+        @Override // org.miui.animation.listener.ListenerNotifier.INotifier
+        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onComplete(obj);
         }
     }
-    static final EndNotifier sEndAll = new EndNotifier();
 
-    final Map<Object, List<TransitionListener>> mListenerMap = new ConcurrentHashMap<>();
-
-    final IAnimTarget mTarget;
-
-    public ListenerNotifier(IAnimTarget target) {
-        mTarget = target;
+    public ListenerNotifier(IAnimTarget iAnimTarget) {
+        this.mTarget = iAnimTarget;
     }
 
-    public boolean addListeners(Object key, AnimConfig config) {
-        if (config.listeners.isEmpty()) {
+    public boolean addListeners(Object obj, AnimConfig animConfig) {
+        if (animConfig.listeners.isEmpty()) {
             return false;
         }
-        List<TransitionListener> listeners = getListenerSet(key);
-        CommonUtils.addTo(config.listeners, listeners);
+        CommonUtils.addTo(animConfig.listeners, getListenerSet(obj));
         return true;
     }
 
-    public void removeListeners(Object key) {
-        List<TransitionListener> listeners = mListenerMap.remove(key);
-        ObjectPool.release(listeners);
+    public void removeListeners(Object obj) {
+        List<TransitionListener> listRemove = this.mListenerMap.remove(obj);
+        FolmeEngine engine = FolmeFactory.getEngine();
+        if (engine != null) {
+            ObjectPool.release(engine.getObjPool(), listRemove);
+        }
     }
 
     public void removeListeners() {
-        ObjectPool.release(mListenerMap.values());
-        mListenerMap.clear();
-    }
-
-    private List<TransitionListener> getListenerSet(Object key) {
-        List<TransitionListener> list = mListenerMap.get(key);
-        if (list == null) {
-            list = ObjectPool.acquire(ArrayList.class);
-            mListenerMap.put(key, list);
+        FolmeEngine engine = FolmeFactory.getEngine();
+        if (engine != null) {
+            ObjectPool.release(engine.getObjPool(), this.mListenerMap.values());
         }
-        return list;
+        this.mListenerMap.clear();
     }
 
-    public void notifyBegin(Object key, Object tag, Collection<UpdateInfo> updateList) {
-        notify(key, tag, sBegin, updateList, null);
-    }
-
-    public void notifyUpdate(Object key, Object tag, Collection<UpdateInfo> updateList) {
-        notify(key, tag, sUpdate, updateList, null);
-    }
-
-    public void notifyCancelAll(Object key, Object tag) {
-        notify(key, tag, sCancelAll, null, null);
-    }
-
-    public void notifyEndAll(Object key, Object tag) {
-        notify(key, tag, sEndAll, null, null);
-    }
-
-    private void notify(Object key, Object tag, INotifier notifier, Collection<UpdateInfo> updateList, UpdateInfo update) {
-        List<TransitionListener> list = mListenerMap.get(key);
-        if (list != null && !list.isEmpty()) {
-            notifyListenerSet(tag, list, notifier, updateList, update);
-        }
-    }
-
-    private static void notifyListenerSet(Object tag, List<TransitionListener> listeners,
-            INotifier notifier, Collection<UpdateInfo> updateList, UpdateInfo update) {
-        Set<TransitionListener> listenerSet = ObjectPool.acquire(HashSet.class);
-        listenerSet.addAll(listeners);
-        for (TransitionListener listener : listenerSet) {
-            if (listener == null) {
-                Log.e(CommonUtils.TAG, "listener null tag=" + tag);
+    private List<TransitionListener> getListenerSet(Object obj) {
+        List<TransitionListener> arrayList = this.mListenerMap.get(obj);
+        if (arrayList == null) {
+            FolmeEngine engine = FolmeFactory.getEngine();
+            if (engine != null) {
+                arrayList = (List) ObjectPool.acquire(engine.getObjPool(), ArrayList.class, new Object[0]);
             } else {
-                notifier.doNotify(tag, listener, updateList, update);
+                arrayList = new ArrayList<>();
+            }
+            this.mListenerMap.put(obj, arrayList);
+        }
+        return arrayList;
+    }
+
+    public void notifyBegin(Object obj, Object obj2, Collection<UpdateInfo> collection, Set<TransitionListener> set) {
+        notify(obj, obj2, sBegin, collection, null, set);
+    }
+
+    public void notifyUpdate(Object obj, Object obj2, Collection<UpdateInfo> collection, Set<TransitionListener> set) {
+        notify(obj, obj2, sUpdate, collection, null, set);
+    }
+
+    public void notifyCancelAll(Object obj, Object obj2, Set<TransitionListener> set) {
+        notify(obj, obj2, sCancelAll, null, null, set);
+    }
+
+    public void notifyEndAll(Object obj, Object obj2, Set<TransitionListener> set) {
+        notify(obj, obj2, sEndAll, null, null, set);
+    }
+
+    private void notify(Object obj, Object obj2, INotifier iNotifier, Collection<UpdateInfo> collection, UpdateInfo updateInfo, Set<TransitionListener> set) {
+        List<TransitionListener> list = this.mListenerMap.get(obj);
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        notifyListenerSet(obj2, list, iNotifier, collection, updateInfo, set);
+    }
+
+    private static void notifyListenerSet(Object obj, List<TransitionListener> list, INotifier iNotifier, Collection<UpdateInfo> collection, UpdateInfo updateInfo, Set<TransitionListener> set) {
+        set.addAll(list);
+        for (TransitionListener transitionListener : set) {
+            if (transitionListener == null) {
+                Log.e("miuix_anim", "listener null tag=" + obj);
+            } else {
+                iNotifier.doNotify(obj, transitionListener, collection, updateInfo);
             }
         }
-        ObjectPool.release(listenerSet);
+        set.clear();
     }
 }

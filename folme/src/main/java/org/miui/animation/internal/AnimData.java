@@ -35,6 +35,7 @@ public class AnimData {
     public int tintMode = AnimConfig.TINT_AUTO;
 
     public double progress;
+    public double duration;
 
     public double startValue = Double.MAX_VALUE;
 

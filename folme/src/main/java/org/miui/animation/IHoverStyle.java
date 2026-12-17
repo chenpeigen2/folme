@@ -1,74 +1,104 @@
-/**
- * Copyright (C) 2019, Xiaomi Inc. All rights reserved.
- */
-
 package org.miui.animation;
 
 import android.graphics.Bitmap;
 import android.graphics.Point;
 import android.view.MotionEvent;
 import android.view.View;
-
 import org.miui.animation.base.AnimConfig;
 
+/* loaded from: classes2.dex */
 public interface IHoverStyle extends IStateContainer {
 
-    enum HoverType {
-        ENTER, EXIT
+    public enum HoverEffect {
+        NORMAL,
+        FLOATED,
+        FLOATED_WRAPPED
     }
 
-    enum HoverEffect {
-        NORMAL, FLOATED, FLOATED_WRAPPED
+    public enum HoverType {
+        ENTER,
+        EXIT
     }
 
-//    IHoverStyle setChildView(View child);
-    IHoverStyle setParentView(View child);
-    IHoverStyle setAlpha(float alpha, HoverType... type);
-    IHoverStyle setScale(float scale, HoverType... type);
-    IHoverStyle setTranslate(float translate, HoverType... type);
-    IHoverStyle setCorner(float radius);
-    IHoverStyle setTint(int color);
-    IHoverStyle setTint(float a, float r, float g, float b);
-    IHoverStyle setBackgroundColor(float a, float r, float g, float b);
-    IHoverStyle setBackgroundColor(int color);
+    void addMagicPoint(Point point);
+
+    void clearMagicPoint();
+
     IHoverStyle clearTintColor();
 
-    /**
-     * set tint mode
-     * @param tintMode AnimConfig.TINT_ALPHA or AnimConfig.TINT_OPAQUE
-     */
-    IHoverStyle setTintMode(int tintMode);
-    IHoverStyle setEffect(HoverEffect effect);
+    int getDarkFeedbackColor();
 
-    void handleHoverOf(View view, AnimConfig... config);
+    int getFeedbackColor();
+
+    float getFeedbackRadius();
+
+    int getPointerShapeType();
+
+    void handleHoverOf(View view, AnimConfig... animConfigArr);
+
+    void hoverEnter(MotionEvent motionEvent, AnimConfig... animConfigArr);
+
+    void hoverEnter(AnimConfig... animConfigArr);
+
+    void hoverExit(MotionEvent motionEvent, AnimConfig... animConfigArr);
+
+    void hoverExit(AnimConfig... animConfigArr);
+
+    void hoverMove(View view, MotionEvent motionEvent, AnimConfig... animConfigArr);
+
     void ignoreHoverOf(View view);
 
-    void onMotionEventEx(View view, MotionEvent event, AnimConfig... config);
-    void onMotionEvent(MotionEvent event);
+    boolean isMagicView();
 
-    void hoverEnter(AnimConfig... config);
-    void hoverEnter(MotionEvent event, AnimConfig... config);
-    void hoverMove(View view, MotionEvent event, AnimConfig... config);
-    void hoverExit(AnimConfig... config);
-    void hoverExit(MotionEvent event, AnimConfig... config);
+    boolean isWrapped();
+
+    void onMotionEvent(MotionEvent motionEvent);
+
+    void onMotionEventEx(View view, MotionEvent motionEvent, AnimConfig... animConfigArr);
+
+    IHoverStyle setAlpha(float f, HoverType... hoverTypeArr);
+
+    IHoverStyle setBackgroundColor(float f, float f2, float f3, float f4);
+
+    IHoverStyle setBackgroundColor(int i);
+
+    IHoverStyle setCorner(float f);
+
+    void setDarkFeedbackColor(int i);
+
+    IHoverStyle setEffect(HoverEffect hoverEffect);
+
+    void setFeedbackColor(int i);
+
+    void setFeedbackRadius(float f);
+
+    void setHotXOffset(int i);
+
+    void setHotYOffset(int i);
+
     void setHoverEnter();
+
     void setHoverExit();
 
-    //View
-    boolean isMagicView();
-    void setMagicView(boolean isMagicView);
-    void setWrapped(boolean isWrapped);
-    boolean isWrapped();
-    void setPointerHide(boolean isPointerHide);
-    void setPointerShape(Bitmap pointerShape);
-    void setPointerShapeType(int pointerShapeType);
-    int getPointerShapeType();
-    void setHotXOffset(int xOffset);
-    void setHotYOffset(int yOffset);
-    void addMagicPoint(Point magicPoint);
-    void clearMagicPoint();
-    int getFeedbackColor();
-    void setFeedbackColor(int feedbackColor);
-    float getFeedbackRadius();
-    void setFeedbackRadius(float feedbackRadius);
+    void setMagicView(boolean z);
+
+    IHoverStyle setParentView(View view);
+
+    void setPointerHide(boolean z);
+
+    void setPointerShape(Bitmap bitmap);
+
+    void setPointerShapeType(int i);
+
+    IHoverStyle setScale(float f, HoverType... hoverTypeArr);
+
+    IHoverStyle setTint(float f, float f2, float f3, float f4);
+
+    IHoverStyle setTint(int i);
+
+    IHoverStyle setTintMode(int i);
+
+    IHoverStyle setTranslate(float f, HoverType... hoverTypeArr);
+
+    void setWrapped(boolean z);
 }

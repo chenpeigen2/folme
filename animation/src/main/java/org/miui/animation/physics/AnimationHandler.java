@@ -1,163 +1,95 @@
-/*
- * Copyright (C) 2017 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package org.miui.animation.physics;
 
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.ArrayMap;
 import android.view.Choreographer;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
-
 import java.util.ArrayList;
 
-
-/**
- * This custom, static handler handles the timing pulse that is shared by all active
- * ValueAnimators. This approach ensures that the setting of org.miui.animation values will happen on the
- * same thread that animations start on, and that all animations will share the same times for
- * calculating their values, which makes synchronizing animations possible.
- *
- * The handler uses the Choreographer by default for doing periodic callbacks. A custom
- * AnimationFrameCallbackProvider can be set on the handler to provide timing pulse that
- * may be independent of UI frame update. This could be useful in testing.
- *
- * @hide
- */
+/* loaded from: classes2.dex */
 public class AnimationHandler {
-    /**
-     * Callbacks that receives notifications for org.miui.animation timing
-     */
-    public interface AnimationFrameCallback {
-        /**
-         * Run org.miui.animation based on the frame time.
-         * @param frameTime The frame start time
-         */
-        boolean doAnimationFrame(long frameTime);
-    }
-
-    /**
-     * This class is responsible for interacting with the available frame provider by either
-     * registering frame callback or posting runnable, and receiving a callback for when a
-     * new frame has arrived. This dispatcher class then notifies all the on-going animations of
-     * the new frame, so that they can update org.miui.animation values as needed.
-     */
-    class AnimationCallbackDispatcher {
-        void dispatchAnimationFrame(long frameTimeNanos) {
-            AnimationHandler.this.doAnimationFrame(frameTimeNanos);
-            if (mAnimationCallbacks.size() > 0) {
-                getProvider().postFrameCallback();
-            }
-        }
-    }
-
     private static final long FRAME_DELAY_MS = 10;
     public static final ThreadLocal<AnimationHandler> sAnimatorHandler = new ThreadLocal<>();
-
-    /**
-     * Internal per-thread collections used to avoid set collisions as animations start and end
-     * while being processed.
-     */
-    private final ArrayMap<AnimationFrameCallback, Long> mDelayedCallbackStartTime =
-            new ArrayMap<>();
-    private final ArrayList<AnimationFrameCallback> mAnimationCallbacks = new ArrayList<>();
-    private final AnimationCallbackDispatcher mCallbackDispatcher =
-            new AnimationCallbackDispatcher();
-
     private AnimationFrameCallbackProvider mProvider;
+    private final ArrayMap<AnimationFrameCallback, Long> mDelayedCallbackStartTime = new ArrayMap<>();
+    private final ArrayList<AnimationFrameCallback> mAnimationCallbacks = new ArrayList<>();
+    private final AnimationCallbackDispatcher mCallbackDispatcher = new AnimationCallbackDispatcher();
     private long mCurrentFrameTime = 0;
     private boolean mListDirty = false;
 
-    public static AnimationHandler getInstance() {
-        if (sAnimatorHandler.get() == null) {
-            sAnimatorHandler.set(new AnimationHandler());
+    public interface AnimationFrameCallback {
+        boolean doAnimationFrame(long j);
+    }
+
+    public class AnimationCallbackDispatcher {
+        public AnimationCallbackDispatcher() {
         }
-        return sAnimatorHandler.get();
+
+        public void dispatchAnimationFrame(long j) {
+            AnimationHandler.this.doAnimationFrame(j);
+            if (AnimationHandler.this.mAnimationCallbacks.size() > 0) {
+                AnimationHandler.this.getProvider().postFrameCallback();
+            }
+        }
+    }
+
+    public static AnimationHandler getInstance() {
+        ThreadLocal<AnimationHandler> threadLocal = sAnimatorHandler;
+        if (threadLocal.get() == null) {
+            threadLocal.set(new AnimationHandler());
+        }
+        return threadLocal.get();
     }
 
     public static long getFrameTime() {
-        if (sAnimatorHandler.get() == null) {
-            return 0;
+        ThreadLocal<AnimationHandler> threadLocal = sAnimatorHandler;
+        if (threadLocal.get() == null) {
+            return 0L;
         }
-        return sAnimatorHandler.get().mCurrentFrameTime;
+        return threadLocal.get().mCurrentFrameTime;
     }
 
-    /**
-     * By default, the Choreographer is used to provide timing for frame callbacks. A custom
-     * provider can be used here to provide different timing pulse.
-     */
-    public void setProvider(AnimationFrameCallbackProvider provider) {
-        mProvider = provider;
+    public void setProvider(AnimationFrameCallbackProvider animationFrameCallbackProvider) {
+        this.mProvider = animationFrameCallbackProvider;
     }
 
-    /**
-     * @hide
-     */
+    public void postVsyncCallback() {
+        getProvider().postVsyncCallback();
+    }
+
     public void recreateProvider() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            mProvider = new FrameCallbackProvider33(mCallbackDispatcher);
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-            mProvider = new FrameCallbackProvider16(mCallbackDispatcher);
-        } else {
-            mProvider = new FrameCallbackProvider14(mCallbackDispatcher);
-        }
+        this.mProvider = new FrameCallbackProvider33(this.mCallbackDispatcher);
     }
 
-    private AnimationFrameCallbackProvider getProvider() {
-        if (mProvider == null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                mProvider = new FrameCallbackProvider33(mCallbackDispatcher);
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-                mProvider = new FrameCallbackProvider16(mCallbackDispatcher);
-            } else {
-                mProvider = new FrameCallbackProvider14(mCallbackDispatcher);
-            }
+    /* JADX INFO: Access modifiers changed from: private */
+    public AnimationFrameCallbackProvider getProvider() {
+        if (this.mProvider == null) {
+            this.mProvider = new FrameCallbackProvider33(this.mCallbackDispatcher);
         }
-        return mProvider;
+        return this.mProvider;
     }
 
-    /**
-     * Register to get a callback on the next frame after the delay.
-     */
-    public void addAnimationFrameCallback(final AnimationFrameCallback callback, long delay) {
-        if (mAnimationCallbacks.size() == 0) {
+    public void addAnimationFrameCallback(AnimationFrameCallback animationFrameCallback, long j) {
+        if (this.mAnimationCallbacks.size() == 0) {
             getProvider().postFrameCallback();
         }
-        if (!mAnimationCallbacks.contains(callback)) {
-            mAnimationCallbacks.add(callback);
+        if (!this.mAnimationCallbacks.contains(animationFrameCallback)) {
+            this.mAnimationCallbacks.add(animationFrameCallback);
         }
-
-        if (delay > 0) {
-            mDelayedCallbackStartTime.put(callback, (SystemClock.uptimeMillis() + delay));
+        if (j > 0) {
+            this.mDelayedCallbackStartTime.put(animationFrameCallback, Long.valueOf(SystemClock.uptimeMillis() + j));
         }
     }
-    /**
-     * Removes the given callback from the list, so it will no longer be called for frame related
-     * timing.
-     */
-    public void removeCallback(AnimationFrameCallback callback) {
-        mDelayedCallbackStartTime.remove(callback);
-        int id = mAnimationCallbacks.indexOf(callback);
-        if (id >= 0) {
-            mAnimationCallbacks.set(id, null);
-            mListDirty = true;
+
+    public void removeCallback(AnimationFrameCallback animationFrameCallback) {
+        this.mDelayedCallbackStartTime.remove(animationFrameCallback);
+        int iIndexOf = this.mAnimationCallbacks.indexOf(animationFrameCallback);
+        if (iIndexOf >= 0) {
+            this.mAnimationCallbacks.set(iIndexOf, null);
+            this.mListDirty = true;
         }
     }
 
@@ -165,56 +97,42 @@ public class AnimationHandler {
         return getProvider().getLooper();
     }
 
-    /**
-     * Returns whether the current thread is the same thread as the animation handler
-     * frame scheduler.
-     *
-     * @return true the current thread is the same thread as the animation handler frame scheduler.
-     */
-    boolean isCurrentThread() {
+    public boolean isCurrentThread() {
         return getProvider().isCurrentThread();
     }
 
-    private void doAnimationFrame(long frameTimeNanos) {
-        long currentTime = SystemClock.uptimeMillis();
-        for (int i = 0; i < mAnimationCallbacks.size(); i++) {
-            final AnimationFrameCallback callback = mAnimationCallbacks.get(i);
-            if (callback == null) {
-                continue;
-            }
-            if (isCallbackDue(callback, currentTime)) {
-                callback.doAnimationFrame(frameTimeNanos);
+    /* JADX INFO: Access modifiers changed from: private */
+    public void doAnimationFrame(long j) {
+        long jUptimeMillis = SystemClock.uptimeMillis();
+        for (int i = 0; i < this.mAnimationCallbacks.size(); i++) {
+            AnimationFrameCallback animationFrameCallback = this.mAnimationCallbacks.get(i);
+            if (animationFrameCallback != null && isCallbackDue(animationFrameCallback, jUptimeMillis)) {
+                animationFrameCallback.doAnimationFrame(j);
             }
         }
         cleanUpList();
     }
 
-    /**
-     * Remove the callbacks from mDelayedCallbackStartTime once they have passed the initial delay
-     * so that they can start getting frame callbacks.
-     *
-     * @return true if they have passed the initial delay or have no delay, false otherwise.
-     */
-    private boolean isCallbackDue(AnimationFrameCallback callback, long currentTime) {
-        Long startTime = mDelayedCallbackStartTime.get(callback);
-        if (startTime == null) {
+    private boolean isCallbackDue(AnimationFrameCallback animationFrameCallback, long j) {
+        Long l = this.mDelayedCallbackStartTime.get(animationFrameCallback);
+        if (l == null) {
             return true;
         }
-        if (startTime < currentTime) {
-            mDelayedCallbackStartTime.remove(callback);
-            return true;
+        if (l.longValue() >= j) {
+            return false;
         }
-        return false;
+        this.mDelayedCallbackStartTime.remove(animationFrameCallback);
+        return true;
     }
 
     private void cleanUpList() {
-        if (mListDirty) {
-            for (int i = mAnimationCallbacks.size() - 1; i >= 0; i--) {
-                if (mAnimationCallbacks.get(i) == null) {
-                    mAnimationCallbacks.remove(i);
+        if (this.mListDirty) {
+            for (int size = this.mAnimationCallbacks.size() - 1; size >= 0; size--) {
+                if (this.mAnimationCallbacks.get(size) == null) {
+                    this.mAnimationCallbacks.remove(size);
                 }
             }
-            mListDirty = false;
+            this.mListDirty = false;
         }
     }
 
@@ -222,159 +140,152 @@ public class AnimationHandler {
         return getProvider().getFrameDeltaNanos();
     }
 
-    /**
-     * Default provider of timing pulse that uses Choreographer for frame callbacks.
-     */
-    @RequiresApi(api = Build.VERSION_CODES.TIRAMISU)
-    private static class FrameCallbackProvider33 extends AnimationFrameCallbackProvider {
-
-        private final Choreographer mChoreographer = Choreographer.getInstance();
-        private final Looper mLooper = Looper.myLooper();
-        private long mFrameDeltaNanos = 0L;
+    @RequiresApi
+    public static class FrameCallbackProvider33 extends AnimationFrameCallbackProvider {
+        private final Choreographer mChoreographer;
+        private final Choreographer.FrameCallback mChoreographerCallback;
+        private long mFrameDeltaNanos;
+        private final Looper mLooper;
         private final Choreographer.VsyncCallback mVsyncCallback;
-        private final Choreographer.FrameCallback mChoreographerCallback;
 
-        FrameCallbackProvider33(AnimationCallbackDispatcher dispatcher) {
-            super(dispatcher);
-            mVsyncCallback = new Choreographer.VsyncCallback() {
-                @Override
-                public void onVsync(@NonNull Choreographer.FrameData data) {
-                    Choreographer.FrameTimeline[] timelines = data.getFrameTimelines();
-                    int frames = timelines.length;
-                    if (frames > 1) {
-                        long gap = (timelines[frames - 1].getExpectedPresentationTimeNanos()
-                                - timelines[0].getExpectedPresentationTimeNanos());
-                        mFrameDeltaNanos = Math.round(gap * 1.0 / (frames - 1));
+        public FrameCallbackProvider33(AnimationCallbackDispatcher animationCallbackDispatcher) {
+            super(animationCallbackDispatcher);
+            this.mChoreographer = Choreographer.getInstance();
+            this.mLooper = Looper.myLooper();
+            this.mFrameDeltaNanos = 0L;
+            this.mVsyncCallback = new Choreographer.VsyncCallback() { // from class: org.miui.animation.physics.AnimationHandler.FrameCallbackProvider33.1
+                @Override // android.view.Choreographer.VsyncCallback
+                public void onVsync(@NonNull Choreographer.FrameData frameData) {
+                    Choreographer.FrameTimeline[] frameTimelines = frameData.getFrameTimelines();
+                    int length = frameTimelines.length;
+                    if (length > 1) {
+                        int i = length - 1;
+                        FrameCallbackProvider33.this.mFrameDeltaNanos = Math.round(((frameTimelines[i].getExpectedPresentationTimeNanos() - frameTimelines[0].getExpectedPresentationTimeNanos()) * 1.0d) / i);
                     }
                 }
             };
-            mChoreographerCallback = new Choreographer.FrameCallback() {
-                @Override
-                public void doFrame(long frameTimeNanos) {
-                    mDispatcher.dispatchAnimationFrame(frameTimeNanos);
+            this.mChoreographerCallback = new Choreographer.FrameCallback() { // from class: org.miui.animation.physics.AnimationHandler.FrameCallbackProvider33.2
+                @Override // android.view.Choreographer.FrameCallback
+                public void doFrame(long j) {
+                    FrameCallbackProvider33.this.mDispatcher.dispatchAnimationFrame(j);
                 }
             };
         }
 
-        @Override
-        void postFrameCallback() {
-            mChoreographer.postVsyncCallback(mVsyncCallback);
-            mChoreographer.postFrameCallback(mChoreographerCallback);
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public void postFrameCallback() {
+            this.mChoreographer.postVsyncCallback(this.mVsyncCallback);
+            this.mChoreographer.postFrameCallback(this.mChoreographerCallback);
         }
 
-        @Override
-        boolean isCurrentThread() {
-            return Thread.currentThread() == mLooper.getThread();
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public void postVsyncCallback() {
+            this.mChoreographer.postVsyncCallback(this.mVsyncCallback);
         }
 
-        @Override
-        Looper getLooper() {
-            return mLooper;
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public boolean isCurrentThread() {
+            return Thread.currentThread() == this.mLooper.getThread();
         }
 
-        @Override
-        long getFrameDeltaNanos() {
-            return mFrameDeltaNanos;
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public Looper getLooper() {
+            return this.mLooper;
+        }
+
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public long getFrameDeltaNanos() {
+            return this.mFrameDeltaNanos;
         }
     }
 
-    /**
-     * Default provider of timing pulse that uses Choreographer for frame callbacks.
-     */
-    private static class FrameCallbackProvider16 extends AnimationFrameCallbackProvider {
-
-        private final Choreographer mChoreographer = Choreographer.getInstance();
-        private final Looper mLooper = Looper.myLooper();
+    public static class FrameCallbackProvider16 extends AnimationFrameCallbackProvider {
+        private final Choreographer mChoreographer;
         private final Choreographer.FrameCallback mChoreographerCallback;
+        private final Looper mLooper;
 
-        FrameCallbackProvider16(AnimationCallbackDispatcher dispatcher) {
-            super(dispatcher);
-            mChoreographerCallback = new Choreographer.FrameCallback() {
-                    @Override
-                    public void doFrame(long frameTimeNanos) {
-                        mDispatcher.dispatchAnimationFrame(frameTimeNanos);
-                    }
-                };
+        public FrameCallbackProvider16(AnimationCallbackDispatcher animationCallbackDispatcher) {
+            super(animationCallbackDispatcher);
+            this.mChoreographer = Choreographer.getInstance();
+            this.mLooper = Looper.myLooper();
+            this.mChoreographerCallback = new Choreographer.FrameCallback() { // from class: org.miui.animation.physics.AnimationHandler.FrameCallbackProvider16.1
+                @Override // android.view.Choreographer.FrameCallback
+                public void doFrame(long j) {
+                    FrameCallbackProvider16.this.mDispatcher.dispatchAnimationFrame(j);
+                }
+            };
         }
 
-        @Override
-        void postFrameCallback() {
-            mChoreographer.postFrameCallback(mChoreographerCallback);
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public void postFrameCallback() {
+            this.mChoreographer.postFrameCallback(this.mChoreographerCallback);
         }
 
-        @Override
-        boolean isCurrentThread() {
-            return Thread.currentThread() == mLooper.getThread();
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public boolean isCurrentThread() {
+            return Thread.currentThread() == this.mLooper.getThread();
         }
 
-        @Override
-        Looper getLooper() {
-            return mLooper;
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public Looper getLooper() {
+            return this.mLooper;
         }
     }
 
-    /**
-     * Frame provider for ICS and ICS-MR1 releases. The frame callback is achieved via posting
-     * a Runnable to the main thread Handler with a delay.
-     */
     @Deprecated
-    private static class FrameCallbackProvider14 extends AnimationFrameCallbackProvider {
-
-        private final Runnable mRunnable;
+    public static class FrameCallbackProvider14 extends AnimationFrameCallbackProvider {
         private final Handler mHandler;
-        private long mLastFrameTime = -1;
+        private long mLastFrameTime;
+        private final Runnable mRunnable;
 
-        FrameCallbackProvider14(AnimationCallbackDispatcher dispatcher) {
-            super(dispatcher);
-            mRunnable = new Runnable() {
-                @Override
+        public FrameCallbackProvider14(AnimationCallbackDispatcher animationCallbackDispatcher) {
+            super(animationCallbackDispatcher);
+            this.mLastFrameTime = -1L;
+            this.mRunnable = new Runnable() { // from class: org.miui.animation.physics.AnimationHandler.FrameCallbackProvider14.1
+                @Override // java.lang.Runnable
                 public void run() {
-                    mLastFrameTime = SystemClock.uptimeMillis();
-                    mDispatcher.dispatchAnimationFrame(mLastFrameTime);
+                    FrameCallbackProvider14.this.mLastFrameTime = SystemClock.uptimeMillis();
+                    FrameCallbackProvider14 frameCallbackProvider14 = FrameCallbackProvider14.this;
+                    frameCallbackProvider14.mDispatcher.dispatchAnimationFrame(frameCallbackProvider14.mLastFrameTime);
                 }
             };
-            mHandler = new Handler(Looper.myLooper());
+            this.mHandler = new Handler(Looper.myLooper());
         }
 
-        @Override
-        void postFrameCallback() {
-            long delay = FRAME_DELAY_MS - (SystemClock.uptimeMillis() - mLastFrameTime);
-            delay = Math.max(delay, 0);
-            mHandler.postDelayed(mRunnable, delay);
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public void postFrameCallback() {
+            this.mHandler.postDelayed(this.mRunnable, Math.max(10 - (SystemClock.uptimeMillis() - this.mLastFrameTime), 0L));
         }
 
-        @Override
-        boolean isCurrentThread() {
-            return Thread.currentThread() == mHandler.getLooper().getThread();
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public boolean isCurrentThread() {
+            return Thread.currentThread() == this.mHandler.getLooper().getThread();
         }
 
-        @Override
-        Looper getLooper() {
-            return mHandler.getLooper();
+        @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallbackProvider
+        public Looper getLooper() {
+            return this.mHandler.getLooper();
         }
-
     }
 
-    /**
-     * The intention for having this interface is to increase the testability of ValueAnimator.
-     * Specifically, we can have a custom implementation of the interface below and provide
-     * timing pulse without using Choreographer. That way we could use any arbitrary interval for
-     * our timing pulse in the tests.
-     */
-    abstract static class AnimationFrameCallbackProvider {
+    public static abstract class AnimationFrameCallbackProvider {
         final AnimationCallbackDispatcher mDispatcher;
-        AnimationFrameCallbackProvider(AnimationCallbackDispatcher dispatcher) {
-            mDispatcher = dispatcher;
+
+        public long getFrameDeltaNanos() {
+            return 0L;
         }
 
-        abstract void postFrameCallback();
+        public abstract Looper getLooper();
 
-        abstract boolean isCurrentThread();
+        public abstract boolean isCurrentThread();
 
-        abstract Looper getLooper();
+        public abstract void postFrameCallback();
 
-        long getFrameDeltaNanos() {
-            return 0L;
+        public void postVsyncCallback() {
+        }
+
+        public AnimationFrameCallbackProvider(AnimationCallbackDispatcher animationCallbackDispatcher) {
+            this.mDispatcher = animationCallbackDispatcher;
         }
     }
 }

@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "org.miui.animation"
-version = "1.0.0"
+version = "4.0.0-alpha17"
 
 android {
     namespace = "org.miui.animation"

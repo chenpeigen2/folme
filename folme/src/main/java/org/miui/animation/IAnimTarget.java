@@ -2,14 +2,12 @@ package org.miui.animation;
 
 import android.os.Looper;
 import android.os.SystemClock;
-
+import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import org.miui.animation.base.AnimConfigLink;
 import org.miui.animation.controller.AnimState;
 import org.miui.animation.internal.AnimManager;
@@ -18,135 +16,141 @@ import org.miui.animation.internal.TargetHandler;
 import org.miui.animation.internal.TargetVelocityTracker;
 import org.miui.animation.listener.ListenerNotifier;
 import org.miui.animation.listener.UpdateInfo;
-import org.miui.animation.physics.EquilibriumChecker;
 import org.miui.animation.property.FloatProperty;
 import org.miui.animation.property.IIntValueProperty;
-import org.miui.animation.internal.FolmeCore;
 import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.LogUtils;
 
+/* loaded from: classes2.dex */
 public abstract class IAnimTarget<T> {
-
     public static final long FLAT_ONESHOT = 1;
-
-    public final TargetHandler handler;
-
-    /**
-     * @hide
-     */
-    public final AnimManager animManager = new AnimManager();
-    /**
-     * @hide
-     */
-    NotifyManager notifyManager = new NotifyManager(this);
-
     static final AtomicInteger sTargetIds = new AtomicInteger(Integer.MAX_VALUE);
+    public final AnimManager animManager;
 
-    float mDefaultMinVisible = Float.MAX_VALUE;
-
-    Map<Object, Float> mMinVisibleChanges = new ConcurrentHashMap<>();
-
+    @Nullable
+    protected TargetHandler handler;
+    public final int id;
+    float mDefaultMinVisible;
     long mFlags;
-
     long mFlagsSetTime;
-
-    boolean mShouldCheckValue = true;
-
     boolean mIsSleep;
+    Map<Object, Float> mMinVisibleChanges;
+    boolean mShouldCheckValue;
+    final TargetVelocityTracker mTracker;
+    NotifyManager notifyManager;
 
-    public final int id = sTargetIds.decrementAndGet();
+    public boolean allowAnimRun() {
+        return true;
+    }
 
-    final TargetVelocityTracker mTracker = new TargetVelocityTracker();
+    public abstract void clean();
+
+    public float getDefaultMinVisible() {
+        return 1.0f;
+    }
+
+    public abstract double getDoubleValue(@NonNull FloatProperty floatProperty);
+
+    public abstract T getTargetObject();
+
+    public double getVelocity(String str) {
+        return 0.0d;
+    }
+
+    public boolean isValid() {
+        return true;
+    }
+
+    public void onFrameEnd(boolean z) {
+    }
+
+    public void setVelocity(String str, double d) {
+    }
 
     public IAnimTarget(@Nullable Looper looper) {
-        handler = createHandler(looper);
+        AnimManager animManager = new AnimManager();
+        this.animManager = animManager;
+        this.notifyManager = new NotifyManager(this);
+        this.mDefaultMinVisible = Float.MAX_VALUE;
+        this.mMinVisibleChanges = new ConcurrentHashMap();
+        this.mShouldCheckValue = true;
+        this.id = sTargetIds.decrementAndGet();
+        this.mTracker = new TargetVelocityTracker();
+        this.handler = createHandler(looper);
         if (LogUtils.isLogMoreEnable()) {
-            LogUtils.debug("IAnimTarget create with looper! " + looper);
+            LogUtils.debug("IAnimTarget create with looper! " + looper, new Object[0]);
         }
         animManager.setTarget(this);
     }
 
     public IAnimTarget() {
-        handler = createHandler(Looper.myLooper());
+        AnimManager animManager = new AnimManager();
+        this.animManager = animManager;
+        this.notifyManager = new NotifyManager(this);
+        this.mDefaultMinVisible = Float.MAX_VALUE;
+        this.mMinVisibleChanges = new ConcurrentHashMap();
+        this.mShouldCheckValue = true;
+        this.id = sTargetIds.decrementAndGet();
+        this.mTracker = new TargetVelocityTracker();
+        this.handler = createHandler(Looper.myLooper());
         if (LogUtils.isLogMoreEnable()) {
-            LogUtils.debug("IAnimTarget create ! ");
+            LogUtils.debug("IAnimTarget create ! ", new Object[0]);
         }
         animManager.setTarget(this);
     }
 
-    protected TargetHandler createHandler(Looper looper) {
-        Looper myLooper = looper;
-        boolean isNoLooper = myLooper == null;
-        if (isNoLooper) {
-            Looper.prepare();
-            myLooper = Looper.myLooper();
+    public TargetHandler createHandler(Looper looper) {
+        if (looper == null) {
+            Log.w("miuix_anim", "warning!! the AnimTarget has created in a thread without Looper, the animation will do not work!!you should use HandlerThread instead of Thread, trace:" + Log.getStackTraceString(new Throwable()));
+            return null;
         }
-        if (Folme.getUiLooperByTid(myLooper.getThread().getId()) == null) {
+        if (Folme.getUiLooperByTid(looper.getThread().getId()) == null) {
             if (LogUtils.isLogDetailEnable()) {
-                LogUtils.debug("IAnimTarget.createHandler registerUiLooper " + myLooper
-                        + " tid " + myLooper.getThread().getId());
+                LogUtils.debug("IAnimTarget.createHandler registerUiLooper " + looper + " tid " + looper.getThread().getId(), new Object[0]);
             }
-            Folme.registerUiLooper(myLooper);
+            Folme.registerUiLooper(looper);
         }
-        TargetHandler hl = new TargetHandler(myLooper, this);
-        if (isNoLooper) {
-            Looper.loop();
-        }
-        return hl;
+        return new TargetHandler(looper, this);
     }
 
-    /**
-     * @hide
-     */
     public ListenerNotifier getNotifier() {
-        return notifyManager.getNotifier();
+        return this.notifyManager.getNotifier();
     }
 
-    /**
-     * @hide
-     */
-    public void setToNotify(AnimState state, @Nullable AnimConfigLink configLink) {
-        notifyManager.setToNotify(state, configLink);
+    public void setToNotify(AnimState animState, @Nullable AnimConfigLink animConfigLink) {
+        this.notifyManager.setToNotify(animState, animConfigLink);
     }
 
-    public boolean isAnimRunning(FloatProperty... properties) {
-        return animManager.isAnimRunning(properties);
-    }
-
-    /**
-     * @hide
-     */
-    public boolean allowAnimRun() {
-        return true;
+    public boolean isAnimRunning(FloatProperty... floatPropertyArr) {
+        return this.animManager.isAnimRunning(floatPropertyArr);
     }
 
     public int getId() {
-        return id;
+        return this.id;
     }
 
-    public void setFlags(long flags) {
-        mFlags = flags;
-        mFlagsSetTime = SystemClock.elapsedRealtime();
+    public void setFlags(long j) {
+        this.mFlags = j;
+        this.mFlagsSetTime = SystemClock.elapsedRealtime();
     }
 
     public boolean isValidFlag() {
-        long time = SystemClock.elapsedRealtime() - mFlagsSetTime;
-        return time > 3;
+        return SystemClock.elapsedRealtime() - this.mFlagsSetTime > 3;
     }
 
-    public boolean hasFlags(long flags) {
-        return CommonUtils.hasFlags(mFlags, flags);
+    public boolean hasFlags(long j) {
+        return CommonUtils.hasFlags(this.mFlags, j);
     }
 
     public boolean isSleep() {
-        return mIsSleep;
+        return this.mIsSleep;
     }
 
     public boolean canClear() {
-        return !isValid() ||
-                (!animManager.hasAnimSetup()
-                        && hasFlags(IAnimTarget.FLAT_ONESHOT)
-                        && !isAnimRunning() && isValidFlag());
+        if (isValid()) {
+            return !this.animManager.hasAnimSetup() && hasFlags(1L) && !isAnimRunning(new FloatProperty[0]) && isValidFlag();
+        }
+        return true;
     }
 
     public boolean canClearInvalid() {
@@ -154,216 +158,240 @@ public abstract class IAnimTarget<T> {
     }
 
     public boolean isIdle() {
-        return !animManager.hasAnimSetup() && !isAnimRunning() && isValidFlag();
+        return isIdle(false);
     }
 
-    void awake() {
-        mIsSleep = false;
+    public boolean isIdle(boolean z) {
+        return z ? (this.animManager.hasAnimSetup() || isAnimRunning(new FloatProperty[0])) ? false : true : (this.animManager.hasAnimSetup() || isAnimRunning(new FloatProperty[0]) || !isValidFlag()) ? false : true;
     }
 
-    void sleep() {
-        mIsSleep = true;
+    public void awake() {
+        this.mIsSleep = false;
     }
 
-    public float getMinVisibleChange(FloatProperty property) {
-        if (!mMinVisibleChanges.containsKey(property)) {
-            return getMinVisibleChange(property.getName());
+    public void sleep() {
+        this.mIsSleep = true;
+    }
+
+    public float getMinVisibleChange(FloatProperty floatProperty) {
+        if (!this.mMinVisibleChanges.containsKey(floatProperty)) {
+            return getMinVisibleChange(floatProperty.getName());
         }
-        return getMinVisibleChange((Object) property);
+        return getMinVisibleChange((Object) floatProperty);
     }
 
-    public float getMinVisibleChange(Object key) {
-        Float threshold = mMinVisibleChanges.get(key);
-        if (threshold != null) {
-            return threshold;
-        } else if (mDefaultMinVisible != Float.MAX_VALUE) {
-            return mDefaultMinVisible;
+    public float getMinVisibleChange(Object obj) {
+        Float f = this.mMinVisibleChanges.get(obj);
+        if (f != null) {
+            return f.floatValue();
         }
-        return getDefaultMinVisible();
+        float f2 = this.mDefaultMinVisible;
+        return f2 != Float.MAX_VALUE ? f2 : getDefaultMinVisible();
     }
 
-    public IAnimTarget setDefaultMinVisibleChange(float defaultMinVisible) {
-        mDefaultMinVisible = defaultMinVisible;
+    public IAnimTarget setDefaultMinVisibleChange(float f) {
+        this.mDefaultMinVisible = f;
         return this;
     }
 
     @Deprecated
-    public IAnimTarget setMinVisibleChange(float minVisible, FloatProperty... properties) {
-        for (FloatProperty prop : properties) {
-            prop.setMinVisibleChange(minVisible);
-        }
-        return this;
-    }
-
-    @Deprecated
-    public IAnimTarget setMinVisibleChange(Object key, float minVisible) {
-        if (key instanceof FloatProperty) {
-            ((FloatProperty) key).setMinVisibleChange(minVisible);
-        } else {
-            mMinVisibleChanges.put(key, minVisible);
+    public IAnimTarget setMinVisibleChange(float f, FloatProperty... floatPropertyArr) {
+        for (FloatProperty floatProperty : floatPropertyArr) {
+            floatProperty.setMinVisibleChange(f);
         }
         return this;
     }
 
     @Deprecated
-    public IAnimTarget setMinVisibleChange(float minVisible, String... names) {
-        for (String name : names) {
-            setMinVisibleChange(name, minVisible);
+    public IAnimTarget setMinVisibleChange(Object obj, float f) {
+        if (obj instanceof FloatProperty) {
+            ((FloatProperty) obj).setMinVisibleChange(f);
+            return this;
+        }
+        this.mMinVisibleChanges.put(obj, Float.valueOf(f));
+        return this;
+    }
+
+    @Deprecated
+    public IAnimTarget setMinVisibleChange(float f, String... strArr) {
+        for (String str : strArr) {
+            setMinVisibleChange(str, f);
         }
         return this;
     }
 
-    public final @NonNull UpdateInfo getUpdateInfo(FloatProperty property) {
-        return animManager.getUpdateInfo(property);
+    @NonNull
+    public final UpdateInfo getUpdateInfo(FloatProperty floatProperty) {
+        return this.animManager.getUpdateInfo(floatProperty);
     }
 
-    public void executeOnInitialized(Runnable task) {
-        post(task);
+    public void executeOnInitialized(Runnable runnable) {
+        post(runnable);
     }
 
-    public boolean isValid() {
-        return true;
+    public void getLocationOnScreen(int[] iArr) {
+        iArr[1] = 0;
+        iArr[0] = 0;
     }
 
-    public void onFrameEnd(boolean isFinished) {
-        // derived class can do something at the end of each frame
-    }
-
-    public void getLocationOnScreen(int[] location) {
-        location[0] = location[1] = 0;
-    }
-
-    public abstract double getDoubleValue(@NonNull FloatProperty property);
-
-    public float getValue(FloatProperty property) {
-        T targetObj = getTargetObject();
-        if (targetObj != null) {
-            return property.getValue(targetObj);
+    public float getValue(FloatProperty floatProperty) {
+        T targetObject = getTargetObject();
+        if (targetObject != null) {
+            return floatProperty.getValue(targetObject);
         }
         return Float.MAX_VALUE;
     }
 
-    public final void setValue(final FloatProperty property, final float value) {
-        if (handler.isInTargetThread()) {
-            doSetValue(property, value);
+    public final void setValue(final FloatProperty floatProperty, final float f) {
+        TargetHandler handler = getHandler();
+        if (handler == null || handler.isInTargetThread()) {
+            doSetValue(floatProperty, f);
         } else {
-            handler.post(new Runnable() {
-                @Override
+            handler.post(new Runnable() { // from class: org.miui.animation.IAnimTarget.1
+                @Override // java.lang.Runnable
                 public void run() {
-                    doSetValue(property, value);
+                    try {
+                        IAnimTarget.this.doSetValue(floatProperty, f);
+                    } catch (Exception e) {
+                        LogUtils.logThread("miuix_anim", "----- setValue onPost Exception:" + Log.getStackTraceString(e));
+                    }
                 }
             });
         }
     }
 
-    public void doSetValue(final FloatProperty property, final float value) {
-        final T targetObj = getTargetObject();
-        if (targetObj != null && Math.abs(value) != Float.MAX_VALUE && !Float.isNaN(value) && !Float.isInfinite(value)) {
-            property.setValue(targetObj, value);
+    public void doSetValue(FloatProperty floatProperty, float f) {
+        T targetObject = getTargetObject();
+        if (targetObject == null || Math.abs(f) == Float.MAX_VALUE || Float.isNaN(f) || Float.isInfinite(f)) {
+            return;
         }
+        floatProperty.setValue(targetObject, f);
     }
 
-    public int getIntValue(IIntValueProperty property) {
-        T targetObj = getTargetObject();
-        if (targetObj != null) {
-            return property.getIntValue(targetObj);
+    public int getIntValue(IIntValueProperty iIntValueProperty) {
+        T targetObject = getTargetObject();
+        if (targetObject != null) {
+            return iIntValueProperty.getIntValue(targetObject);
         }
         return Integer.MAX_VALUE;
     }
 
-    public final void setIntValue(final IIntValueProperty property, final int value) {
-        if (handler.isInTargetThread()) {
-            doSetIntValue(property, value);
+    public final void setIntValue(final IIntValueProperty iIntValueProperty, final int i) {
+        TargetHandler handler = getHandler();
+        if (handler == null || handler.isInTargetThread()) {
+            doSetIntValue(iIntValueProperty, i);
         } else {
-            handler.post(new Runnable() {
-                @Override
+            handler.post(new Runnable() { // from class: org.miui.animation.IAnimTarget.2
+                @Override // java.lang.Runnable
                 public void run() {
-                    doSetIntValue(property, value);
+                    try {
+                        IAnimTarget.this.doSetIntValue(iIntValueProperty, i);
+                    } catch (Exception e) {
+                        LogUtils.logThread("miuix_anim", "----- setIntValue onPost Exception:" + Log.getStackTraceString(e));
+                    }
                 }
             });
         }
     }
 
-    public void doSetIntValue(final IIntValueProperty property, final int value) {
-        final T targetObj = getTargetObject();
-        if (targetObj != null && Math.abs(value) != Integer.MAX_VALUE) {
-            property.setIntValue(targetObj, value);
+    public void doSetIntValue(IIntValueProperty iIntValueProperty, int i) {
+        T targetObject = getTargetObject();
+        if (targetObject == null || Math.abs(i) == Integer.MAX_VALUE) {
+            return;
+        }
+        iIntValueProperty.setIntValue(targetObject, i);
+    }
+
+    public double getVelocity(@Nullable FloatProperty floatProperty) {
+        if (floatProperty == null) {
+            return 0.0d;
+        }
+        return this.animManager.getVelocity(floatProperty);
+    }
+
+    public double getThresholdVelocity(@NonNull FloatProperty floatProperty) {
+        return floatProperty.getMinVisibleChange() * 0.75f * 8.333333f;
+    }
+
+    public void setVelocity(FloatProperty floatProperty, double d) {
+        if (d != 3.4028234663852886E38d) {
+            this.animManager.setVelocity(floatProperty, (float) d);
         }
     }
 
-    public double getVelocity(FloatProperty property) {
-        return animManager.getVelocity(property);
-    }
-
-    public double getThresholdVelocity(FloatProperty property) {
-        return FolmeCore.getVelocityThreshold();
-    }
-
-    public void setVelocity(FloatProperty property, double v) {
-        if (v != Float.MAX_VALUE) {
-            animManager.setVelocity(property, (float) v);
+    @Nullable
+    public TargetHandler getHandler() {
+        if (this.handler == null) {
+            this.handler = createHandler(Looper.myLooper());
         }
+        return this.handler;
     }
 
-    /**
-     * 向Target提交任务并根据线程情况进行执行
-     * 如果执行线程和TargetHandler的线程一致，则直接执行task
-     * 如果不一致，则post到TargetHandler中执行以保证线程一致
-     * @param task
-     */
-    public void post(Runnable task) {
-        // TODO 是否可以用 handler.isInTargetThread等效替换？待测试验证
-        if (handler.isInTargetThread()) {
-            task.run();
+    public void post(Runnable runnable) {
+        TargetHandler handler = getHandler();
+        if (handler == null || handler.isInTargetThread()) {
+            runnable.run();
         } else {
-            handler.post(task);
+            handler.post(runnable);
+        }
+    }
+
+    public void postDelayed(Runnable runnable, long j) {
+        TargetHandler handler = getHandler();
+        if (handler != null) {
+            handler.postDelayed(runnable, j);
+        }
+    }
+
+    public void removeTask(Runnable runnable) {
+        TargetHandler handler = getHandler();
+        if (handler != null) {
+            handler.removeCallbacks(runnable);
         }
     }
 
     public void cancelRunningAnim() {
-        animManager.cancel();
+        this.animManager.cancel();
     }
 
-    public abstract T getTargetObject();
-
-    public abstract void clean();
-
-    public float getDefaultMinVisible() {
-        return EquilibriumChecker.MIN_VISIBLE_CHANGE_PIXELS;
+    public boolean shouldUseIntValue(FloatProperty floatProperty) {
+        return floatProperty instanceof IIntValueProperty;
     }
 
-    public boolean shouldUseIntValue(FloatProperty property) {
-        return property instanceof IIntValueProperty;
+    public void trackVelocity(FloatProperty floatProperty, double d) {
+        this.mTracker.trackVelocity(this, floatProperty, d);
     }
 
-    /**
-     * @hide
-     */
-    public void trackVelocity(FloatProperty property, double value) {
-        mTracker.trackVelocity(this, property, value);
-    }
-
-    @Override
     public String toString() {
         if (getTargetObject() == this) {
-            return  "Value{" + (isValid()?"valid ":"invalid ") + "@" + hashCode() + " self}";
+            StringBuilder sb = new StringBuilder();
+            sb.append("Value{");
+            sb.append(isValid() ? "valid " : "invalid ");
+            sb.append("@");
+            sb.append(hashCode());
+            sb.append(" self}");
+            return sb.toString();
         }
-        return "Value{" + (isValid()?"valid ":"invalid ") + getTargetObject() + "}";
+        StringBuilder sb2 = new StringBuilder();
+        sb2.append("Value{");
+        sb2.append(isValid() ? "valid " : "invalid ");
+        sb2.append(getTargetObject());
+        sb2.append("}");
+        return sb2.toString();
     }
 
-    @Override
-    protected void finalize() throws Throwable {
+    public void finalize() throws Throwable {
         if (LogUtils.isLogMoreEnable()) {
-            LogUtils.debug("IAnimTarget was destroyed！" + this);
+            LogUtils.debug("IAnimTarget was destroyed！" + this, new Object[0]);
         }
         super.finalize();
     }
 
-    public void enableCheckValue(boolean enable) {
-        mShouldCheckValue = enable;
+    public void enableCheckValue(boolean z) {
+        this.mShouldCheckValue = z;
     }
 
     public boolean shouldCheckValue() {
-        return mShouldCheckValue;
+        return this.mShouldCheckValue;
     }
 }

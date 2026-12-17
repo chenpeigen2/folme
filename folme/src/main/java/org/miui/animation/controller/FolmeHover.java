@@ -1,9 +1,6 @@
-/**
- * Copyright (C) 2019, Xiaomi Inc. All rights reserved.
- */
-
 package org.miui.animation.controller;
 
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Point;
@@ -11,15 +8,13 @@ import android.util.ArrayMap;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
-
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
+import java.lang.reflect.InvocationTargetException;
 import java.util.Collection;
 import java.util.Map;
 import java.util.WeakHashMap;
-
-import org.miui.animation.FolmeEase;
 import org.miui.animation.Folme;
+import org.miui.animation.FolmeEase;
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.IHoverStyle;
 import org.miui.animation.ViewHoverListener;
@@ -35,811 +30,807 @@ import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.LogUtils;
 import org.miui.folme.R;
 
-/**
- * @hide
- */
+/* loaded from: classes2.dex */
 public class FolmeHover extends FolmeBase implements IHoverStyle {
-
+    public static final /* synthetic */ int $r8$clinit = 0;
     private static final String ALIAS_HOVER_ENTER = "hoverEnter";
     private static final String ALIAS_HOVER_EXIT = "hoverExit";
-    private static final float DEFAULT_SCALE = 1.15f;
-    private static final int SCALE_DIS = 6 * 2;
-    private static final float DEFAULT_CORNER = 0.5f;
     private static final int CORNER_DIS = 36;
-
-    private static WeakHashMap<View, FolmeHover.InnerViewHoverListener> sHoverRecord = new WeakHashMap<>();
-
-    private float mTranslateDist = Float.MAX_VALUE;
-
-    private AnimConfig mMoveConfig = new AnimConfig()
-            .setEase(FolmeEase.spring(0.9f, 0.4f));
-
-    private AnimConfig mEnterConfig = new AnimConfig();
-    private AnimConfig mExitConfig = new AnimConfig();
-
-    private Map<IHoverStyle.HoverType, Boolean> mScaleSetMap = new ArrayMap<>();
-    private Map<IHoverStyle.HoverType, Boolean> mTranslationSetMap = new ArrayMap<>();
-    private HoverEffect mCurrentEffect = HoverEffect.NORMAL;
-    private boolean mIsSetAutoTranslation = false;
-
-    private boolean mSetTint;
-    private boolean mClearTint = false;
-
-    private boolean mIsEnter;
-    private int[] mLocation = new int[2];
-    private float mRadius = 0;
-    private int mTargetWidth = 0;
-    private int mTargetHeight = 0;
-
-    //该成员变量用于判断hoverView初始时是否设置了TranslationX.
-    // TODO 后续如果Y轴出现此类问题，需要添加上额外的TranslationY属性
-    private float mExtraTranslationX = 0;
-
-    private WeakReference<View> mHoverView;
+    private static final float DEFAULT_CORNER = 0.5f;
+    private static final float DEFAULT_SCALE = 1.15f;
+    private static final int SCALE_DIS = 12;
+    private static WeakHashMap<View, InnerViewHoverListener> sHoverRecord = new WeakHashMap<>();
+    private String HoverMoveType;
     private WeakReference<View> mChildView;
+    private boolean mClearTint;
+    private IHoverStyle.HoverEffect mCurrentEffect;
+    private TransitionListener mDefListener;
+    private AnimConfig mEnterConfig;
+    private AnimConfig mExitConfig;
+    private float mExtraTranslationX;
+    private WeakReference<View> mHoverView;
+    private boolean mIsEnter;
+    private boolean mIsSetAutoTranslation;
+    private int[] mLocation;
+    private AnimConfig mMoveConfig;
     private WeakReference<View> mParentView;
+    private float mRadius;
+    private Map<IHoverStyle.HoverType, Boolean> mScaleSetMap;
+    private boolean mSetTint;
+    private int mTargetHeight;
+    private int mTargetWidth;
+    private float mTranslateDist;
+    private Map<IHoverStyle.HoverType, Boolean> mTranslationSetMap;
 
-    private String HoverMoveType = "MOVE";
-
-    private TransitionListener mDefListener = new TransitionListener() {
-        @Override
-        public void onBegin(Object toTag, Collection<UpdateInfo> updateList) {
-            if (toTag.equals(HoverType.ENTER)) {
-                AnimState.alignState(mState.getState(HoverType.EXIT), updateList);
-            }
-        }
-    };
-
-    public FolmeHover(IAnimTarget... targets) {
-        super(targets);
-        initDist(targets.length > 0 ? targets[0] : null);
-        mState.addState(new AnimState(HoverType.ENTER, ALIAS_HOVER_ENTER));
-        mState.addState(new AnimState(HoverType.EXIT, ALIAS_HOVER_EXIT));
-        updateHoverState(mCurrentEffect);
-
-        mEnterConfig.setEase(FolmeEase.spring(0.99f, 0.6f));
-        mEnterConfig.addListeners(mDefListener);
-
-        mExitConfig.setEase(FolmeEase.spring(0.99f, 0.4f))
-                .setSpecial(ViewProperty.ALPHA,
-                        FolmeEase.spring(0.9f, 0.2f));
+    private void clearRound() {
     }
 
-    private void setAutoScale() {
-        mScaleSetMap.put(HoverType.ENTER, true);
-        mScaleSetMap.put(HoverType.EXIT, true);
-        mState.getState(HoverType.EXIT)
-                .add(ViewProperty.SCALE_X, 1f)
-                .add(ViewProperty.SCALE_Y, 1f);
-    }
-
-    private void setAutoTranslation() {
-        mIsSetAutoTranslation = true;
-        mTranslationSetMap.put(HoverType.ENTER, true);
-        mTranslationSetMap.put(HoverType.EXIT, true);
-        mState.getState(HoverType.EXIT)
-                .add(ViewProperty.TRANSLATION_X, 0f)
-                .add(ViewProperty.TRANSLATION_Y, 0f);
+    private float perFromVal(float f, float f2, float f3) {
+        return (f - f2) / (f3 - f2);
     }
 
     private void setAutoRound() {
-
     }
 
-    private void setTintColor() {
-        if (mSetTint || mClearTint) {
+    private float valFromPer(float f, float f2, float f3) {
+        return f2 + ((f3 - f2) * f);
+    }
+
+    public FolmeHover(IAnimTarget... iAnimTargetArr){
+        super(iAnimTargetArr);
+        this.mTranslateDist = Float.MAX_VALUE;
+        this.mMoveConfig = new AnimConfig().setEase(FolmeEase.spring(0.9f, 0.4f));
+        this.mEnterConfig = new AnimConfig();
+        this.mExitConfig = new AnimConfig();
+        this.mScaleSetMap = new ArrayMap();
+        this.mTranslationSetMap = new ArrayMap();
+        this.mCurrentEffect = IHoverStyle.HoverEffect.NORMAL;
+        this.mIsSetAutoTranslation = false;
+        this.mClearTint = false;
+        this.mLocation = new int[2];
+        this.mRadius = 0.0f;
+        this.mTargetWidth = 0;
+        this.mTargetHeight = 0;
+        this.mExtraTranslationX = 0.0f;
+        this.HoverMoveType = "MOVE";
+        this.mDefListener = new TransitionListener() { // from class: org.miui.animation.controller.FolmeHover.1
+            @Override // org.miui.animation.listener.TransitionListener
+            public void onBegin(Object obj, Collection<UpdateInfo> collection) {
+                if (obj.equals(IHoverStyle.HoverType.ENTER)) {
+                    AnimState.alignState(FolmeHover.this.mState.getState(IHoverStyle.HoverType.EXIT), collection);
+                }
+            }
+        };
+        initDist(iAnimTargetArr.length > 0 ? iAnimTargetArr[0] : null);
+        this.mState.addState(new AnimState(IHoverStyle.HoverType.ENTER, "hoverEnter"));
+        this.mState.addState(new AnimState(IHoverStyle.HoverType.EXIT, "hoverExit"));
+        updateHoverState(this.mCurrentEffect);
+        this.mEnterConfig.setEase(FolmeEase.spring(0.99f, 0.6f));
+        this.mEnterConfig.addListeners(this.mDefListener);
+        this.mExitConfig.setEase(FolmeEase.spring(0.99f, 0.4f)).setSpecial(ViewProperty.ALPHA, FolmeEase.spring(0.9f, 0.2f), new float[0]);
+    }
+
+    private void setAutoScale() {
+        Map<IHoverStyle.HoverType, Boolean> map = this.mScaleSetMap;
+        IHoverStyle.HoverType hoverType = IHoverStyle.HoverType.EXIT;
+        map.put(hoverType, Boolean.TRUE);
+        this.mState.getState(hoverType).add(ViewProperty.SCALE_X, 1.0d).add(ViewProperty.SCALE_Y, 1.0d);
+    }
+
+    private void setAutoTranslation() {
+        this.mIsSetAutoTranslation = true;
+        Map<IHoverStyle.HoverType, Boolean> map = this.mTranslationSetMap;
+        IHoverStyle.HoverType hoverType = IHoverStyle.HoverType.ENTER;
+        Boolean bool = Boolean.TRUE;
+        map.put(hoverType, bool);
+        Map<IHoverStyle.HoverType, Boolean> map2 = this.mTranslationSetMap;
+        IHoverStyle.HoverType hoverType2 = IHoverStyle.HoverType.EXIT;
+        map2.put(hoverType2, bool);
+        this.mState.getState(hoverType2).add(ViewProperty.TRANSLATION_X, 0.0d).add(ViewProperty.TRANSLATION_Y, 0.0d);
+    }
+
+    private void setTintColor(){
+        if (this.mSetTint || this.mClearTint) {
             return;
         }
-        int tintColor = Color.argb((int) (255 * 0.06f), 0, 0, 0);
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            View view = (View) target;
-            int colorRes = R.color.miuix_folme_color_hover_tint;
-            tintColor = view.getResources().getColor(colorRes);
+        int iArgb = Color.argb(15, 0, 0, 0);
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            iArgb = ((View) targetObject).getResources().getColor(R.color.miuix_folme_color_hover_tint);
         }
-        FloatProperty propFg = ViewPropertyExt.FOREGROUND;
-        mState.getState(HoverType.ENTER).add(propFg, tintColor);
-        mState.getState(HoverType.EXIT).add(propFg, 0);
+        ViewPropertyExt.ForegroundProperty foregroundProperty = ViewPropertyExt.FOREGROUND;
+        this.mState.getState(IHoverStyle.HoverType.ENTER).add(foregroundProperty, iArgb);
+        this.mState.getState(IHoverStyle.HoverType.EXIT).add(foregroundProperty, 0.0d);
     }
 
-//    @Override
-//    public IHoverStyle setChildView(View child) {
-//        View childView = mChildView != null ? mChildView.get() : null;
-//        if (child == childView) {
-//            return this;
-//        }
-//        mChildView = new WeakReference<>(child);
-//        return this;
-//    }
-
-    @Override
-    public IHoverStyle setParentView(View parent) {
-        View parentView = mParentView != null ? mParentView.get() : null;
-        if (parent == parentView) {
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setParentView(View view) {
+        WeakReference<View> weakReference = this.mParentView;
+        if (view == (weakReference != null ? weakReference.get() : null)) {
             return this;
         }
-        mParentView = new WeakReference<>(parent);
+        this.mParentView = new WeakReference<>(view);
         return this;
     }
 
-    @Override
-    public IHoverStyle setAlpha(float alpha, HoverType... type) {
-        mState.getState(getType(type)).add(ViewProperty.ALPHA, alpha);
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setAlpha(float f, IHoverStyle.HoverType... hoverTypeArr) {
+        this.mState.getState(getType(hoverTypeArr)).add(ViewProperty.ALPHA, f);
         return this;
     }
 
-    @Override
-    public IHoverStyle setScale(float scale, HoverType... type) {
-        HoverType relType = getType(type);
-        mScaleSetMap.put(relType, true);
-        mState.getState(relType)
-                .add(ViewProperty.SCALE_X, scale)
-                .add(ViewProperty.SCALE_Y, scale);
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setScale(float f, IHoverStyle.HoverType... hoverTypeArr) {
+        IHoverStyle.HoverType type = getType(hoverTypeArr);
+        this.mScaleSetMap.put(type, Boolean.TRUE);
+        double d = f;
+        this.mState.getState(type).add(ViewProperty.SCALE_X, d).add(ViewProperty.SCALE_Y, d);
         return this;
     }
 
-    @Override
-    public IHoverStyle setTranslate(float translate, HoverType... type) {
-        mIsSetAutoTranslation = false;
-        HoverType relType = getType(type);
-        mTranslationSetMap.put(relType, true);
-        mState.getState(relType)
-                .add(ViewProperty.TRANSLATION_X, translate)
-                .add(ViewProperty.TRANSLATION_Y, translate);
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setTranslate(float f, IHoverStyle.HoverType... hoverTypeArr) {
+        this.mIsSetAutoTranslation = false;
+        IHoverStyle.HoverType type = getType(hoverTypeArr);
+        this.mTranslationSetMap.put(type, Boolean.TRUE);
+        double d = f;
+        this.mState.getState(type).add(ViewProperty.TRANSLATION_X, d).add(ViewProperty.TRANSLATION_Y, d);
         return this;
     }
 
-    @Override
-    public IHoverStyle setCorner(float radius) {
-        mRadius = radius;
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            ((View) target).setTag(org.miui.animation.R.id.miuix_animation_tag_view_hover_corners, radius);
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setCorner(float f) {
+        this.mRadius = f;
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            ((View) targetObject).setTag(org.miui.animation.R.id.miuix_animation_tag_view_hover_corners, Float.valueOf(f));
         }
         return this;
     }
 
-    @Override
-    public IHoverStyle setTint(int color) {
-        mSetTint = true;
-        mClearTint = color == 0 ? true : false;
-        mState.getState(HoverType.ENTER).add(ViewPropertyExt.FOREGROUND, color);
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setTint(int i) {
+        this.mSetTint = true;
+        this.mClearTint = i == 0;
+        this.mState.getState(IHoverStyle.HoverType.ENTER).add(ViewPropertyExt.FOREGROUND, i);
         return this;
     }
 
-    @Override
-    public IHoverStyle setTint(float a, float r, float g, float b) {
-        return setTint(Color.argb((int) (a * 255),
-                (int) (r * 255), (int) (g * 255), (int) (b * 255)));
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setTint(float f, float f2, float f3, float f4) {
+        return setTint(Color.argb((int) (f * 255.0f), (int) (f2 * 255.0f), (int) (f3 * 255.0f), (int) (f4 * 255.0f)));
     }
 
-    @Override
-    public IHoverStyle setBackgroundColor(float a, float r, float g, float b) {
-        return setBackgroundColor(Color.argb((int) (a * 255),
-                (int) (r * 255), (int) (g * 255), (int) (b * 255)));
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setBackgroundColor(float f, float f2, float f3, float f4) {
+        return setBackgroundColor(Color.argb((int) (f * 255.0f), (int) (f2 * 255.0f), (int) (f3 * 255.0f), (int) (f4 * 255.0f)));
     }
 
-    @Override
-    public IHoverStyle setBackgroundColor(int color) {
-        FloatProperty propBg = ViewPropertyExt.BACKGROUND;
-        mState.getState(HoverType.ENTER).add(propBg, color);
-        mState.getState(HoverType.EXIT).add(propBg,
-                (int) AnimValueUtils.getValueOfTarget(mState.getTarget(), propBg, 0));
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setBackgroundColor(int i) {
+        ViewPropertyExt.BackgroundProperty backgroundProperty = ViewPropertyExt.BACKGROUND;
+        this.mState.getState(IHoverStyle.HoverType.ENTER).add(backgroundProperty, i);
+        this.mState.getState(IHoverStyle.HoverType.EXIT).add(backgroundProperty, (int) AnimValueUtils.getValueOfTarget(this.mState.getTarget(), backgroundProperty, 0.0d));
         return this;
     }
 
     private void clearScale() {
-        if (isScaleSet(HoverType.ENTER)) {
-            mState.getState(HoverType.ENTER).remove(ViewProperty.SCALE_X);
-            mState.getState(HoverType.ENTER).remove(ViewProperty.SCALE_Y);
+        IHoverStyle.HoverType hoverType = IHoverStyle.HoverType.ENTER;
+        if (isScaleSet(hoverType)) {
+            this.mState.getState(hoverType).remove(ViewProperty.SCALE_X);
+            this.mState.getState(hoverType).remove(ViewProperty.SCALE_Y);
         }
-        if (isScaleSet(HoverType.EXIT)) {
-            mState.getState(HoverType.EXIT).remove(ViewProperty.SCALE_X);
-            mState.getState(HoverType.EXIT).remove(ViewProperty.SCALE_Y);
+        IHoverStyle.HoverType hoverType2 = IHoverStyle.HoverType.EXIT;
+        if (isScaleSet(hoverType2)) {
+            this.mState.getState(hoverType2).remove(ViewProperty.SCALE_X);
+            this.mState.getState(hoverType2).remove(ViewProperty.SCALE_Y);
         }
-        mScaleSetMap.clear();
+        this.mScaleSetMap.clear();
     }
 
     private void clearTranslation() {
-        mIsSetAutoTranslation = false;
-        if (isTranslationSet(HoverType.ENTER)) {
-            mState.getState(HoverType.ENTER).remove(ViewProperty.TRANSLATION_X);
-            mState.getState(HoverType.ENTER).remove(ViewProperty.TRANSLATION_Y);
+        this.mIsSetAutoTranslation = false;
+        IHoverStyle.HoverType hoverType = IHoverStyle.HoverType.ENTER;
+        if (isTranslationSet(hoverType)) {
+            this.mState.getState(hoverType).remove(ViewProperty.TRANSLATION_X);
+            this.mState.getState(hoverType).remove(ViewProperty.TRANSLATION_Y);
         }
-        if (isTranslationSet(HoverType.EXIT)) {
-            mState.getState(HoverType.EXIT).remove(ViewProperty.TRANSLATION_X);
-            mState.getState(HoverType.EXIT).remove(ViewProperty.TRANSLATION_Y);
+        IHoverStyle.HoverType hoverType2 = IHoverStyle.HoverType.EXIT;
+        if (isTranslationSet(hoverType2)) {
+            this.mState.getState(hoverType2).remove(ViewProperty.TRANSLATION_X);
+            this.mState.getState(hoverType2).remove(ViewProperty.TRANSLATION_Y);
         }
-        mTranslationSetMap.clear();
+        this.mTranslationSetMap.clear();
     }
 
-    private void clearRound() {
-
-    }
-
-    @Override
+    @Override // org.miui.animation.IHoverStyle
     public IHoverStyle clearTintColor() {
-        mClearTint = true;
-        FloatProperty propFg = ViewPropertyExt.FOREGROUND;
-        mState.getState(HoverType.ENTER).remove(propFg);
-        mState.getState(HoverType.EXIT).remove(propFg);
+        this.mClearTint = true;
+        ViewPropertyExt.ForegroundProperty foregroundProperty = ViewPropertyExt.FOREGROUND;
+        this.mState.getState(IHoverStyle.HoverType.ENTER).remove(foregroundProperty);
+        this.mState.getState(IHoverStyle.HoverType.EXIT).remove(foregroundProperty);
         return this;
     }
 
-    @Override
-    public IHoverStyle setTintMode(int mode) {
-        mEnterConfig.setTintMode(mode);
-        mExitConfig.setTintMode(mode);
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setTintMode(int i) {
+        this.mEnterConfig.setTintMode(i);
+        this.mExitConfig.setTintMode(i);
         return this;
     }
 
-    @Override
-    public IHoverStyle setEffect(HoverEffect effect) {
-        updateHoverState(effect);
+    @Override // org.miui.animation.IHoverStyle
+    public IHoverStyle setEffect(IHoverStyle.HoverEffect hoverEffect){
+        updateHoverState(hoverEffect);
         return this;
     }
 
-    @Override
-    public void handleHoverOf(View view, AnimConfig... config) {
-        doHandleHoverOf(view, config);
+    @Override // org.miui.animation.IHoverStyle
+    public void handleHoverOf(View view, AnimConfig... animConfigArr) {
+        doHandleHoverOf(view, animConfigArr);
     }
 
-    private void doHandleHoverOf(final View view, final AnimConfig... config) {
-        handleViewHover(view, config);
-        if (setHoverView(view)) {
-            if (LogUtils.isLogMainEnabled()) {
-                LogUtils.debug("+ doHandleHoverOf->handleViewHover for " + view);
+    private void doHandleHoverOf(View view, AnimConfig... animConfigArr) {
+        handleViewHover(view, animConfigArr);
+        if (setHoverView(view) && LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("+ doHandleHoverOf->handleViewHover for " + view, new Object[0]);
+        }
+    }
+
+    /* renamed from: org.miui.animation.controller.FolmeHover$2, reason: invalid class name */
+    public static /* synthetic */ class AnonymousClass2 {
+        static final /* synthetic */ int[] $SwitchMap$miuix$animation$IHoverStyle$HoverEffect;
+
+        static {
+            int[] iArr = new int[IHoverStyle.HoverEffect.values().length];
+            $SwitchMap$miuix$animation$IHoverStyle$HoverEffect = iArr;
+            try {
+                iArr[IHoverStyle.HoverEffect.NORMAL.ordinal()] = 1;
+            } catch (NoSuchFieldError unused) {
+            }
+            try {
+                $SwitchMap$miuix$animation$IHoverStyle$HoverEffect[IHoverStyle.HoverEffect.FLOATED.ordinal()] = 2;
+            } catch (NoSuchFieldError unused2) {
+            }
+            try {
+                $SwitchMap$miuix$animation$IHoverStyle$HoverEffect[IHoverStyle.HoverEffect.FLOATED_WRAPPED.ordinal()] = 3;
+            } catch (NoSuchFieldError unused3) {
             }
         }
     }
 
-    private void updateHoverState(HoverEffect effect) {
-        switch (effect) {
-            case NORMAL:
-                if (mCurrentEffect == HoverEffect.FLOATED) {
-                    clearScale();
-                    clearTranslation();
-                } else if (mCurrentEffect == HoverEffect.FLOATED_WRAPPED) {
-                    clearScale();
-                    clearTranslation();
-                    clearRound();
-                }
-                setTintColor();
-                mCurrentEffect = effect;
-                break;
-            case FLOATED:
-                if (mCurrentEffect == HoverEffect.FLOATED_WRAPPED) {
-                    clearRound();
-                }
-                setTintColor();
-                setAutoScale();
-                setAutoTranslation();
-                mCurrentEffect = effect;
-                break;
-            case FLOATED_WRAPPED:
-                if (mCurrentEffect == HoverEffect.NORMAL || mCurrentEffect == HoverEffect.FLOATED) {
-                    clearTintColor();
-                }
-                setAutoScale();
-                setAutoTranslation();
-                setAutoRound();
-                mCurrentEffect = effect;
-                break;
+    private void updateHoverState(IHoverStyle.HoverEffect hoverEffect){
+        int i = AnonymousClass2.$SwitchMap$miuix$animation$IHoverStyle$HoverEffect[hoverEffect.ordinal()];
+        if (i == 1) {
+            IHoverStyle.HoverEffect hoverEffect2 = this.mCurrentEffect;
+            if (hoverEffect2 == IHoverStyle.HoverEffect.FLOATED) {
+                clearScale();
+                clearTranslation();
+            } else if (hoverEffect2 == IHoverStyle.HoverEffect.FLOATED_WRAPPED) {
+                clearScale();
+                clearTranslation();
+                clearRound();
+            }
+            setTintColor();
+            this.mCurrentEffect = hoverEffect;
+            return;
         }
+        if (i == 2) {
+            if (this.mCurrentEffect == IHoverStyle.HoverEffect.FLOATED_WRAPPED) {
+                clearRound();
+            }
+            setTintColor();
+            setAutoScale();
+            setAutoTranslation();
+            this.mCurrentEffect = hoverEffect;
+            return;
+        }
+        if (i != 3) {
+            return;
+        }
+        IHoverStyle.HoverEffect hoverEffect3 = this.mCurrentEffect;
+        if (hoverEffect3 == IHoverStyle.HoverEffect.NORMAL || hoverEffect3 == IHoverStyle.HoverEffect.FLOATED) {
+            clearTintColor();
+        }
+        setAutoScale();
+        setAutoTranslation();
+        setAutoRound();
+        this.mCurrentEffect = hoverEffect;
     }
 
     private boolean setHoverView(View view) {
-        View hoverView = mHoverView != null ? mHoverView.get() : null;
-        if (hoverView == view) {
+        WeakReference<View> weakReference = this.mHoverView;
+        if ((weakReference != null ? weakReference.get() : null) == view) {
             return false;
         }
-        mHoverView = new WeakReference<>(view);
+        this.mHoverView = new WeakReference<>(view);
         return true;
     }
 
-    // handle touch event of normal view
-    private void handleViewHover(final View view, final AnimConfig... config) {
-        InnerViewHoverListener hoverListener = sHoverRecord.get(view);
-        if (hoverListener == null) {
-            hoverListener = new InnerViewHoverListener();
-            sHoverRecord.put(view, hoverListener);
+    private void handleViewHover(View view, AnimConfig... animConfigArr) {
+        InnerViewHoverListener innerViewHoverListener = sHoverRecord.get(view);
+        if (innerViewHoverListener == null) {
+            innerViewHoverListener = new InnerViewHoverListener();
+            sHoverRecord.put(view, innerViewHoverListener);
         }
-        view.setOnHoverListener(hoverListener);
-        hoverListener.addHover(this, config);
+        view.setOnHoverListener(innerViewHoverListener);
+        innerViewHoverListener.addHover(this, animConfigArr);
     }
 
+    public static class InnerViewHoverListener implements View.OnHoverListener {
+        private WeakHashMap<FolmeHover, AnimConfig[]> mHoverMap;
 
-    private static class InnerViewHoverListener implements View.OnHoverListener {
-        private WeakHashMap<FolmeHover, AnimConfig[]> mHoverMap = new WeakHashMap<>();
-
-        void addHover(FolmeHover folmeHover, AnimConfig... configs) {
-            mHoverMap.put(folmeHover, configs);
+        private InnerViewHoverListener() {
+            this.mHoverMap = new WeakHashMap<>();
         }
 
-        boolean removeHover(FolmeHover folmeHover) {
-            mHoverMap.remove(folmeHover);
-            return mHoverMap.isEmpty();
+        public void addHover(FolmeHover folmeHover, AnimConfig... animConfigArr) {
+            this.mHoverMap.put(folmeHover, animConfigArr);
         }
 
-        @Override
-        public boolean onHover(View view, MotionEvent event) {
-            for (Map.Entry<FolmeHover, AnimConfig[]> entry : mHoverMap.entrySet()) {
-                FolmeHover folmeHover = entry.getKey();
-                AnimConfig[] configs = entry.getValue();
-                if (event.getAction() == MotionEvent.ACTION_HOVER_ENTER && (getHoverTranslationXTag(view) != folmeHover.mExtraTranslationX )) {
-                    folmeHover.mExtraTranslationX = getHoverTranslationXTag(view);
+        public boolean removeHover(FolmeHover folmeHover) {
+            this.mHoverMap.remove(folmeHover);
+            return this.mHoverMap.isEmpty();
+        }
+
+        @Override // android.view.View.OnHoverListener
+        public boolean onHover(View view, MotionEvent motionEvent){
+            for (Map.Entry<FolmeHover, AnimConfig[]> entry : this.mHoverMap.entrySet()) {
+                FolmeHover key = entry.getKey();
+                AnimConfig[] value = entry.getValue();
+                if (motionEvent.getAction() == 9 && getHoverTranslationXTag(view) != key.mExtraTranslationX) {
+                    key.mExtraTranslationX = getHoverTranslationXTag(view);
                 }
-                folmeHover.handleMotionEvent(view, event, configs);
+                key.handleMotionEvent(view, motionEvent, value);
             }
             return false;
         }
 
         private float getHoverTranslationXTag(View view) {
-            if (view.getTag(R.id.miuix_animation_tag_hover_set_translation_x) instanceof Float) {
-                return (float) view.getTag(R.id.miuix_animation_tag_hover_set_translation_x);
+            int i = R.id.miuix_animation_tag_hover_set_translation_x;
+            if (view.getTag(i) instanceof Float) {
+                return ((Float) view.getTag(i)).floatValue();
             }
-            return 0f;
-        }
-
-    }
-
-    private void handleMotionEvent(View view, MotionEvent event, AnimConfig... config) {
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_HOVER_ENTER:
-                onEventEnter(event, config);
-                if (view instanceof ViewHoverListener) {
-                    ((ViewHoverListener) view).onEnterHover();
-                }
-                break;
-            case MotionEvent.ACTION_HOVER_MOVE:
-                onEventMove(view, event, config);
-                if (view instanceof ViewHoverListener) {
-                    ((ViewHoverListener) view).onMoveHover();
-                }
-                break;
-            case MotionEvent.ACTION_HOVER_EXIT:
-                onEventExit(event, config);
-                if (view instanceof ViewHoverListener) {
-                    ((ViewHoverListener) view).onExitHover();
-                }
-                break;
-            default:
-                break;
+            return 0.0f;
         }
     }
 
-    private void onEventEnter(MotionEvent event, AnimConfig... config) {
-        if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("FolmeHover.onEventEnter->hoverEnter " + event.getAction());
-        }
-        hoverEnter(event, config);
-    }
-
-    private void onEventMove(View view, MotionEvent event, AnimConfig... config) {
-        if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("FolmeHover.onEventMove event " + event);
-        }
-        if (mIsEnter) {
-            if (view != null && isTranslationSet(HoverType.ENTER) && mIsSetAutoTranslation) {
-                actualTranslateDist(view, event);
+    /* JADX INFO: Access modifiers changed from: private */
+    /* JADX WARN: Multi-variable type inference failed */
+    public void handleMotionEvent(View view, MotionEvent motionEvent, AnimConfig... animConfigArr){
+        int actionMasked = motionEvent.getActionMasked();
+        if (actionMasked == 7) {
+            onEventMove(view, motionEvent, animConfigArr);
+            if (view instanceof ViewHoverListener) {
+                ((ViewHoverListener) view).onMoveHover();
+                return;
             }
+            return;
+        }
+        if (actionMasked == 9) {
+            onEventEnter(motionEvent, animConfigArr);
+            if (view instanceof ViewHoverListener) {
+                ((ViewHoverListener) view).onEnterHover();
+                return;
+            }
+            return;
+        }
+        if (actionMasked != 10) {
+            return;
+        }
+        onEventExit(motionEvent, animConfigArr);
+        if (view instanceof ViewHoverListener) {
+            ((ViewHoverListener) view).onExitHover();
         }
     }
 
-    private void onEventExit(MotionEvent event, AnimConfig... config) {
-        if (mIsEnter) {
+    private void onEventEnter(MotionEvent motionEvent, AnimConfig... animConfigArr){
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("FolmeHover.onEventEnter->hoverEnter " + motionEvent.getAction(), new Object[0]);
+        }
+        hoverEnter(motionEvent, animConfigArr);
+    }
+
+    private void onEventMove(View view, MotionEvent motionEvent, AnimConfig... animConfigArr) {
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("FolmeHover.onEventMove event " + motionEvent, new Object[0]);
+        }
+        if (this.mIsEnter && view != null && isTranslationSet(IHoverStyle.HoverType.ENTER) && this.mIsSetAutoTranslation) {
+            actualTranslateDist(view, motionEvent);
+        }
+    }
+
+    private void onEventExit(MotionEvent motionEvent, AnimConfig... animConfigArr) {
+        if (this.mIsEnter) {
             if (LogUtils.isLogMainEnabled()) {
-                LogUtils.debug("FolmeHover.onEventExit hoverExit");
+                LogUtils.debug("FolmeHover.onEventExit hoverExit", new Object[0]);
             }
-            hoverExit(event, config);
+            hoverExit(motionEvent, animConfigArr);
             resetTouchStatus();
         }
     }
 
     private void resetTouchStatus() {
-        mIsEnter = false;
+        this.mIsEnter = false;
     }
 
-    static boolean isOnHoverView(View view, int[] location, MotionEvent event) {
-        if (view != null) {
-            int x = (int) event.getX();
-            int y = (int) event.getY();
-            return x >= 0 && x <= view.getWidth()
-                    && y >= 0 && y <= view.getHeight();
+    public static boolean isOnHoverView(View view, int[] iArr, MotionEvent motionEvent) {
+        if (view == null) {
+            return true;
         }
-        return true;
+        int x = (int) motionEvent.getX();
+        int y = (int) motionEvent.getY();
+        return x >= 0 && x <= view.getWidth() && y >= 0 && y <= view.getHeight();
     }
 
-    @Override
+    @Override // org.miui.animation.IHoverStyle
     public void ignoreHoverOf(View view) {
-        InnerViewHoverListener hoverListener = sHoverRecord.get(view);
-        if (hoverListener != null && hoverListener.removeHover(this)) {
-            sHoverRecord.remove(view);
+        InnerViewHoverListener innerViewHoverListener = sHoverRecord.get(view);
+        if (innerViewHoverListener == null || !innerViewHoverListener.removeHover(this)) {
+            return;
         }
+        sHoverRecord.remove(view);
     }
 
-    @Override
-    public void onMotionEventEx(View view, MotionEvent event, AnimConfig... config) {
-        handleMotionEvent(view, event, config);
+    @Override // org.miui.animation.IHoverStyle
+    public void onMotionEventEx(View view, MotionEvent motionEvent, AnimConfig... animConfigArr){
+        handleMotionEvent(view, motionEvent, animConfigArr);
     }
 
-    @Override
-    public void onMotionEvent(MotionEvent event) {
-        handleMotionEvent(null, event);
+    @Override // org.miui.animation.IHoverStyle
+    public void onMotionEvent(MotionEvent motionEvent){
+        handleMotionEvent(null, motionEvent, new AnimConfig[0]);
     }
 
-    @Override
-    public void hoverEnter(AnimConfig... config) {
-        hoverEnterAuto(mIsSetAutoTranslation, config);
+    @Override // org.miui.animation.IHoverStyle
+    public void hoverEnter(AnimConfig... animConfigArr){
+        hoverEnterAuto(this.mIsSetAutoTranslation, animConfigArr);
     }
 
-    private void hoverEnterAuto(boolean noTranslation, AnimConfig... config) {
-        mIsSetAutoTranslation = noTranslation;
-        mIsEnter = true;
-        if (mCurrentEffect == HoverEffect.FLOATED_WRAPPED) {
-            View hoverView = mHoverView != null ? mHoverView.get() : null;
-            if (hoverView != null) {
-                setMagicView(hoverView, true);
-                setWrapped(hoverView, true);
-
+    private void hoverEnterAuto(boolean z, AnimConfig... animConfigArr){
+        this.mIsSetAutoTranslation = z;
+        this.mIsEnter = true;
+        if (this.mCurrentEffect == IHoverStyle.HoverEffect.FLOATED_WRAPPED) {
+            WeakReference<View> weakReference = this.mHoverView;
+            View view = weakReference != null ? weakReference.get() : null;
+            if (view != null) {
+                setMagicView(view, true);
+                setWrapped(view, true);
             }
         }
         if (isHideHover()) {
             setMagicView(true);
             setPointerHide(true);
         }
-        setCorner(mRadius);
+        setCorner(this.mRadius);
         setTintColor();
-        AnimConfig[] configArray = getEnterConfig(config);
-        AnimState state = mState.getState(HoverType.ENTER);
-        if (!isScaleSet(HoverType.ENTER)) {
-            IAnimTarget target = mState.getTarget();
-            float maxSize = Math.max(target.getValue(ViewProperty.WIDTH),
-                    target.getValue(ViewProperty.HEIGHT));
-            float scaleValue = Math.min((maxSize + SCALE_DIS) / maxSize, DEFAULT_SCALE);
-            state.add(ViewProperty.SCALE_X, scaleValue)
-                    .add(ViewProperty.SCALE_Y, scaleValue);
+        AnimConfig[] enterConfig = getEnterConfig(animConfigArr);
+        IFolmeStateStyle iFolmeStateStyle = this.mState;
+        IHoverStyle.HoverType hoverType = IHoverStyle.HoverType.ENTER;
+        AnimState state = iFolmeStateStyle.getState(hoverType);
+        if (!isScaleSet(hoverType) && this.mCurrentEffect != IHoverStyle.HoverEffect.NORMAL) {
+            IAnimTarget target = this.mState.getTarget();
+            float fMax = Math.max(target.getValue(ViewProperty.WIDTH), target.getValue(ViewProperty.HEIGHT));
+            double dMin = Math.min((12.0f + fMax) / fMax, 1.15f);
+            state.add(ViewProperty.SCALE_X, dMin).add(ViewProperty.SCALE_Y, dMin);
         }
-
-        if (mParentView != null) {
-            Folme.useAt(mParentView.get())
-                    .state()
-                    .add(ViewProperty.SCALE_X, 1f)
-                    .add(ViewProperty.SCALE_Y, 1f)
-                    .to(configArray);
+        WeakReference<View> weakReference2 = this.mParentView;
+        if (weakReference2 != null) {
+            Folme.useAt(weakReference2.get()).state().add((FloatProperty) ViewProperty.SCALE_X, 1.0f).add((FloatProperty) ViewProperty.SCALE_Y, 1.0f).to(enterConfig);
         }
-        mState.to(state, configArray);
+        this.mState.to(state, enterConfig);
     }
 
-    private void hoverEnterToolType(int toolType, AnimConfig... config) {
-        if(toolType == MotionEvent.TOOL_TYPE_FINGER || toolType == MotionEvent.TOOL_TYPE_MOUSE ||
-                toolType == MotionEvent.TOOL_TYPE_UNKNOWN) {
-            hoverEnter(config);
-        } else if(toolType == MotionEvent.TOOL_TYPE_ERASER || toolType == MotionEvent.TOOL_TYPE_STYLUS) {
-            hoverEnterAuto(false, config);
+    private void hoverEnterToolType(int i, AnimConfig... animConfigArr){
+        if (i == 1 || i == 3 || i == 0) {
+            hoverEnter(animConfigArr);
+        } else if (i == 4 || i == 2) {
+            hoverEnterAuto(false, animConfigArr);
         }
     }
 
-    @Override
-    public void hoverEnter(MotionEvent event, AnimConfig... config) {
-        hoverEnterToolType(event.getToolType(0), config);
+    @Override // org.miui.animation.IHoverStyle
+    public void hoverEnter(MotionEvent motionEvent, AnimConfig... animConfigArr){
+        hoverEnterToolType(motionEvent.getToolType(0), animConfigArr);
     }
 
-    @Override
-    public void hoverMove(View view, MotionEvent event, AnimConfig... config) {
-        onEventMove(view, event, config);
+    @Override // org.miui.animation.IHoverStyle
+    public void hoverMove(View view, MotionEvent motionEvent, AnimConfig... animConfigArr) {
+        onEventMove(view, motionEvent, animConfigArr);
     }
 
-    @Override
-    public void hoverExit(MotionEvent event, AnimConfig... config) {
-        if (mParentView != null && !isOnHoverView(mHoverView.get(), mLocation, event)) {
-            Folme.useAt(mParentView.get()).hover().hoverEnter(mEnterConfig);
+    @Override // org.miui.animation.IHoverStyle
+    public void hoverExit(MotionEvent motionEvent, AnimConfig... animConfigArr) {
+        if (this.mParentView != null && !isOnHoverView(this.mHoverView.get(), this.mLocation, motionEvent)) {
+            Folme.useAt(this.mParentView.get()).hover().hoverEnter(this.mEnterConfig);
         }
-        if (isTranslationSet(HoverType.EXIT) && mIsSetAutoTranslation) {
-            mState.getState(HoverType.EXIT)
-                    .add(ViewProperty.TRANSLATION_X, mExtraTranslationX)
-                    .add(ViewProperty.TRANSLATION_Y, 0f);
+        IHoverStyle.HoverType hoverType = IHoverStyle.HoverType.EXIT;
+        if (isTranslationSet(hoverType) && this.mIsSetAutoTranslation) {
+            this.mState.getState(hoverType).add(ViewProperty.TRANSLATION_X, this.mExtraTranslationX).add(ViewProperty.TRANSLATION_Y, 0.0d);
         }
-        hoverExit(config);
+        hoverExit(animConfigArr);
     }
 
-    @Override
-    public void hoverExit(AnimConfig... config) {
-        AnimConfig[] configArray = getExitConfig(config);
-        mState.to(mState.getState(HoverType.EXIT), configArray);
+    @Override // org.miui.animation.IHoverStyle
+    public void hoverExit(AnimConfig... animConfigArr) {
+        AnimConfig[] exitConfig = getExitConfig(animConfigArr);
+        IFolmeStateStyle iFolmeStateStyle = this.mState;
+        iFolmeStateStyle.to(iFolmeStateStyle.getState(IHoverStyle.HoverType.EXIT), exitConfig);
     }
 
-    @Override
-    public void setHoverEnter() {
+    @Override // org.miui.animation.IHoverStyle
+    public void setHoverEnter(){
         setTintColor();
-        mState.setTo(HoverType.ENTER);
+        this.mState.setTo(IHoverStyle.HoverType.ENTER);
     }
 
-    @Override
+    @Override // org.miui.animation.IHoverStyle
     public void setHoverExit() {
-        mState.setTo(HoverType.EXIT);
+        this.mState.setTo(IHoverStyle.HoverType.EXIT);
     }
 
-    @Override
+    @Override // org.miui.animation.IHoverStyle
     public boolean isMagicView() {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            return isMagicView((View) target);
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            return isMagicView((View) targetObject);
         }
         return false;
     }
 
-    @Override
-    public void setMagicView(boolean isMagicView) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            setMagicView((View) target, isMagicView);
+    @Override // org.miui.animation.IHoverStyle
+    public void setMagicView(boolean z){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            setMagicView((View) targetObject, z);
         }
     }
 
-    @Override
-    public void setWrapped(boolean isWrapped) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            setWrapped((View) target, isWrapped);
+    @Override // org.miui.animation.IHoverStyle
+    public void setWrapped(boolean z){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            setWrapped((View) targetObject, z);
         }
     }
 
-    @Override
+    @Override // org.miui.animation.IHoverStyle
     public boolean isWrapped() {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            return isWrapped((View) target);
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            return isWrapped((View) targetObject);
         }
         return false;
     }
 
-    @Override
-    public void setPointerHide(boolean isPointerHide) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            setPointerHide((View) target, isPointerHide);
+    @Override // org.miui.animation.IHoverStyle
+    public void setPointerHide(boolean z){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            setPointerHide((View) targetObject, z);
         }
     }
 
-    @Override
-    public void setPointerShape(Bitmap pointerShape) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            setPointerShape((View) target, pointerShape);
+    @Override // org.miui.animation.IHoverStyle
+    public void setPointerShape(Bitmap bitmap){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            setPointerShape((View) targetObject, bitmap);
         }
     }
 
-    @Override
-    public void setPointerShapeType(int pointerShapeType) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            setPointerShapeType((View) target, pointerShapeType);
+    @Override // org.miui.animation.IHoverStyle
+    public void setPointerShapeType(int i){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            setPointerShapeType((View) targetObject, i);
         }
     }
 
-    @Override
+    @Override // org.miui.animation.IHoverStyle
     public int getPointerShapeType() {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            return getPointerShapeType((View) target);
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            return getPointerShapeType((View) targetObject);
         }
         return -1;
     }
 
-    @Override
-    public void setHotXOffset(int xOffset) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            setHotXOffset((View) target, xOffset);
+    @Override // org.miui.animation.IHoverStyle
+    public void setHotXOffset(int i){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            setHotXOffset((View) targetObject, i);
         }
     }
 
-    @Override
-    public void setHotYOffset(int yOffset) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            setHotYOffset((View) target, yOffset);
+    @Override // org.miui.animation.IHoverStyle
+    public void setHotYOffset(int i){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            setHotYOffset((View) targetObject, i);
         }
     }
 
-    @Override
-    public void addMagicPoint(Point magicPoint) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            addMagicPoint((View) target, magicPoint);
+    @Override // org.miui.animation.IHoverStyle
+    public void addMagicPoint(Point point){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            addMagicPoint((View) targetObject, point);
         }
     }
 
-    @Override
-    public void clearMagicPoint() {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            clearMagicPoint((View) target);
+    @Override // org.miui.animation.IHoverStyle
+    public void clearMagicPoint(){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            clearMagicPoint((View) targetObject);
         }
     }
 
-    @Override
+    @Override // org.miui.animation.IHoverStyle
     public int getFeedbackColor() {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            return getFeedbackColor((View) target);
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            return getFeedbackColor((View) targetObject);
         }
         return -1;
     }
 
-    @Override
-    public void setFeedbackColor(int feedbackColor) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            setFeedbackColor((View) target, feedbackColor);
+    @Override // org.miui.animation.IHoverStyle
+    public void setFeedbackColor(int i){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            setFeedbackColor((View) targetObject, i);
         }
     }
 
-    @Override
+    @Override // org.miui.animation.IHoverStyle
+    public int getDarkFeedbackColor() {
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            return getDarkFeedbackColor((View) targetObject);
+        }
+        return -1;
+    }
+
+    @Override // org.miui.animation.IHoverStyle
+    public void setDarkFeedbackColor(int i){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            setDarkFeedbackColor((View) targetObject, i);
+        }
+    }
+
+    @Override // org.miui.animation.IHoverStyle
     public float getFeedbackRadius() {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            return getFeedbackRadius((View) target);
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            return getFeedbackRadius((View) targetObject);
         }
-        return -1f;
+        return -1.0f;
     }
 
-    @Override
-    public void setFeedbackRadius(float feedbackRadius) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            setFeedbackRadius((View) target, feedbackRadius);
+    @Override // org.miui.animation.IHoverStyle
+    public void setFeedbackRadius(float f){
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            setFeedbackRadius((View) targetObject, f);
         }
     }
 
-    private boolean isScaleSet(HoverType type) {
-        return Boolean.TRUE.equals(mScaleSetMap.get(type));
+    private boolean isScaleSet(IHoverStyle.HoverType hoverType) {
+        return Boolean.TRUE.equals(this.mScaleSetMap.get(hoverType));
     }
 
-    private boolean isTranslationSet(HoverType type) {
-        return Boolean.TRUE.equals(mTranslationSetMap.get(type));
+    private boolean isTranslationSet(IHoverStyle.HoverType hoverType) {
+        return Boolean.TRUE.equals(this.mTranslationSetMap.get(hoverType));
     }
 
-    private IHoverStyle.HoverType getType(IHoverStyle.HoverType... type) {
-        return type.length > 0 ? type[0] : HoverType.ENTER;
+    private IHoverStyle.HoverType getType(IHoverStyle.HoverType... hoverTypeArr) {
+        return hoverTypeArr.length > 0 ? hoverTypeArr[0] : IHoverStyle.HoverType.ENTER;
     }
 
-    @Override
+    @Override // org.miui.animation.controller.FolmeBase, org.miui.animation.IStateContainer
     public void clean() {
         super.clean();
-        mScaleSetMap.clear();
-        if (mHoverView != null) {
-            resetView(mHoverView);
-            mHoverView = null;
+        this.mScaleSetMap.clear();
+        WeakReference<View> weakReference = this.mHoverView;
+        if (weakReference != null) {
+            resetView(weakReference);
+            this.mHoverView = null;
         }
-        if (mChildView != null) {
-            resetView(mChildView);
-            mChildView = null;
+        WeakReference<View> weakReference2 = this.mChildView;
+        if (weakReference2 != null) {
+            resetView(weakReference2);
+            this.mChildView = null;
         }
-        if (mParentView != null) {
-            resetView(mParentView);
-            mParentView = null;
+        WeakReference<View> weakReference3 = this.mParentView;
+        if (weakReference3 != null) {
+            resetView(weakReference3);
+            this.mParentView = null;
         }
     }
 
-    private float perFromVal(float val, float from, float to) {
-        return (val - from) / (to - from);
-    }
-
-    private float valFromPer(float per, float from, float to) {
-        return from + (to - from) * per;
-    }
-
-    private void initDist(IAnimTarget target) {
-        View view = target instanceof ViewTarget ? ((ViewTarget) target).getTargetObject() : null;
-        if (view != null) {
-            float maxSize = Math.max(target.getValue(ViewProperty.WIDTH),
-                    target.getValue(ViewProperty.HEIGHT));
-            float scaleValue = Math.min((maxSize + SCALE_DIS) / maxSize, DEFAULT_SCALE);
-            int gravityEdge = 20;
-            mTargetWidth = view.getWidth();
-            mTargetHeight = view.getHeight();
-            int gravityW = mTargetWidth - gravityEdge * 2;
-            int gravityH = mTargetHeight - gravityEdge * 2;
-
-            float wPer = perFromVal(gravityW, 0, 360);
-            wPer = Math.max(0, Math.min(1, wPer));
-            float ox = valFromPer(wPer, 15, 0);
-            ox = Math.min(15, ox);
-
-            float hPer = perFromVal(gravityH, 0, 360);
-            hPer = Math.max(0, Math.min(1, hPer));
-            float oy = valFromPer(hPer, 15, 0);
-            oy = Math.min(15, oy);
-            mTranslateDist = scaleValue == 1 ? 0 : Math.min(ox, oy);
-
-            if (mTargetWidth == mTargetHeight && mTargetWidth < 100 && mTargetHeight < 100) {
-                setCorner((int) (mTargetWidth * DEFAULT_CORNER));
+    private void initDist(IAnimTarget iAnimTarget) {
+        View targetObject = iAnimTarget instanceof ViewTarget ? ((ViewTarget) iAnimTarget).getTargetObject() : null;
+        if (targetObject != null) {
+            float fMax = Math.max(iAnimTarget.getValue(ViewProperty.WIDTH), iAnimTarget.getValue(ViewProperty.HEIGHT));
+            float fMin = Math.min((12.0f + fMax) / fMax, 1.15f);
+            this.mTargetWidth = targetObject.getWidth();
+            this.mTargetHeight = targetObject.getHeight();
+            this.mTranslateDist = fMin != 1.0f ? Math.min(Math.min(15.0f, valFromPer(Math.max(0.0f, Math.min(1.0f, perFromVal(this.mTargetWidth - 40, 0.0f, 360.0f))), 15.0f, 0.0f)), Math.min(15.0f, valFromPer(Math.max(0.0f, Math.min(1.0f, perFromVal(this.mTargetHeight - 40, 0.0f, 360.0f))), 15.0f, 0.0f))) : 0.0f;
+            int i = this.mTargetWidth;
+            int i2 = this.mTargetHeight;
+            if (i == i2 && i < 100 && i2 < 100) {
+                setCorner((int) (i * 0.5f));
             } else {
-                setCorner(CORNER_DIS);
+                setCorner(36.0f);
             }
         }
     }
 
-    private void actualTranslateDist(View view, MotionEvent event) {
-        view.getLocationInWindow(mLocation);
-
-        float curX = mLocation[0] + event.getX();
-        float curY = mLocation[1] + event.getY();
-
-        float curViewCenterX = mLocation[0] + view.getWidth() * 0.5f;
-        float curViewCenterY = mLocation[1] + view.getHeight() * 0.5f;
-        float ox = (curX - curViewCenterX) / view.getWidth();
-        float oy = (curY - curViewCenterY) / view.getHeight();
-
-        ox = Math.max(-1, Math.min(1, ox));
-        oy = Math.max(-1, Math.min(1, oy));
-
-        ox *= mTranslateDist == Float.MAX_VALUE ? 1 : mTranslateDist;
-        oy *= mTranslateDist == Float.MAX_VALUE ? 1 : mTranslateDist;
-
-        AnimState state = mState.getState(HoverMoveType)
-                .add(ViewProperty.TRANSLATION_X, ox + mExtraTranslationX)
-                .add(ViewProperty.TRANSLATION_Y, oy);
-        mState.to(state, mMoveConfig);
+    private void actualTranslateDist(View view, MotionEvent motionEvent) {
+        view.getLocationInWindow(this.mLocation);
+        float x = this.mLocation[0] + motionEvent.getX();
+        float y = this.mLocation[1] + motionEvent.getY();
+        float fMax = Math.max(-1.0f, Math.min(1.0f, (x - (this.mLocation[0] + (view.getWidth() * 0.5f))) / view.getWidth()));
+        float fMax2 = Math.max(-1.0f, Math.min(1.0f, (y - (this.mLocation[1] + (view.getHeight() * 0.5f))) / view.getHeight()));
+        float f = this.mTranslateDist;
+        this.mState.to(this.mState.getState(this.HoverMoveType).add(ViewProperty.TRANSLATION_X, (fMax * (f == Float.MAX_VALUE ? 1.0f : f)) + this.mExtraTranslationX).add(ViewProperty.TRANSLATION_Y, fMax2 * (f != Float.MAX_VALUE ? f : 1.0f)), this.mMoveConfig);
     }
 
-    private View resetView(WeakReference<View> viewHolder) {
-        View view = viewHolder.get();
+    private View resetView(WeakReference<View> weakReference) {
+        View view = weakReference.get();
         if (view != null) {
             view.setOnHoverListener(null);
         }
         return view;
     }
 
-    private AnimConfig[] getEnterConfig(AnimConfig... config) {
-        return CommonUtils.mergeArray(config, mEnterConfig);
+    private AnimConfig[] getEnterConfig(AnimConfig... animConfigArr) {
+        return (AnimConfig[]) CommonUtils.mergeArray(animConfigArr, this.mEnterConfig);
     }
 
-    private AnimConfig[] getExitConfig(AnimConfig... config) {
-        return CommonUtils.mergeArray(config, mExitConfig);
+    private AnimConfig[] getExitConfig(AnimConfig... animConfigArr) {
+        return (AnimConfig[]) CommonUtils.mergeArray(animConfigArr, this.mExitConfig);
     }
 
     public boolean isHideHover() {
-        return mTargetWidth < 100 && mTargetHeight < 100 &&
-                (!mIsSetAutoTranslation ||
-                        (mIsSetAutoTranslation && (mCurrentEffect == HoverEffect.FLOATED ||
-                                mCurrentEffect == HoverEffect.FLOATED_WRAPPED)));
+        if (this.mTargetWidth >= 100 || this.mTargetHeight >= 100) {
+            return false;
+        }
+        boolean z = this.mIsSetAutoTranslation;
+        if (!z) {
+            return true;
+        }
+        if (!z) {
+            return false;
+        }
+        IHoverStyle.HoverEffect hoverEffect = this.mCurrentEffect;
+        return hoverEffect == IHoverStyle.HoverEffect.FLOATED || hoverEffect == IHoverStyle.HoverEffect.FLOATED_WRAPPED;
     }
 
     private static boolean isMagicView(View view) {
         try {
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("isMagicView");
-            return (boolean) sGet.invoke(view);
+            return ((Boolean) Class.forName("android.view.View").getMethod("isMagicView", new Class[0]).invoke(view, new Object[0])).booleanValue();
         } catch (Exception e) {
             Log.e("", "isMagicView failed , e:" + e.toString());
+            return false;
         }
-        return false;
     }
 
-    private static void setMagicView(View view, boolean isMagicView) {
+    private static void setMagicView(View view, boolean z){
         try {
-            Class<?>[] parameterTypes = new Class[]{
-                    boolean.class
-            };
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("setMagicView", parameterTypes);
-            sGet.invoke(view, isMagicView);
+            Class.forName("android.view.View").getMethod("setMagicView", Boolean.TYPE).invoke(view, Boolean.valueOf(z));
         } catch (Exception e) {
             Log.e("", "setMagicView failed , e:" + e.toString());
         }
     }
 
-    private static void setWrapped(View view, boolean isWrapped) {
+    private static void setWrapped(View view, boolean z){
         try {
-            Class<?>[] parameterTypes = new Class[]{
-                    boolean.class
-            };
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("setWrapped", parameterTypes);
-            sGet.invoke(view, isWrapped);
+            Class.forName("android.view.View").getMethod("setWrapped", Boolean.TYPE).invoke(view, Boolean.valueOf(z));
         } catch (Exception e) {
             Log.e("", "setWrapped failed , e:" + e.toString());
         }
@@ -847,49 +838,32 @@ public class FolmeHover extends FolmeBase implements IHoverStyle {
 
     private static boolean isWrapped(View view) {
         try {
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("isWrapped");
-            return (boolean) sGet.invoke(view);
+            return ((Boolean) Class.forName("android.view.View").getMethod("isWrapped", new Class[0]).invoke(view, new Object[0])).booleanValue();
         } catch (Exception e) {
             Log.e("", " isWrapped failed , e:" + e.toString());
+            return false;
         }
-        return false;
     }
 
-    private static void setPointerHide(View view, boolean isPointerHide) {
+    private static void setPointerHide(View view, boolean z){
         try {
-            Class<?>[] parameterTypes = new Class[]{
-                    boolean.class
-            };
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("setPointerHide", parameterTypes);
-            sGet.invoke(view, isPointerHide);
+            Class.forName("android.view.View").getMethod("setPointerHide", Boolean.TYPE).invoke(view, Boolean.valueOf(z));
         } catch (Exception e) {
             Log.e("", "setPointerHide failed , e:" + e.toString());
         }
     }
 
-    private static void setPointerShape(View view, Bitmap pointerShape) {
+    private static void setPointerShape(View view, Bitmap bitmap){
         try {
-            Class<?>[] parameterTypes = new Class[]{
-                    Bitmap.class
-            };
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("setPointerShape", parameterTypes);
-            sGet.invoke(view, pointerShape);
+            Class.forName("android.view.View").getMethod("setPointerShape", Bitmap.class).invoke(view, bitmap);
         } catch (Exception e) {
             Log.e("", "setPointerShape failed , e:" + e.toString());
         }
     }
 
-    private static void setPointerShapeType(View view, int pointerShapeType) {
+    private static void setPointerShapeType(View view, int i){
         try {
-            Class<?>[] parameterTypes = new Class[]{
-                    int.class
-            };
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("setPointerShapeType", parameterTypes);
-            sGet.invoke(view, pointerShapeType);
+            Class.forName("android.view.View").getMethod("setPointerShapeType", Integer.TYPE).invoke(view, Integer.valueOf(i));
         } catch (Exception e) {
             Log.e("", "setPointerShapeType failed , e:" + e.toString());
         }
@@ -897,59 +871,40 @@ public class FolmeHover extends FolmeBase implements IHoverStyle {
 
     private static int getPointerShapeType(View view) {
         try {
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("getPointerShapeType");
-            return (Integer) sGet.invoke(view);
+            return ((Integer) Class.forName("android.view.View").getMethod("getPointerShapeType", new Class[0]).invoke(view, new Object[0])).intValue();
         } catch (Exception e) {
             Log.e("", "getPointerShapeType failed , e:" + e.toString());
+            return -1;
         }
-        return -1;
     }
 
-    private static void setHotXOffset(View view, int xOffset) {
+    private static void setHotXOffset(View view, int i){
         try {
-            Class<?>[] parameterTypes = new Class[]{
-                    int.class
-            };
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("setHotXOffset", parameterTypes);
-            sGet.invoke(view, xOffset);
+            Class.forName("android.view.View").getMethod("setHotXOffset", Integer.TYPE).invoke(view, Integer.valueOf(i));
         } catch (Exception e) {
             Log.e("", "setHotXOffset failed , e:" + e.toString());
         }
     }
 
-    private static void setHotYOffset(View view, int yOffset) {
+    private static void setHotYOffset(View view, int i){
         try {
-            Class<?>[] parameterTypes = new Class[]{
-                    int.class
-            };
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("setHotYOffset", parameterTypes);
-            sGet.invoke(view, yOffset);
+            Class.forName("android.view.View").getMethod("setHotYOffset", Integer.TYPE).invoke(view, Integer.valueOf(i));
         } catch (Exception e) {
             Log.e("", "setHotYOffset failed , e:" + e.toString());
         }
     }
 
-    private static void addMagicPoint(View view, Point magicPoint) {
+    private static void addMagicPoint(View view, Point point){
         try {
-            Class<?>[] parameterTypes = new Class[]{
-                    Point.class
-            };
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("addMagicPoint", parameterTypes);
-            sGet.invoke(view, magicPoint);
+            Class.forName("android.view.View").getMethod("addMagicPoint", Point.class).invoke(view, point);
         } catch (Exception e) {
             Log.e("", "addMagicPoint failed , e:" + e.toString());
         }
     }
 
-    private static void clearMagicPoint(View view) {
+    private static void clearMagicPoint(View view){
         try {
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("clearMagicPoint");
-            sGet.invoke(view);
+            Class.forName("android.view.View").getMethod("clearMagicPoint", new Class[0]).invoke(view, new Object[0]);
         } catch (Exception e) {
             Log.e("", "clearMagicPoint failed , e:" + e.toString());
         }
@@ -957,47 +912,50 @@ public class FolmeHover extends FolmeBase implements IHoverStyle {
 
     private static int getFeedbackColor(View view) {
         try {
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("getFeedbackColor");
-            return (Integer) sGet.invoke(view);
+            return ((Integer) Class.forName("android.view.View").getMethod("getFeedbackColor", new Class[0]).invoke(view, new Object[0])).intValue();
         } catch (Exception e) {
             Log.e("", "getFeedbackColor failed , e:" + e.toString());
+            return -1;
         }
-        return -1;
     }
 
-    private static void setFeedbackColor(View view, int feedbackColor) {
+    private static void setFeedbackColor(View view, int i){
         try {
-            Class<?>[] parameterTypes = new Class[]{
-                    int.class
-            };
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("setFeedbackColor", parameterTypes);
-            sGet.invoke(view, feedbackColor);
+            Class.forName("android.view.View").getMethod("setFeedbackColor", Integer.TYPE).invoke(view, Integer.valueOf(i));
         } catch (Exception e) {
             Log.e("", "setFeedbackColor failed , e:" + e.toString());
         }
     }
 
-    private static float getFeedbackRadius(View view) {
+    private static int getDarkFeedbackColor(View view) {
         try {
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("getFeedbackRadius");
-            return (Float) sGet.invoke(view);
+            return ((Integer) Class.forName("android.view.View").getMethod("getDarkFeedbackColor", new Class[0]).invoke(view, new Object[0])).intValue();
         } catch (Exception e) {
-            Log.e("", "getFeedbackRadius failed , e:" + e.toString());
+            Log.e("", "getDarkFeedbackColor failed , e:" + e.toString());
+            return -1;
         }
-        return -1f;
     }
 
-    private static void setFeedbackRadius(View view, float feedbackRadius) {
+    private static void setDarkFeedbackColor(View view, int i){
         try {
-            Class<?>[] parameterTypes = new Class[]{
-                    float.class
-            };
-            Class<?> forName = Class.forName("android.view.View");
-            Method sGet = forName.getMethod("setFeedbackRadius", parameterTypes);
-            sGet.invoke(view, feedbackRadius);
+            Class.forName("android.view.View").getMethod("setDarkFeedbackColor", Integer.TYPE).invoke(view, Integer.valueOf(i));
+        } catch (Exception e) {
+            Log.e("", "setDarkFeedbackColor failed , e:" + e.toString());
+        }
+    }
+
+    private static float getFeedbackRadius(View view) {
+        try {
+            return ((Float) Class.forName("android.view.View").getMethod("getFeedbackRadius", new Class[0]).invoke(view, new Object[0])).floatValue();
+        } catch (Exception e) {
+            Log.e("", "getFeedbackRadius failed , e:" + e.toString());
+            return -1.0f;
+        }
+    }
+
+    private static void setFeedbackRadius(View view, float f){
+        try {
+            Class.forName("android.view.View").getMethod("setFeedbackRadius", Float.TYPE).invoke(view, Float.valueOf(f));
         } catch (Exception e) {
             Log.e("", "setFeedbackRadius failed , e:" + e.toString());
         }

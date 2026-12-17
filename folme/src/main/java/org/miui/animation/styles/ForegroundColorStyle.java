@@ -1,102 +1,91 @@
-/**
- * Copyright (C) 2019, Xiaomi Inc. All rights reserved.
- */
-
 package org.miui.animation.styles;
 
 import android.graphics.Color;
-import android.os.Build;
 import android.view.View;
-
 import org.miui.animation.IAnimTarget;
+import org.miui.animation.R;
 import org.miui.animation.ViewTarget;
-import org.miui.animation.base.AnimConfig;
 import org.miui.animation.internal.AnimData;
 import org.miui.animation.internal.ThreadPoolUtil;
 import org.miui.animation.listener.UpdateInfo;
 import org.miui.device.DeviceUtils;
 
-/**
- * @hide
- */
+/* loaded from: classes2.dex */
 public class ForegroundColorStyle {
-    public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_CLEAR = 0x000000;
-    public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_DEFAULT = 0x000001;
-    public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_ABSOLUTE = 0x000002;
-    public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_PADDING = 0x000004;
-    public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_RELATIVE = 0x001008;
+    public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_ABSOLUTE = 2;
+    public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_CLEAR = 0;
+    public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_DEFAULT = 1;
+    public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_PADDING = 4;
+    public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_RELATIVE = 4104;
 
-    public static void start(IAnimTarget target, final int infoTintMode) {
-        ThreadPoolUtil.post(new Runnable() {
-            @Override
+    /* JADX INFO: Access modifiers changed from: private */
+    public static boolean isInvalid(View view) {
+        return view == null;
+    }
+
+    public static void start(final IAnimTarget iAnimTarget, final int i) {
+        ThreadPoolUtil.post(new Runnable() { // from class: org.miui.animation.styles.ForegroundColorStyle.1
+            @Override // java.lang.Runnable
             public void run() {
-                View targetView = getView(target);
-                if (isInvalid(targetView)) {
+                View view = ForegroundColorStyle.getView(iAnimTarget);
+                if (ForegroundColorStyle.isInvalid(view)) {
                     return;
                 }
-                int tintMode = infoTintMode;
-                TintDrawable drawable = TintDrawable.setAndGet(targetView);
-                Object object = targetView.getTag(org.miui.animation.R.id.miuix_animation_tag_view_hover_corners);
-                if (object instanceof Float || object instanceof Integer) {
-                    float radius = (float) object;
-                    drawable.setHoverCorner(radius);
+                int i2 = i;
+                TintDrawable andGet = TintDrawable.setAndGet(view);
+                Object tag = view.getTag(R.id.miuix_animation_tag_view_hover_corners);
+                if (tag instanceof Float) {
+                    andGet.setHoverCorner(((Float) tag).floatValue());
+                } else if (tag instanceof Integer) {
+                    andGet.setHoverCorner(((Integer) tag).floatValue());
                 }
-                //Tint分层
-                if (DeviceUtils.getDeviceLevel() == DeviceUtils.DEVICE_PRIMARY && tintMode == AnimConfig.TINT_AUTO) {
-                    tintMode = AnimConfig.TINT_OPAQUE;
-                } else if (tintMode == AnimConfig.TINT_AUTO) {
-                    tintMode = AnimConfig.TINT_ALPHA;
+                if (DeviceUtils.getDeviceLevel() == 0 && i2 == -1) {
+                    i2 = 1;
+                } else if (i2 == -1) {
+                    i2 = 0;
                 }
-                drawable.initTintBuffer(tintMode & AnimConfig.TINT_REGION_USER_DEFINED);
+                andGet.initTintBuffer(i2 & 3);
             }
         });
     }
 
-    public static void end(IAnimTarget target, UpdateInfo update) {
-        target.post(new Runnable() {
-            @Override
+    public static void end(final IAnimTarget iAnimTarget, final UpdateInfo updateInfo) {
+        iAnimTarget.post(new Runnable() { // from class: org.miui.animation.styles.ForegroundColorStyle.2
+            @Override // java.lang.Runnable
             public void run() {
-                View targetView = getView(target);
-                if (isInvalid(targetView)) {
+                View view = ForegroundColorStyle.getView(iAnimTarget);
+                if (ForegroundColorStyle.isInvalid(view)) {
                     return;
                 }
-                TintDrawable drawable = TintDrawable.get(targetView);
-                int value = (int) update.animInfo.value;
-                if (drawable != null && Color.alpha(value) == 0) {
-                    drawable.restoreOriginalDrawable();
+                TintDrawable tintDrawable = TintDrawable.get(view);
+                int i = (int) updateInfo.animInfo.value;
+                if (tintDrawable == null || Color.alpha(i) != 0) {
+                    return;
                 }
+                tintDrawable.restoreOriginalDrawable();
             }
         });
     }
 
-    public static boolean isValid(IAnimTarget target, AnimData animData) {
-        int targetTintColor = (int) animData.targetValue;
-        int alpha = targetTintColor >> 24 & 0x000000FF;
-        if (alpha == 0) {
-            // 当压黑恢复动画遇到view中的tintDrawable因为某些原因被清空时，需要返回false表示不执行这次恢复动画
-            View targetView = getView(target);
-            if (targetView != null) {
-                TintDrawable drawable = TintDrawable.get(targetView);
-                if (drawable == null) {
-                    Object tag = targetView.getTag(org.miui.animation.R.id.miuix_animation_tag_foreground_color);
-                    if (tag != null) {
-                        targetView.setTag(org.miui.animation.R.id.miuix_animation_tag_foreground_color, targetTintColor);
-                    }
-                    return false;
-                }
-            }
+    public static boolean isValid(IAnimTarget iAnimTarget, AnimData animData) {
+        View view;
+        int i = (int) animData.targetValue;
+        if (((i >> 24) & 255) != 0 || (view = getView(iAnimTarget)) == null || TintDrawable.get(view) != null) {
+            return true;
         }
-        return true;
+        int i2 = R.id.miuix_animation_tag_foreground_color;
+        if (view.getTag(i2) == null) {
+            return false;
+        }
+        view.setTag(i2, Integer.valueOf(i));
+        return false;
     }
 
-    private static View getView(IAnimTarget target) {
-        if (target instanceof ViewTarget) {
-            return ((ViewTarget) target).getTargetObject();
+    /* JADX INFO: Access modifiers changed from: private */
+    public static View getView(IAnimTarget iAnimTarget) {
+        if (iAnimTarget instanceof ViewTarget) {
+            return ((ViewTarget) iAnimTarget).getTargetObject();
         }
         return null;
-    }
-
-    private static boolean isInvalid(View target) {
-        return target == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.M;
     }
 }

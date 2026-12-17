@@ -1,76 +1,74 @@
 package org.miui.animation.internal;
 
 import android.util.ArrayMap;
-
 import java.lang.ref.WeakReference;
 import java.util.Map;
-
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.property.FloatProperty;
 import org.miui.animation.utils.VelocityMonitor;
 
-/**
- * @hide
- */
+/* loaded from: classes2.dex */
 public class TargetVelocityTracker {
+    private Map<FloatProperty, MonitorInfo> mMonitors = new ArrayMap();
 
-    private static class MonitorInfo {
-        VelocityMonitor monitor = new VelocityMonitor();
-        ResetRunnable resetTask = new ResetRunnable(this);
+    public static class MonitorInfo {
+        VelocityMonitor monitor;
+        ResetRunnable resetTask;
+
+        private MonitorInfo() {
+            this.monitor = new VelocityMonitor();
+            this.resetTask = new ResetRunnable(this);
+        }
     }
 
-    private static class ResetRunnable implements Runnable {
-
-        WeakReference<IAnimTarget> mTargetRef;
-        FloatProperty mProperty;
+    public static class ResetRunnable implements Runnable {
         MonitorInfo mMonitorInfo;
+        FloatProperty mProperty;
+        WeakReference<IAnimTarget> mTargetRef;
 
-        ResetRunnable(MonitorInfo monitorInfo) {
-            mMonitorInfo = monitorInfo;
+        public ResetRunnable(MonitorInfo monitorInfo) {
+            this.mMonitorInfo = monitorInfo;
         }
 
-        void post(IAnimTarget target, FloatProperty property) {
-            target.handler.removeCallbacks(this);
-            if (mTargetRef == null || mTargetRef.get() != target) {
-                mTargetRef = new WeakReference<>(target);
+        public void post(IAnimTarget iAnimTarget, FloatProperty floatProperty) {
+            iAnimTarget.removeTask(this);
+            WeakReference<IAnimTarget> weakReference = this.mTargetRef;
+            if (weakReference == null || weakReference.get() != iAnimTarget) {
+                this.mTargetRef = new WeakReference<>(iAnimTarget);
             }
-            mProperty = property;
-            target.handler.postDelayed(this, 600);
+            this.mProperty = floatProperty;
+            iAnimTarget.postDelayed(this, 600L);
         }
 
-        @Override
+        @Override // java.lang.Runnable
         public void run() {
-            IAnimTarget target = mTargetRef.get();
-            if (target != null) {
-                if (!target.isAnimRunning(mProperty)) {
-                    target.setVelocity(mProperty, 0f);
+            IAnimTarget iAnimTarget = this.mTargetRef.get();
+            if (iAnimTarget != null) {
+                if (!iAnimTarget.isAnimRunning(this.mProperty)) {
+                    iAnimTarget.setVelocity(this.mProperty, 0.0d);
                 }
-                mMonitorInfo.monitor.clear();
+                this.mMonitorInfo.monitor.clear();
             }
         }
     }
 
-    private Map<FloatProperty, MonitorInfo> mMonitors = new ArrayMap<>();
-
-    /**
-     * @hide
-     */
-    public void trackVelocity(IAnimTarget target, FloatProperty property, double value) {
-        MonitorInfo info = getMonitor(property);
-        info.monitor.update(value);
-        float velocity = info.monitor.getVelocity(0);
-        if (velocity != 0) {
-            info.resetTask.post(target, property);
-            target.setVelocity(property, velocity);
+    public void trackVelocity(IAnimTarget iAnimTarget, FloatProperty floatProperty, double d) {
+        MonitorInfo monitor = getMonitor(floatProperty);
+        monitor.monitor.update(d);
+        float velocity = monitor.monitor.getVelocity(0);
+        if (velocity != 0.0f) {
+            monitor.resetTask.post(iAnimTarget, floatProperty);
+            iAnimTarget.setVelocity(floatProperty, velocity);
         }
     }
 
-    private MonitorInfo getMonitor(FloatProperty property) {
-        MonitorInfo info = mMonitors.get(property);
-        if (info == null) {
-            info = new MonitorInfo();
-            mMonitors.put(property, info);
+    private MonitorInfo getMonitor(FloatProperty floatProperty) {
+        MonitorInfo monitorInfo = this.mMonitors.get(floatProperty);
+        if (monitorInfo != null) {
+            return monitorInfo;
         }
-        return info;
+        MonitorInfo monitorInfo2 = new MonitorInfo();
+        this.mMonitors.put(floatProperty, monitorInfo2);
+        return monitorInfo2;
     }
 }

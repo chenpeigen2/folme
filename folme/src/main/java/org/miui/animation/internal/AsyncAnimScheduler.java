@@ -4,128 +4,116 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Message;
-
 import androidx.annotation.NonNull;
-
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-
 import org.miui.animation.Folme;
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.controller.AnimState;
+import org.miui.animation.internal.AnimScheduler;
 import org.miui.animation.utils.BoostHelper;
 
 @Deprecated
+/* loaded from: classes2.dex */
 class AsyncAnimScheduler extends AnimScheduler {
-
     private final Handler mScheduleHandler;
+    protected final Map<Integer, TransitionInfo> mTempInfoMap;
     private final HandlerThread mThread;
 
-    protected final Map<Integer, TransitionInfo> mTempInfoMap = new ConcurrentHashMap<>();
-
-    AsyncAnimScheduler(FolmeEngine engine) {
-        super(engine);
-        mThread = new HandlerThread("SubAnimSchedulerThread", ThreadPoolUtil.sThreadPriority);
-        mThread.start();
-        mScheduleHandler = new ScheduleHandler(mThread.getLooper());
+    public AsyncAnimScheduler(FolmeEngine folmeEngine) {
+        super(folmeEngine);
+        this.mTempInfoMap = new ConcurrentHashMap();
+        HandlerThread handlerThread = new HandlerThread("SubAnimSchedulerThread", ThreadPoolUtil.sThreadPriority);
+        this.mThread = handlerThread;
+        handlerThread.start();
+        this.mScheduleHandler = new ScheduleHandler(handlerThread.getLooper());
     }
 
+    @Override // org.miui.animation.internal.AnimScheduler
     public void destroy() {
-        mThread.quitSafely();
+        this.mThread.quitSafely();
     }
 
-    @Override
-    void executePendingSetTo(IAnimTarget target, AnimState to) {
-        SetToInfo info = new SetToInfo();
-        info.target = target;
-        if (to.needDuplicate) {
-            info.state = new AnimState();
-            info.state.set(to);
+    @Override // org.miui.animation.internal.AnimScheduler
+    public void executePendingSetTo(IAnimTarget iAnimTarget, AnimState animState) {
+        AnimScheduler.SetToInfo setToInfo = new AnimScheduler.SetToInfo();
+        setToInfo.target = iAnimTarget;
+        if (animState.needDuplicate) {
+            AnimState animState2 = new AnimState();
+            setToInfo.state = animState2;
+            animState2.set(animState);
         } else {
-            info.state = to;
+            setToInfo.state = animState;
         }
-        mScheduleHandler.obtainMessage(MSG_SET_TO, info).sendToTarget();
+        this.mScheduleHandler.obtainMessage(4, setToInfo).sendToTarget();
     }
 
-    @Override
-    void executeTo(TransitionInfo info) {
-        mTempInfoMap.put(info.id, info);
-        mScheduleHandler.obtainMessage(MSG_TO, info.id, 0)
-                .sendToTarget();
+    @Override // org.miui.animation.internal.AnimScheduler
+    public void executeTo(TransitionInfo transitionInfo) {
+        this.mTempInfoMap.put(Integer.valueOf(transitionInfo.id), transitionInfo);
+        this.mScheduleHandler.obtainMessage(1, transitionInfo.id, 0).sendToTarget();
     }
 
-    @Override
-    void executeDoAnimOnFrame(long frameTimeNanos, long deltaTNanos) {
-        Message msg = mScheduleHandler.obtainMessage();
-        msg.what = MSG_RUN;
+    @Override // org.miui.animation.internal.AnimScheduler
+    public void executeDoAnimOnFrame(long j, long j2) {
+        Message messageObtainMessage = this.mScheduleHandler.obtainMessage();
+        messageObtainMessage.what = 3;
         TimeInfo timeInfo = new TimeInfo();
-        timeInfo.frameTime = frameTimeNanos;
-        timeInfo.deltaT = deltaTNanos;
-        msg.obj = timeInfo;
-        mScheduleHandler.sendMessage(msg);
+        timeInfo.frameTime = j;
+        timeInfo.deltaT = j2;
+        messageObtainMessage.obj = timeInfo;
+        this.mScheduleHandler.sendMessage(messageObtainMessage);
     }
 
-    @Override
+    @Override // org.miui.animation.internal.AnimScheduler
     public void executeUpdate() {
-        Message msg = mScheduleHandler.obtainMessage();
-        msg.what = MSG_UPDATE;
-        mScheduleHandler.sendMessage(msg);
+        Message messageObtainMessage = this.mScheduleHandler.obtainMessage();
+        messageObtainMessage.what = 2;
+        this.mScheduleHandler.sendMessage(messageObtainMessage);
     }
 
-    @Override
-    protected void runAnimTaskOnFrame(long nowNanos, long deltaTNanos, long averageDeltaNanos) {
-        if (!BoostHelper.hasBindBigCpu.get()
-                && !BoostHelper.getInstance().isTurboSchedDisabled
-                && Folme.appContext != null) {
-            int schedulerTid = mThread.getThreadId();
+    @Override // org.miui.animation.internal.AnimScheduler
+    public void runAnimTaskOnFrame(long j, long j2, long j3) {
+        if (!BoostHelper.hasBindBigCpu.get() && !BoostHelper.getInstance().isTurboSchedDisabled && Folme.appContext != null) {
             try {
-                BoostHelper.getInstance().setTurboSchedActionWithoutBlock(
-                        new int[]{schedulerTid}, 3000, Folme.appContext
-                );
+                BoostHelper.getInstance().setTurboSchedActionWithoutBlock(new int[]{this.mThread.getThreadId()}, 3000L, Folme.appContext);
                 BoostHelper.hasBindBigCpu.set(true);
-            } catch (Exception e) {
+            } catch (Exception unused) {
             }
         }
-        super.runAnimTaskOnFrame(nowNanos, deltaTNanos, averageDeltaNanos);
+        super.runAnimTaskOnFrame(j, j2, j3);
     }
 
-    class ScheduleHandler extends Handler{
-
-        ScheduleHandler(@NonNull Looper looper) {
+    public class ScheduleHandler extends Handler {
+        public ScheduleHandler(@NonNull Looper looper) {
             super(looper);
         }
 
-        @Override
-        public void handleMessage(@NonNull Message msg) {
-            switch (msg.what) {
-                case MSG_SET_TO:
-                    pendingSetTo((SetToInfo) msg.obj);
-                    break;
-                case MSG_TO: {
-                    int infoId = msg.arg1;
-                    TransitionInfo info = mTempInfoMap.get(infoId);
-                    to(info);
+        @Override // android.os.Handler
+        public void handleMessage(@NonNull Message message) {
+            int i = message.what;
+            if (i == 1) {
+                AsyncAnimScheduler.this.to(AsyncAnimScheduler.this.mTempInfoMap.get(Integer.valueOf(message.arg1)));
+            } else if (i == 2) {
+                AsyncAnimScheduler.this.update();
+            } else if (i == 3) {
+                Object obj = message.obj;
+                if (obj instanceof TimeInfo) {
+                    TimeInfo timeInfo = (TimeInfo) obj;
+                    AsyncAnimScheduler.this.doAnimationFrame(timeInfo.frameTime, timeInfo.deltaT);
                 }
-                    break;
-                case MSG_RUN:
-                    if (msg.obj instanceof TimeInfo) {
-                        TimeInfo timeInfo = (TimeInfo) msg.obj;
-                        doAnimationFrame(timeInfo.frameTime, timeInfo.deltaT);
-                    }
-                    break;
-                case MSG_UPDATE:
-                    update();
-                    break;
-                default:
-                    break;
+            } else if (i == 4) {
+                AsyncAnimScheduler.this.pendingSetTo((AnimScheduler.SetToInfo) message.obj);
             }
-            msg.obj = null;
+            message.obj = null;
         }
     }
 
-
-    class TimeInfo {
-        long frameTime;
+    public class TimeInfo {
         long deltaT;
+        long frameTime;
+
+        public TimeInfo() {
+        }
     }
 }

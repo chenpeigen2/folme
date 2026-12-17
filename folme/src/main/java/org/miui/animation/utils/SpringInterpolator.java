@@ -2,286 +2,305 @@ package org.miui.animation.utils;
 
 import android.view.animation.Interpolator;
 
+/* loaded from: classes2.dex */
 public class SpringInterpolator implements Interpolator {
-
+    private float acceleration;
     private float dampingRatio;
-    private float response;
-    private float mass;
-    private float acceleration; // when acceleration = 9.8f, that means the earth gravity
-    private final double threshold = 1e-6;
-    private final double animThreshold = 0.0005;
-    private long fakeDuration = 1000;
-    private long duration = 1000;
-    private float inputScale = 1.0f;
-
-    private double zeta;
-    private double omega;
-    private double p; // c / mass
-    private double q; // k / mass
+    private long duration;
+    private long fakeDuration;
     private double g;
-    private double xStar;
-    private float velocity = 0.0f;
-
+    private float inputScale;
+    private float mass;
+    private double omega;
+    private final double overDampThreshold;
+    private double p;
+    private double q;
+    private float response;
     private SpringSolution solution;
+    private final double underDampThreshold;
+    private float velocity;
+    private final double velocityThreshold;
+    private double xStar;
+    private double zeta;
 
     public SpringInterpolator() {
         this(0.85f, 0.3f);
     }
 
-    public SpringInterpolator(float damping, float response) {
-        this(damping, response, 1.0f);
+    public SpringInterpolator(float f, float f2) {
+        this(f, f2, 1.0f);
     }
 
-
-    public SpringInterpolator(float damping, float response, float mass) {
-        this(damping, response, mass, 0.0f);
+    public SpringInterpolator(float f, float f2, float f3) {
+        this(f, f2, f3, 0.0f);
     }
 
-    public SpringInterpolator(float damping, float response, float mass, float acceleration) {
-        this.dampingRatio = damping;
-        this.response = response;
-        this.mass = mass;
-        this.acceleration = acceleration;
+    public SpringInterpolator(float f, float f2, float f3, float f4) {
+        this.underDampThreshold = 1.0E-4d;
+        this.overDampThreshold = 0.001d;
+        this.velocityThreshold = 5.0E-4d;
+        this.fakeDuration = 1000L;
+        this.duration = 1000L;
+        this.inputScale = 1.0f;
+        this.velocity = 0.0f;
+        this.dampingRatio = f;
+        this.response = f2;
+        this.mass = f3;
+        this.acceleration = f4;
         updateParameters();
     }
 
-    @Override
-    public float getInterpolation(float input) {
-        if (input == 1.0f) {
+    @Override // android.animation.TimeInterpolator
+    public float getInterpolation(float f) {
+        if (f == 1.0f) {
             return 1.0f;
         }
-        float originOutput = input * inputScale; // (fakeDuration / 1000f) * input
-        float output = (float) solution.x(originOutput);
-        velocity = (float) solution.dX(originOutput);
-        return output;
+        float f2 = f * this.inputScale;
+        float fX = (float) this.solution.x(f2);
+        this.velocity = (float) this.solution.dX(f2);
+        return fX;
     }
 
     public float getDamping() {
-        return dampingRatio;
+        return this.dampingRatio;
     }
 
     public float getResponse() {
-        return response;
+        return this.response;
     }
 
-    public SpringInterpolator setDampingAndResponse(float damping, float response) {
-        this.dampingRatio = damping;
-        this.response = response;
+    public SpringInterpolator setDampingAndResponse(float f, float f2) {
+        this.dampingRatio = f;
+        this.response = f2;
         updateParameters();
         return this;
     }
 
-    public SpringInterpolator setResponse(float response) {
-        this.response = response;
+    public SpringInterpolator setResponse(float f) {
+        this.response = f;
         updateParameters();
         return this;
     }
 
-    public SpringInterpolator setDamping(float damping) {
-        this.dampingRatio = damping;
+    public SpringInterpolator setDamping(float f) {
+        this.dampingRatio = f;
         updateParameters();
         return this;
     }
 
-    public SpringInterpolator setMass(float mass)  {
-        this.mass = mass;
+    public SpringInterpolator setMass(float f) {
+        this.mass = f;
         updateParameters();
         return this;
     }
 
-    public SpringInterpolator setAcceleration(float acceleration)  {
-        this.acceleration = acceleration;
+    public SpringInterpolator setAcceleration(float f) {
+        this.acceleration = f;
         updateParameters();
         return this;
     }
 
-    public SpringInterpolator setFakeDuration(long duration) {
-        this.fakeDuration = duration;
+    public SpringInterpolator setFakeDuration(long j) {
+        this.fakeDuration = j;
         updateParameters();
-        inputScale = fakeDuration / 1000f;
+        this.inputScale = this.fakeDuration / 1000.0f;
         return this;
     }
 
     public long getDuration() {
-        return duration;
+        return this.duration;
     }
 
     private void updateParameters() {
-        zeta = dampingRatio;
-        omega = 2 * Math.PI / response;
-        // k is stiffness
-        // 1. omega = sqrt(k / mass)
-        // 2. k = omega^2 * mass
-        double k = omega * omega * mass;
-        // c is damp
-        // 1. zeta = c / (2 * sqrt(k * mass))
-        // 2. c = zeta * 2 * sqrt(k * mass)
-        // change k to omega * omega * mass
-        // 3. c = zeta * 2 * sqrt(omega * omega * mass * mass)
-        // 4. c = 2 * zeta * omega * mass
-        double c = 2 * zeta * omega * mass;
-        // p = c / mass
-        p = c / mass;
-        // q = k / mass
-        q = k / mass;
-        g = acceleration;
-        // 1. xStart = mass * g / k,  mass / k = 1 / q
-        // 2. xStart = g / q
-        xStar = -g / q + 1.0; // 1.0 is endPoint
-        // 1. delta = p ^ 2 - 4 * q
-        double delta = p * p - 4 * q;
-        double deltaX = 0 - xStar; // initialX - xStar
-        if (delta > 0) {
-            solution = new OverDampingSolution(delta, deltaX, p, velocity, xStar);
-        } else if (delta == 0) {
-            solution = new CriticalDampingSolution(delta, deltaX, p, velocity, xStar);
+        double d = this.dampingRatio;
+        this.zeta = d;
+        double d2 = 6.283185307179586d / this.response;
+        this.omega = d2;
+        float f = this.mass;
+        double d3 = (((d * 2.0d) * d2) * f) / f;
+        this.p = d3;
+        double d4 = ((d2 * d2) * f) / f;
+        this.q = d4;
+        double d5 = this.acceleration;
+        this.g = d5;
+        double d6 = ((-d5) / d4) + 1.0d;
+        this.xStar = d6;
+        double d7 = (d3 * d3) - (d4 * 4.0d);
+        double d8 = 0.0d - d6;
+        if (d7 > 0.0d) {
+            this.solution = new OverDampingSolution(d7, d8, d3, this.velocity, d6);
+        } else if (d7 == 0.0d) {
+            this.solution = new CriticalDampingSolution(d7, d8, d3, this.velocity, d6);
         } else {
-            solution = new UnderDampingSolution(delta, deltaX, p, velocity, xStar);
+            this.solution = new UnderDampingSolution(d7, d8, d3, this.velocity, d6);
         }
-        duration = (long) (solveDuration() * 1000f); // s to ms
-        inputScale = duration / 1000f;
+        long jSolveDuration = (long) (solveDuration(d7) * 1000.0d);
+        this.duration = jSolveDuration;
+        this.inputScale = jSolveDuration / 1000.0f;
     }
 
-    private double solveDuration() {
-        if (g == 0) {
-            float stepTime = 0.001f;
-            float tr = 0;
-            double dx = 0;
-            double x = 0;
-            // animThreshold 为截止精度
-            while (Math.abs(x - 1.0) > animThreshold) {
-                tr += stepTime;
-                x = solution.x(tr);
-                dx = solution.dX(tr);
-                if (Math.abs(x - 1.0) <= animThreshold && dx <= animThreshold) {
+    private double solveDuration(double d) {
+        double d2;
+        double dX = 0.0d;
+        double d3 = d >= 0.0d ? 0.001d : 1.0E-4d;
+        double d4 = this.g;
+        double d5 = 1.0d;
+        if (d4 == 0.0d) {
+            float f = 0.0f;
+            while (Math.abs(dX - 1.0d) > d3) {
+                f += 0.001f;
+                dX = this.solution.x(f);
+                double dDX = this.solution.dX(f);
+                if (Math.abs(dX - 1.0d) <= d3 && dDX <= 5.0E-4d) {
                     break;
                 }
             }
-            return tr;
+            return f;
         }
-        double e0 = solution.solve(0, q, g, xStar);
-        double eStop = q * xStar * xStar;
-        double eTh = (e0 - eStop) * threshold;
-        // The following code is a bisection method to solve the stop time.
-        // First, find the range of stop time.
-        double tl = 0;
-        double tr = 1;
-        double e = solution.solve(tr, q, g, xStar);
-        while (e > eStop + eTh) {
-            tl = tr;
-            tr = tr + 1;
-            e = solution.solve(tr, q, g, xStar);
-        }
-        // Then, use bisection to solve the approximate time when the e comes to
-        // [eStop - eTh, eStop + eTh].
+        double dSolve = this.solution.solve(0.0d, this.q, d4, this.xStar);
+        double d6 = this.q;
+        double d7 = this.xStar;
+        double d8 = d6 * d7 * d7;
+        double d9 = (dSolve - d8) * d3;
+        double d10 = 1.0d;
+        double dSolve2 = this.solution.solve(1.0d, d6, this.g, d7);
+        double d11 = 0.0d;
         while (true) {
-            double tm = (tl + tr) / 2;
-            double em = solution.solve(tm, q, g, xStar);
-            if (em > eStop + eTh) {
-                tl = tm;
-            } else if (em < eStop - eTh) {
-                tr = tm;
+            d2 = d8 + d9;
+            if (dSolve2 <= d2) {
+                break;
+            }
+            double d12 = d10 + d5;
+            dSolve2 = this.solution.solve(d12, this.q, this.g, this.xStar);
+            d11 = d10;
+            d10 = d12;
+            d5 = 1.0d;
+        }
+        do {
+            double d13 = (d11 + d10) / 2.0d;
+            if (this.solution.solve(d13, this.q, this.g, this.xStar) > d2) {
+                d11 = d13;
             } else {
-                // we prefer the less result
-                tr = tm;
+                d10 = d13;
             }
-            if (tr - tl < threshold) {
-                return tr;
-            }
+        } while (d10 - d11 >= d3);
+        return d10;
+    }
+
+    public static abstract class SpringSolution {
+        public abstract double dX(float f);
+
+        public abstract double x(float f);
+
+        public double solve(double d, double d2, double d3, double d4) {
+            float f = (float) d;
+            double dX = x(f);
+            double dDX = dX(f);
+            return (((d2 * dX) * dX) + (dDX * dDX)) - ((d3 * 2.0d) * (dX - d4));
         }
     }
 
-    abstract static class SpringSolution {
-        // According to energy conservation law, E = 1/2kx^2 + 1/2mv^2 - mgh.
-        // So, the function takes e = 2E/m = qx^2 + v^2 - 2gh.
-        double solve(double time, double q, double g, double xStar) {
-            double x = x((float) time);
-            double v = dX((float) time);
-            return q * x * x + v * v - 2 * g * (x - xStar);
-        }
-        abstract double x(float time);
-        abstract double dX(float time);
-    }
-
-    static class OverDampingSolution extends SpringSolution {
+    public static class OverDampingSolution extends SpringSolution {
         private final double c1;
         private final double c2;
         private final double r1;
         private final double r2;
         private final double xStar;
 
-        OverDampingSolution(double delta, double deltaX, double p, double velocity, double xStar) {
-            double deltaRoot = Math.sqrt(delta);
-            this.r1 = (deltaRoot - p) / 2;
-            this.r2 = (-deltaRoot - p) / 2;
-            this.c1 = (velocity - deltaX * r2) / deltaRoot;
-            this.c2 = -(velocity - deltaX * r1) / deltaRoot;
-            this.xStar = xStar;
-        }
-        @Override
-        double x(float time) {
-            return c1 * Math.exp(r1 * time) + c2 * Math.exp(r2 * time) + xStar;
+        public OverDampingSolution(double d, double d2, double d3, double d4, double d5) {
+            double dSqrt = Math.sqrt(d);
+            double d6 = (dSqrt - d3) / 2.0d;
+            this.r1 = d6;
+            double d7 = ((-dSqrt) - d3) / 2.0d;
+            this.r2 = d7;
+            this.c1 = (d4 - (d7 * d2)) / dSqrt;
+            this.c2 = (-(d4 - (d2 * d6))) / dSqrt;
+            this.xStar = d5;
         }
 
-        @Override
-        double dX(float time) {
-            return c1 * r1 * Math.exp(r1 * time) + c2 * r2 * Math.exp(r2 * time);
+        @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
+        public double x(float f) {
+            double d = f;
+            return (this.c1 * Math.exp(this.r1 * d)) + (this.c2 * Math.exp(this.r2 * d)) + this.xStar;
+        }
+
+        @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
+        public double dX(float f) {
+            double d = this.c1;
+            double d2 = this.r1;
+            double d3 = f;
+            double dExp = d * d2 * Math.exp(d2 * d3);
+            double d4 = this.c2;
+            double d5 = this.r2;
+            return dExp + (d4 * d5 * Math.exp(d5 * d3));
         }
     }
 
-    static class CriticalDampingSolution extends SpringSolution {
+    public static class CriticalDampingSolution extends SpringSolution {
         private final double c1;
         private final double c2;
         private final double r;
         private final double xStar;
 
-        CriticalDampingSolution(double delta, double deltaX, double p, double velocity, double xStar) {
-            this.r = -p / 2;
-            this.c1 = deltaX;
-            this.c2 = velocity - deltaX * r;
-            this.xStar = xStar;
-        }
-        @Override
-        double x(float time) {
-            return (c1 + c2 * time) * Math.exp(r * time) + xStar;
+        public CriticalDampingSolution(double d, double d2, double d3, double d4, double d5) {
+            double d6 = (-d3) / 2.0d;
+            this.r = d6;
+            this.c1 = d2;
+            this.c2 = d4 - (d2 * d6);
+            this.xStar = d5;
         }
 
-        @Override
-        double dX(float time) {
-            return (c1 * r + c2 * (r * time + 1)) * Math.exp(r * time);
+        @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
+        public double x(float f) {
+            double d = f;
+            return ((this.c1 + (this.c2 * d)) * Math.exp(this.r * d)) + this.xStar;
+        }
+
+        @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
+        public double dX(float f) {
+            double d = this.c1;
+            double d2 = this.r;
+            double d3 = this.c2;
+            double d4 = f;
+            return ((d * d2) + (d3 * ((d2 * d4) + 1.0d))) * Math.exp(d2 * d4);
         }
     }
 
-    static class UnderDampingSolution extends SpringSolution {
-        private final double c1;
-        private final double c2;
+    public static class UnderDampingSolution extends SpringSolution {
         private final double alpha;
         private final double beta;
+        private final double c1;
+        private final double c2;
         private final double xStar;
 
-        UnderDampingSolution(double delta, double deltaX, double p, double velocity, double xStar) {
-            // alpha, 衰减系数
-            // 1. alpha = omega * zeta
-            // 2. alpha = c / (2 * m); p = 2 / m
-            // 3. alpha = p / 2; 因为实际使用时采用的是 - alpha * time，这里直接将 alpha 加上负号
-            this.alpha = -p / 2;
-            // beta, omega_d, 带阻尼频率(衰减频率)
-            this.beta = Math.sqrt(-delta) / 2;
-            this.c1 = deltaX;
-            this.c2 = (velocity - deltaX * alpha) / beta;
-            this.xStar = xStar;
-        }
-        @Override
-        double x(float time) {
-            return Math.exp(alpha * time) * (c1 * Math.cos(beta * time) + c2 * Math.sin(beta * time)) + xStar;
+        public UnderDampingSolution(double d, double d2, double d3, double d4, double d5) {
+            double d6 = (-d3) / 2.0d;
+            this.alpha = d6;
+            double dSqrt = Math.sqrt(-d) / 2.0d;
+            this.beta = dSqrt;
+            this.c1 = d2;
+            this.c2 = (d4 - (d2 * d6)) / dSqrt;
+            this.xStar = d5;
         }
 
-        @Override
-        double dX(float time) {
-            return Math.exp(alpha * time) * (
-                    (c1 * alpha + c2 * beta) * Math.cos(beta * time)
-                            + (c2 * alpha - c1 * beta) * Math.sin(beta * time)
-            );
+        @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
+        public double x(float f) {
+            double d = f;
+            return (Math.exp(this.alpha * d) * ((this.c1 * Math.cos(this.beta * d)) + (this.c2 * Math.sin(this.beta * d)))) + this.xStar;
+        }
+
+        @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
+        public double dX(float f) {
+            double d = f;
+            double dExp = Math.exp(this.alpha * d);
+            double d2 = this.c1 * this.alpha;
+            double d3 = this.c2;
+            double d4 = this.beta;
+            double dCos = (d2 + (d3 * d4)) * Math.cos(d4 * d);
+            double d5 = this.c2 * this.alpha;
+            double d6 = this.c1;
+            double d7 = this.beta;
+            return dExp * (dCos + ((d5 - (d6 * d7)) * Math.sin(d7 * d)));
         }
     }
 }

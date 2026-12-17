@@ -1,7 +1,3 @@
-/**
- * Copyright (C) 2019, Xiaomi Inc. All rights reserved.
- */
-
 package org.miui.animation;
 
 import android.content.Context;
@@ -15,17 +11,16 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.AbsListView;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
-
+import org.miui.animation.base.AnimConfig;
 import org.miui.animation.controller.FolmeBlink;
 import org.miui.animation.controller.FolmeFont;
 import org.miui.animation.controller.FolmeHover;
@@ -33,101 +28,125 @@ import org.miui.animation.controller.FolmeTouch;
 import org.miui.animation.controller.FolmeVisible;
 import org.miui.animation.controller.ListViewTouchListener;
 import org.miui.animation.controller.StateComposer;
+import org.miui.animation.internal.FolmeEngine;
+import org.miui.animation.internal.TargetHandler;
 import org.miui.animation.internal.ThreadPoolUtil;
+import org.miui.animation.listener.EngineListener;
 import org.miui.animation.physics.AnimationHandler;
+import org.miui.animation.property.FloatProperty;
 import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.LogUtils;
-import org.miui.animation.utils.ObjectPool;
-import org.miui.folme.R;
 
+/* loaded from: classes2.dex */
 public class Folme {
+    private static final float DEFAULT_FRICTION = 0.4761905f;
+    private static float DEFAULT_THRESHOLD_VELOCITY = 0.0f;
+    private static final long DELAY_TIME = 20000;
+    private static final long DELAY_TIME_MSG_TARGET_CLEAN_DIE_MUCH = 1000;
+    private static final long DELAY_TIME_MSG_TARGET_CLEAN_UI_FREE = 20000;
+    public static final int LOG_DESIGN = 16;
+    public static final int LOG_DETAIL = 4;
+    public static final int LOG_FRAME = 8;
+    public static final int LOG_MAIN = 1;
+    public static final int LOG_MORE = 2;
+    public static final int LOG_OFF = 0;
+    private static final int MSG_TARGET = 1;
+    private static final int MSG_TARGET_CLEAN_DIE_MUCH = 2;
+    private static final int MSG_TARGET_CLEAN_UI_FREE = 1;
+    private static final long THRESHOLD_LIMIT = 1024;
+    private static final double USE_PHY_MIN_VELOCITY = 1000.0d;
 
-    public static final int LOG_OFF = 0x00;
-    public static final int LOG_MAIN = 0x01;
-    public static final int LOG_MORE = 0x02;
-    public static final int LOG_DETAIL = 0x04;
-    public static final int LOG_FRAME = 0x08;
-    public static final int LOG_DESIGN = 0x10;
-
+    @Nullable
+    public static Context appContext;
+    private static boolean sEnableSleep;
+    private static final ConcurrentHashMap<IAnimTarget, FolmeImpl> sImplMap;
+    private static volatile Handler sMainHandler;
     private static volatile Looper sMainUiLooper;
-    private static volatile Map<Long, Looper> sUiLooperMap = new ConcurrentHashMap<>();
-    private static volatile Map<Long, Handler> sUiHandlerMap = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<IAnimTarget, FolmeImpl> sSleepImplMap;
+    private static AtomicReference<Float> sTimeRatio;
+    private static volatile Map<Long, Looper> sUiLooperMap = new ConcurrentHashMap();
+    private static volatile Map<Long, Handler> sUiHandlerMap = new ConcurrentHashMap();
+
+    public interface FontType {
+        public static final int MITYPE = 1;
+        public static final int MITYPE_MONO = 2;
+        public static final int MIUI = 0;
+    }
+
+    public interface FontWeight {
+        public static final int BOLD = 8;
+        public static final int DEMI_BOLD = 6;
+        public static final int EXTRA_LIGHT = 1;
+        public static final int HEAVY = 9;
+        public static final int LIGHT = 2;
+        public static final int MEDIUM = 5;
+        public static final int NORMAL = 3;
+        public static final int REGULAR = 4;
+        public static final int SEMI_BOLD = 7;
+        public static final int THIN = 0;
+    }
+
+    private static float getPredict(float f, float f2) {
+        return (-f) / (f2 * (-4.2f));
+    }
+
+    public static float perFromValue(float f, float f2, float f3) {
+        if (f3 == f2) {
+            return 0.0f;
+        }
+        return (f - f2) / (f3 - f2);
+    }
+
+    public static float valueFromPer(float f, float f2, float f3) {
+        return f2 + ((f3 - f2) * f);
+    }
 
     static {
-        ThreadPoolUtil.post(new Runnable() {
-            @Override
+        ThreadPoolUtil.post(new Runnable() { // from class: org.miui.animation.Folme.1
+            @Override // java.lang.Runnable
             public void run() {
                 LogUtils.getLogEnableInfo();
             }
         });
         sMainUiLooper = Looper.getMainLooper();
         registerUiLooper(sMainUiLooper);
+        sTimeRatio = new AtomicReference<>(Float.valueOf(1.0f));
+        appContext = null;
+        sImplMap = new ConcurrentHashMap<>();
+        sEnableSleep = true;
+        sSleepImplMap = new ConcurrentHashMap<>();
+        DEFAULT_THRESHOLD_VELOCITY = 12.5f;
     }
-
-    private static AtomicReference<Float> sTimeRatio = new AtomicReference<>(1f);
-
-    public static @Nullable Context appContext = null;
 
     public static void useSystemAnimatorDurationScale(Context context) {
-        float scale = Settings.Global.getFloat(context.getContentResolver(),
-                Settings.Global.ANIMATOR_DURATION_SCALE, 1.0f);
-        sTimeRatio.set(scale);
+        sTimeRatio.set(Float.valueOf(Settings.Global.getFloat(context.getContentResolver(), "animator_duration_scale", 1.0f)));
     }
 
-    public static void setAnimPlayRatio(float ratio) {
-        sTimeRatio.set(ratio);
+    public static void setAnimPlayRatio(float f) {
+        sTimeRatio.set(Float.valueOf(f));
     }
 
     public static float getTimeRatio() {
-        return sTimeRatio.get();
+        return sTimeRatio.get().floatValue();
     }
 
-    public static <T> void post(T targetObject, Runnable task) {
-        IAnimTarget target = getTarget(targetObject, null);
+    public static <T> void post(T t, Runnable runnable) {
+        IAnimTarget target = getTarget(t, null);
         if (target != null) {
-            target.post(task);
+            target.post(runnable);
         }
     }
 
-    public interface FontType {
-        int MIUI = 0;
-        int MITYPE = 1;
-        int MITYPE_MONO = 2;
-    }
-
-    public interface FontWeight {
-        int THIN = 0;
-        int EXTRA_LIGHT = 1;
-        int LIGHT = 2;
-        int NORMAL = 3;
-        int REGULAR = 4;
-        int MEDIUM = 5;
-        int DEMI_BOLD = 6;
-        int SEMI_BOLD = 7;
-        int BOLD = 8;
-        int HEAVY = 9;
-    }
-
-    /**
-     * 所有线程实例下的 folmeImpl集合
-     */
-    private static final ConcurrentHashMap<IAnimTarget, FolmeImpl> sImplMap = new ConcurrentHashMap<>();
-
-    private static boolean sEnableSleep = true;
-    /**
-     * 如果IAnimTarget所属的界面在后台，则IAnimTarget进入sSleepImplMap集合，不参与doFrame的遍历
-     */
-    private static final ConcurrentHashMap<IAnimTarget, FolmeImpl> sSleepImplMap = new ConcurrentHashMap<>();
-
     public static Collection<IAnimTarget> getTargets() {
         if (LogUtils.isLogMainEnabled()) {
-            int count = 0;
-            for (IAnimTarget key : sImplMap.keySet()) {
-                if (!key.isValid()) {
-                    count++;
+            Iterator<IAnimTarget> it = sImplMap.keySet().iterator();
+            int i = 0;
+            while (it.hasNext()) {
+                if (!it.next().isValid()) {
+                    i++;
                 }
             }
-            LogUtils.debug("current sImplMap total:" + sImplMap.size(), "invalid count:" + count);
+            LogUtils.debug("current sImplMap total:" + sImplMap.size(), "invalid count:" + i);
             if (LogUtils.isLogMoreEnable()) {
                 printAllTargets();
             }
@@ -136,137 +155,541 @@ public class Folme {
     }
 
     public static synchronized void printAllTargets() {
-        StringBuilder stringBuilder = new StringBuilder();
-        if (!sImplMap.isEmpty()) {
-            stringBuilder.append("Folme targets:\n");
-            for (IAnimTarget target : sImplMap.keySet()) {
-                stringBuilder.append(String.format("|-- %s\n", target));
+        try {
+            StringBuilder sb = new StringBuilder();
+            ConcurrentHashMap<IAnimTarget, FolmeImpl> concurrentHashMap = sImplMap;
+            if (!concurrentHashMap.isEmpty()) {
+                sb.append("Folme targets:\n");
+                Iterator<IAnimTarget> it = concurrentHashMap.keySet().iterator();
+                while (it.hasNext()) {
+                    sb.append(String.format("|-- %s\n", it.next()));
+                }
+            } else {
+                sb.append("Folme has no target now.");
             }
-        } else {
-            stringBuilder.append("Folme has no target now.");
+            Log.d("miuix_anim", sb.toString());
+        } catch (Throwable th) {
+            throw th;
         }
-        Log.d(CommonUtils.TAG, stringBuilder.toString());
     }
 
     public static boolean enableSleep() {
         return sEnableSleep;
     }
 
-    public static IVarFontStyle useVarFontAt(TextView view, int fontType, int initFontWeight) {
-        return new FolmeFont().useAt(view, fontType, initFontWeight);
+    public static IVarFontStyle useVarFontAt(TextView textView, int i, int i2) {
+        return new FolmeFont().useAt(textView, i, i2);
     }
 
-    /**
-     * @hide
-     */
+    public static void addEngineListener(EngineListener engineListener) {
+        FolmeEngine engine = FolmeFactory.getEngine();
+        if (engine == null) {
+            Log.w("miuix_anim", "FolmeEngine:warning! do addEngineListener in non-ui thread! STOP!");
+        } else {
+            engine.addEngineListener(engineListener);
+        }
+    }
+
+    public static void removeEngineListener(EngineListener engineListener) {
+        FolmeEngine engine = FolmeFactory.getEngine();
+        if (engine == null) {
+            Log.w("miuix_anim", "FolmeEngine:warning! do removeEngineListener in non-ui thread! STOP!");
+        } else {
+            engine.removeEngineListener(engineListener);
+        }
+    }
+
     public static class FolmeImpl implements IFolme {
-
+        private IBlinkStyle mBlink;
+        private IHoverStyle mHover;
         private IStateStyle mState;
-
+        private IAnimTarget[] mTargets;
         private ITouchStyle mTouch;
-
         private IVisibleStyle mVisible;
 
-        private IHoverStyle mHover;
-
-        private IBlinkStyle mBlink;
-
-        private IAnimTarget[] mTargets;
-
-        private FolmeImpl(IAnimTarget... targets) {
-            mTargets = targets;
-            sendToTargetMessage(false);
-            performTargetCleanForTooMuchInvalid();
+        private FolmeImpl(IAnimTarget... iAnimTargetArr) {
+            this.mTargets = iAnimTargetArr;
+            Folme.sendToTargetMessage(false);
+            Folme.performTargetCleanForTooMuchInvalid();
         }
 
-        void clean() {
-            if (mTouch != null) {
-                mTouch.clean();
+        @Override // org.miui.animation.FolmeStyle
+        public void clean() {
+            ITouchStyle iTouchStyle = this.mTouch;
+            if (iTouchStyle != null) {
+                iTouchStyle.clean();
             }
-            if (mVisible != null) {
-                mVisible.clean();
+            IVisibleStyle iVisibleStyle = this.mVisible;
+            if (iVisibleStyle != null) {
+                iVisibleStyle.clean();
             }
-            if (mState != null) {
-                mState.clean();
+            IStateStyle iStateStyle = this.mState;
+            if (iStateStyle != null) {
+                iStateStyle.clean();
             }
-            if (mHover != null) {
-                mHover.clean();
+            IHoverStyle iHoverStyle = this.mHover;
+            if (iHoverStyle != null) {
+                iHoverStyle.clean();
             }
-            for (IAnimTarget target : mTargets) {
-                FolmeFactory.clean(target);
+            IBlinkStyle iBlinkStyle = this.mBlink;
+            if (iBlinkStyle != null) {
+                iBlinkStyle.clean();
             }
-        }
-
-        void end() {
-            if (mTouch != null) {
-                mTouch.end();
-            }
-            if (mVisible != null) {
-                mVisible.end();
-            }
-            if (mState != null) {
-                mState.end();
-            }
-            if (mHover != null) {
-                mHover.end();
+            for (IAnimTarget iAnimTarget : this.mTargets) {
+                FolmeFactory.clean(iAnimTarget);
             }
         }
 
-        @Override
+        @Override // org.miui.animation.FolmeStyle
+        public void end() {
+            ITouchStyle iTouchStyle = this.mTouch;
+            if (iTouchStyle != null) {
+                iTouchStyle.end(new Object[0]);
+            }
+            IVisibleStyle iVisibleStyle = this.mVisible;
+            if (iVisibleStyle != null) {
+                iVisibleStyle.end(new Object[0]);
+            }
+            IStateStyle iStateStyle = this.mState;
+            if (iStateStyle != null) {
+                iStateStyle.end();
+            }
+            IHoverStyle iHoverStyle = this.mHover;
+            if (iHoverStyle != null) {
+                iHoverStyle.end(new Object[0]);
+            }
+            IBlinkStyle iBlinkStyle = this.mBlink;
+            if (iBlinkStyle != null) {
+                iBlinkStyle.end(new Object[0]);
+            }
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        @NonNull
+        public IAnimTarget getTarget() {
+            return this.mTargets[0];
+        }
+
+        @Override // org.miui.animation.IFolme
         public IHoverStyle hover() {
-            if (mHover == null) {
-                mHover = new FolmeHover(mTargets);
+            if (this.mHover == null) {
+                this.mHover = new FolmeHover(this.mTargets);
             }
-            return mHover;
+            return this.mHover;
         }
 
-        @Override
+        @Override // org.miui.animation.IFolme
         public ITouchStyle touch() {
-            if (mTouch == null) {
-                FolmeTouch touch = new FolmeTouch(mTargets);
-                FolmeFont fontStyle = new FolmeFont();
-                touch.setFontStyle(fontStyle);
-                mTouch = touch;
+            if (this.mTouch == null) {
+                FolmeTouch folmeTouch = new FolmeTouch(this.mTargets);
+                folmeTouch.setFontStyle(new FolmeFont());
+                this.mTouch = folmeTouch;
             }
-            return mTouch;
+            return this.mTouch;
         }
 
-        @Override
+        @Override // org.miui.animation.IFolme
         public IVisibleStyle visible() {
-            if (mVisible == null) {
-                mVisible = new FolmeVisible(mTargets);
+            if (this.mVisible == null) {
+                this.mVisible = new FolmeVisible(this.mTargets);
             }
-            return mVisible;
+            return this.mVisible;
         }
 
-        @Override
+        @Override // org.miui.animation.IFolme
         public IStateStyle state() {
-            if (mState == null) {
-                mState = StateComposer.composeStyle(mTargets);
+            if (this.mState == null) {
+                this.mState = StateComposer.composeStyle(this.mTargets);
             }
-            return mState;
+            return this.mState;
         }
 
-        @Override
+        @Override // org.miui.animation.IFolme
         public IBlinkStyle blink() {
-            if(mBlink==null){
-                mBlink=new FolmeBlink(mTargets);
+            if (this.mBlink == null) {
+                this.mBlink = new FolmeBlink(this.mTargets);
             }
-            return mBlink;
+            return this.mBlink;
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle setTo(Object obj) {
+            return state().setTo(obj);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle setTo(Object obj, AnimConfig... animConfigArr) {
+            return state().setTo(obj, animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle resetTo(Object obj) {
+            return state().resetTo(obj);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle resetTo(Object obj, AnimConfig... animConfigArr) {
+            return state().resetTo(obj, animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle to(AnimConfig... animConfigArr) {
+            return state().to(animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle to(Object obj, AnimConfig... animConfigArr) {
+            return state().to(obj, animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle then(Object obj, AnimConfig... animConfigArr) {
+            return state().then(obj, animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle toWithInit(Object... objArr) {
+            return state().toWithInit(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle fromTo(Object obj, Object obj2, AnimConfig... animConfigArr) {
+            return state().fromTo(obj, obj2, animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle setTo(Object... objArr) {
+            return state().setTo(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle resetTo(Object... objArr) {
+            return state().resetTo(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle to(Object... objArr) {
+            return state().to(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public long predictDuration(Object... objArr) {
+            return state().predictDuration(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle then(Object... objArr) {
+            return state().then(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle autoSetTo(Object... objArr) {
+            return state().autoSetTo(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle setFlags(long j) {
+            return state().setFlags(j);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle setup(Object obj) {
+            return state().setup(obj);
+        }
+
+        @Override // org.miui.animation.ICancelableStyle
+        public void cancel() {
+            state().cancel();
+        }
+
+        @Override // org.miui.animation.ICancelableStyle
+        public void cancel(FloatProperty... floatPropertyArr) {
+            state().cancel(floatPropertyArr);
+        }
+
+        @Override // org.miui.animation.ICancelableStyle
+        public void cancel(String... strArr) {
+            state().cancel(strArr);
+        }
+
+        @Override // org.miui.animation.ICancelableStyle
+        public void end(Object... objArr) {
+            state().end(objArr);
         }
     }
 
-    /**
-     * 目前为实验类接口，设置Folme全局handler运行的looper
-     */
+    public static class SimpleFolmeImpl implements IFolme {
+
+        @Nullable
+        private IBlinkStyle mBlink;
+
+        @Nullable
+        private IHoverStyle mHover;
+        private IStateStyle mState;
+        private IAnimTarget mTarget;
+
+        @Nullable
+        private ITouchStyle mTouch;
+
+        @Nullable
+        private IVisibleStyle mVisible;
+
+        private SimpleFolmeImpl(IAnimTarget iAnimTarget) {
+            this.mTarget = iAnimTarget;
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public void clean() {
+            ITouchStyle iTouchStyle = this.mTouch;
+            if (iTouchStyle != null) {
+                iTouchStyle.clean();
+            }
+            IVisibleStyle iVisibleStyle = this.mVisible;
+            if (iVisibleStyle != null) {
+                iVisibleStyle.clean();
+            }
+            IStateStyle iStateStyle = this.mState;
+            if (iStateStyle != null) {
+                iStateStyle.clean();
+            }
+            IHoverStyle iHoverStyle = this.mHover;
+            if (iHoverStyle != null) {
+                iHoverStyle.clean();
+            }
+            IBlinkStyle iBlinkStyle = this.mBlink;
+            if (iBlinkStyle != null) {
+                iBlinkStyle.clean();
+            }
+            IAnimTarget iAnimTarget = this.mTarget;
+            if (iAnimTarget != null) {
+                iAnimTarget.clean();
+            }
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public void end() {
+            ITouchStyle iTouchStyle = this.mTouch;
+            if (iTouchStyle != null) {
+                iTouchStyle.end(new Object[0]);
+            }
+            IVisibleStyle iVisibleStyle = this.mVisible;
+            if (iVisibleStyle != null) {
+                iVisibleStyle.end(new Object[0]);
+            }
+            IStateStyle iStateStyle = this.mState;
+            if (iStateStyle != null) {
+                iStateStyle.end();
+            }
+            IHoverStyle iHoverStyle = this.mHover;
+            if (iHoverStyle != null) {
+                iHoverStyle.end(new Object[0]);
+            }
+            IBlinkStyle iBlinkStyle = this.mBlink;
+            if (iBlinkStyle != null) {
+                iBlinkStyle.end(new Object[0]);
+            }
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        @NonNull
+        public IAnimTarget getTarget() {
+            return this.mTarget;
+        }
+
+        @Override // org.miui.animation.IFolme
+        public IHoverStyle hover() {
+            if (this.mHover == null) {
+                this.mHover = new FolmeHover(this.mTarget);
+            }
+            return this.mHover;
+        }
+
+        @Override // org.miui.animation.IFolme
+        @Nullable
+        public ITouchStyle touch() {
+            if ((this.mTarget instanceof ViewTarget) && this.mTouch == null) {
+                FolmeTouch folmeTouch = new FolmeTouch(this.mTarget);
+                folmeTouch.setFontStyle(new FolmeFont());
+                this.mTouch = folmeTouch;
+            }
+            return this.mTouch;
+        }
+
+        @Override // org.miui.animation.IFolme
+        @Nullable
+        public IVisibleStyle visible() {
+            IAnimTarget iAnimTarget = this.mTarget;
+            if ((iAnimTarget instanceof ViewTarget) && this.mVisible == null) {
+                this.mVisible = new FolmeVisible(iAnimTarget);
+            }
+            return this.mVisible;
+        }
+
+        @Override // org.miui.animation.IFolme
+        @NonNull
+        public IStateStyle state() {
+            if (this.mState == null) {
+                this.mState = StateComposer.composeStyle(this.mTarget);
+            }
+            return this.mState;
+        }
+
+        @Override // org.miui.animation.IFolme
+        @Nullable
+        public IBlinkStyle blink() {
+            IAnimTarget iAnimTarget = this.mTarget;
+            if ((iAnimTarget instanceof ViewTarget) && this.mBlink == null) {
+                this.mBlink = new FolmeBlink(iAnimTarget);
+            }
+            return this.mBlink;
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle setTo(Object obj) {
+            return state().setTo(obj);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle setTo(Object obj, AnimConfig... animConfigArr) {
+            return state().setTo(obj, animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle resetTo(Object obj) {
+            return state().resetTo(obj);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle resetTo(Object obj, AnimConfig... animConfigArr) {
+            return state().resetTo(obj, animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle to(AnimConfig... animConfigArr) {
+            return state().to(animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle to(Object obj, AnimConfig... animConfigArr) {
+            return state().to(obj, animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle then(Object obj, AnimConfig... animConfigArr) {
+            return state().then(obj, animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle toWithInit(Object... objArr) {
+            return state().toWithInit(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle fromTo(Object obj, Object obj2, AnimConfig... animConfigArr) {
+            return state().fromTo(obj, obj2, animConfigArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle setTo(Object... objArr) {
+            return state().setTo(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle resetTo(Object... objArr) {
+            return state().resetTo(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle to(Object... objArr) {
+            return state().to(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public long predictDuration(Object... objArr) {
+            return state().predictDuration(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle then(Object... objArr) {
+            return state().then(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle autoSetTo(Object... objArr) {
+            return state().autoSetTo(objArr);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle setFlags(long j) {
+            return state().setFlags(j);
+        }
+
+        @Override // org.miui.animation.FolmeStyle
+        public IStateStyle setup(Object obj) {
+            return state().setup(obj);
+        }
+
+        @Override // org.miui.animation.ICancelableStyle
+        public void cancel() {
+            state().cancel();
+        }
+
+        @Override // org.miui.animation.ICancelableStyle
+        public void cancel(FloatProperty... floatPropertyArr) {
+            state().cancel(floatPropertyArr);
+        }
+
+        @Override // org.miui.animation.ICancelableStyle
+        public void cancel(String... strArr) {
+            state().cancel(strArr);
+        }
+
+        @Override // org.miui.animation.ICancelableStyle
+        public void end(Object... objArr) {
+            state().end(objArr);
+        }
+    }
+
+    public static class ObjectFolmeImpl extends SimpleFolmeImpl {
+        @Override // org.miui.animation.Folme.SimpleFolmeImpl, org.miui.animation.IFolme
+        @Nullable
+        @Deprecated
+        public IBlinkStyle blink() {
+            return null;
+        }
+
+        @Override // org.miui.animation.Folme.SimpleFolmeImpl, org.miui.animation.IFolme
+        @Nullable
+        @Deprecated
+        public IHoverStyle hover() {
+            return null;
+        }
+
+        @Override // org.miui.animation.Folme.SimpleFolmeImpl, org.miui.animation.IFolme
+        @Nullable
+        @Deprecated
+        public ITouchStyle touch() {
+            return null;
+        }
+
+        @Override // org.miui.animation.Folme.SimpleFolmeImpl, org.miui.animation.IFolme
+        @Nullable
+        @Deprecated
+        public IVisibleStyle visible() {
+            return null;
+        }
+
+        private ObjectFolmeImpl(IAnimTarget iAnimTarget) {
+            super(iAnimTarget);
+        }
+    }
+
     public static void setLooper(Looper looper) {
         if (sMainUiLooper != null) {
             unregisterUiLooper(sMainUiLooper);
         }
         sMainUiLooper = looper;
         registerUiLooper(sMainUiLooper);
-        ObjectPool.createMainHandler(sMainUiLooper);
-        //AnimRunner.createMainHandler(sRunLooper);
         AnimationHandler.getInstance().recreateProvider();
     }
 
@@ -278,503 +701,619 @@ public class Folme {
         return sMainUiLooper;
     }
 
-    public static synchronized void registerUiLooper(@NonNull Looper uiLooper) {
-        sUiLooperMap.put(uiLooper.getThread().getId(), uiLooper);
-        Handler handler = createUiHandler(uiLooper);
-        sUiHandlerMap.put(uiLooper.getThread().getId(), handler);
-        if (uiLooper == sMainUiLooper) {
-            sMainHandler = handler;
+    public static synchronized void registerUiLooper(@NonNull Looper looper) {
+        sUiLooperMap.put(Long.valueOf(looper.getThread().getId()), looper);
+        Handler handlerCreateUiHandler = createUiHandler(looper);
+        sUiHandlerMap.put(Long.valueOf(looper.getThread().getId()), handlerCreateUiHandler);
+        if (looper == sMainUiLooper) {
+            sMainHandler = handlerCreateUiHandler;
         }
     }
 
-    public static synchronized void unregisterUiLooper(@NonNull Looper uiLooper) {
-        sUiLooperMap.remove(uiLooper.getThread().getId());
-        sUiHandlerMap.remove(uiLooper.getThread().getId());
+    public static synchronized void unregisterUiLooper(@NonNull Looper looper) {
+        sUiLooperMap.remove(Long.valueOf(looper.getThread().getId()));
+        sUiHandlerMap.remove(Long.valueOf(looper.getThread().getId()));
     }
 
-    public static @Nullable synchronized Looper getUiLooperByTid(long tid) {
-        return sUiLooperMap.get(tid);
+    @Nullable
+    public static synchronized Looper getUiLooperByTid(long j) {
+        return sUiLooperMap.get(Long.valueOf(j));
     }
 
-    /**
-     * 目前为实验类接口，设置是否支持AnimTarget在Activity onStop后进入sleep集合，不响应doFrame
-     * @param enableSleep 是否开启AnimTarget sleep功能
-     */
-    public static void setEnableSleep(boolean enableSleep) {
-        sEnableSleep = enableSleep;
+    public static void setEnableSleep(boolean z) {
+        sEnableSleep = z;
     }
 
-    public static IStateStyle useValue(Object... targetObj) {
-        IFolme folme;
-        if (targetObj.length > 0) {
-            if (LogUtils.isLogMoreEnable()) {
-                LogUtils.debug("Folme.useValue",
-                        "targetObj.length=" + targetObj.length,
-                        "targetObj[0]=" + targetObj[0],
-                        "trace:" + LogUtils.getStackTrace(5)
-                        );
-            }
-            folme = useAt(getTarget(targetObj[0], ValueTarget.sCreator));
-        } else {
-            if (LogUtils.isLogMainEnabled()) {
-                LogUtils.debug("Folme.useValue targetObj.length is 0");
-            }
-            ValueTarget target = new ValueTarget();
-            target.setFlags(IAnimTarget.FLAT_ONESHOT);
-            folme = useAt(target);
-        }
-        return folme.state();
-    }
-
-    public static IFolme useAt(IAnimTarget target) {
-        if (LogUtils.isLogMoreEnable()) {
-            LogUtils.debug("Folme.useAt",
-                    "target=" + target,
-                    "trace:" + LogUtils.getStackTrace(6)
-            );
-        }
-        FolmeImpl mc = sImplMap.get(target);
-        if (mc == null) {
-            mc = new FolmeImpl(target);
-            FolmeImpl prev = sImplMap.putIfAbsent(target, mc);
-            if (prev != null) {
-                mc = prev;
-            }
-        }
-        return mc;
-    }
-
-    public static IFolme useAt(View... views) {
-        if (views.length == 0) {
-            throw new IllegalArgumentException("useAt can not be applied to empty views array");
-        }
-        if (views.length == 1) {
-            return useAt(Folme.getTarget(views[0], ViewTarget.sCreator));
-        }
-        IAnimTarget[] targets = new IAnimTarget[views.length];
-        FolmeImpl impl = fillTargetArrayAndGetImpl(views, targets);
-        if (impl == null) {
-            impl = new FolmeImpl(targets);
-            for (IAnimTarget target : targets) {
-                FolmeImpl prevImpl = sImplMap.put(target, impl);
-                if (prevImpl != null) {
-                    prevImpl.clean();
-                }
-            }
-        }
-        return impl;
-    }
-
-    private static FolmeImpl fillTargetArrayAndGetImpl(View[] views, IAnimTarget[] targets) {
-        boolean createImpl = false;
-        FolmeImpl impl = null;
-        for (int i = 0; i < views.length; i++) {
-            targets[i] = Folme.getTarget(views[i], ViewTarget.sCreator);
-            FolmeImpl cur = sImplMap.get(targets[i]);
-            if (impl == null) {
-                impl = cur;
-            } else if (impl != cur) {
-                createImpl = true;
-            }
-        }
-        return createImpl ? null : impl;
-    }
-
-    @SafeVarargs
-    public static <T> void awake(T... targetObjects) {
-        if (!CommonUtils.isArrayEmpty(targetObjects)) {
-            for (T targetObject : targetObjects) {
-                doAwake(targetObject);
-            }
-        }
-    }
-
-    @SafeVarargs
-    public static <T> void sleep(T... targetObjects) {
-        if (!CommonUtils.isArrayEmpty(targetObjects)) {
-            for (T targetObject : targetObjects) {
-                doSleep(targetObject);
-            }
-        }
-    }
-
-    @SafeVarargs
-    public static <T> void clean(T... targetObjects) {
-        if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("Folme.clean targetObjects " + targetObjects + " trace " + Log.getStackTraceString(new Throwable()));
-        }
-        if (CommonUtils.isArrayEmpty(targetObjects)) {
-            for (IAnimTarget target : sImplMap.keySet()) {
-                cleanAnimTarget(target);
-            }
-        } else {
-            for (T targetObject : targetObjects) {
-                doClean(targetObject);
-            }
-        }
-    }
-
-    public static <T> void end(T... targetObjects) {
-        for (T targetObject : targetObjects) {
-            IAnimTarget target = getTarget(targetObject, null);
-            if (target == null) {
-                continue;
-            }
-            FolmeImpl impl = sImplMap.get(target);
-            if (impl != null) {
-                impl.end();
-            }
-        }
-    }
-
-    public static void onListViewTouchEvent(AbsListView listView, MotionEvent event) {
-        ListViewTouchListener listener = FolmeTouch.getListViewTouchListener(listView);
-        if (listener != null) {
-            listener.onTouch(listView, event);
-        }
-    }
-
-    private static <T> void doSleep(T targetObject) {
-        IAnimTarget target = getTarget(targetObject, null);
-        sleepAnimTarget(target);
-    }
-
-    private static void sleepAnimTarget(IAnimTarget target) {
-        if (target != null && !target.isSleep()) {
-            FolmeImpl impl = sImplMap.remove(target);
-            if (impl != null) {
-                target.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        target.sleep();
-                        sSleepImplMap.put(target, impl);
-                    }
-                });
-            }
-        }
-    }
-
-    private static <T> void doAwake(T targetObject) {
-        IAnimTarget target = getTarget(targetObject, null);
-        awakeAnimTarget(target);
-    }
-
-    private static void awakeAnimTarget(IAnimTarget target) {
-        if (target != null && target.isSleep()) {
-            FolmeImpl impl = sSleepImplMap.remove(target);
-            if (impl != null) {
-                target.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        target.awake();
-                        sImplMap.put(target, impl);
-                    }
-                });
-            }
-        }
-    }
-
-    private static <T> void doClean(T targetObject) {
-        IAnimTarget target = getTarget(targetObject, null);
-        cleanAnimTarget(target);
-    }
-
-    private static void cleanAnimTarget(IAnimTarget target) {
-        if (target != null) {
-            target.post(new Runnable() {
-                @Override
-                public void run() {
-                    FolmeImpl impl = sImplMap.remove(target);
-                    if (impl != null) {
-                        impl.clean();
-                    }
-                }
-            });
-        }
-    }
-
-    public static <T> ValueTarget getValueTarget(T targetObject) {
-        return (ValueTarget) getTarget(targetObject, ValueTarget.sCreator);
-    }
-
-    public static <T> IAnimTarget getTarget(T targetObject) {
-        return (IAnimTarget) getTarget(targetObject, null);
-    }
-
-    public static <T> IAnimTarget getTarget(T targetObject, ITargetCreator<T> creator) {
-        if (targetObject == null) {
+    public static IStateStyle useValue(Object... objArr) {
+        IFolme iFolmeUseAt;
+        if (objArr == null) {
+            Log.e("miuix_anim", "error!! You can't useValue for a null targetObj!!" + Log.getStackTraceString(new Throwable()));
             return null;
         }
-        if (targetObject instanceof IAnimTarget) {
-            return (IAnimTarget) targetObject;
-        }
-        for (IAnimTarget target : sImplMap.keySet()) {
-            Object obj = target.getTargetObject();
-            if (obj != null && obj.equals(targetObject)) {
-                return target;
+        if (objArr.length > 0) {
+            if (LogUtils.isLogMoreEnable()) {
+                LogUtils.debug("Folme.useValue", "targetObj.length=" + objArr.length, "targetObj[0]=" + objArr[0], LogUtils.getStackTrace(5));
             }
-        }
-        if (creator != null) {
-            IAnimTarget target = creator.createTarget(targetObject);
-            if (target != null) {
-                useAt(target);
-                return target;
+            Object obj = objArr[0];
+            if (obj == null) {
+                Log.e("miuix_anim", "error!! targetObj[0] is null, You can't useValue for a null targetObj!! the stack trace:" + Log.getStackTraceString(new Throwable()));
+                return null;
             }
-        }
-        return null;
-    }
-
-    /**
-     * @hide
-     */
-    public static void setDraggingState(View view, boolean isDragging) {
-        if (isDragging) {
-            view.setTag(R.id.miuix_animation_tag_is_dragging, true);
+            if (objArr.length == 1 && (obj instanceof FolmeObject)) {
+                return use((FolmeObject) obj).state();
+            }
+            iFolmeUseAt = useAt(getTarget(obj, ValueTarget.sCreator));
         } else {
-            view.setTag(R.id.miuix_animation_tag_is_dragging, null);
+            if (LogUtils.isLogMainEnabled()) {
+                LogUtils.debug("Folme.useValue targetObj.length is 0", new Object[0]);
+            }
+            ValueTarget valueTarget = new ValueTarget();
+            valueTarget.setFlags(1L);
+            iFolmeUseAt = useAt(valueTarget);
+        }
+        return iFolmeUseAt.state();
+    }
+
+    @Deprecated
+    public static IFolme useAt(IAnimTarget iAnimTarget) {
+        if (LogUtils.isLogMoreEnable()) {
+            LogUtils.debug("Folme.useAt", "target=" + iAnimTarget, "\ntrace:" + LogUtils.getStackTrace(6));
+        }
+        ConcurrentHashMap<IAnimTarget, FolmeImpl> concurrentHashMap = sImplMap;
+        FolmeImpl folmeImpl = concurrentHashMap.get(iAnimTarget);
+        if (folmeImpl == null) {
+            folmeImpl = new FolmeImpl(new IAnimTarget[]{iAnimTarget});
+            if (LogUtils.isLogMainEnabled()) {
+                LogUtils.debug("useAt target: sImplMap.put " + iAnimTarget + LogUtils.getStackTrace(4), new Object[0]);
+            }
+            FolmeImpl folmeImplPutIfAbsent = concurrentHashMap.putIfAbsent(iAnimTarget, folmeImpl);
+            if (folmeImplPutIfAbsent != null) {
+                return folmeImplPutIfAbsent;
+            }
+        }
+        return folmeImpl;
+    }
+
+    @Deprecated
+    public static IFolme useAt(View... viewArr) {
+        if (viewArr.length == 0) {
+            throw new IllegalArgumentException("useAt can not be applied to empty views array");
+        }
+        if (viewArr.length == 1) {
+            return use(viewArr[0]);
+        }
+        int length = viewArr.length;
+        IAnimTarget[] iAnimTargetArr = new IAnimTarget[length];
+        FolmeImpl folmeImplFillTargetArrayAndGetImpl = fillTargetArrayAndGetImpl(viewArr, iAnimTargetArr);
+        if (folmeImplFillTargetArrayAndGetImpl == null) {
+            folmeImplFillTargetArrayAndGetImpl = new FolmeImpl(iAnimTargetArr);
+            for (int i = 0; i < length; i++) {
+                IAnimTarget iAnimTarget = iAnimTargetArr[i];
+                if (LogUtils.isLogMainEnabled()) {
+                    LogUtils.debug("useAt views: sImplMap.put " + iAnimTarget + LogUtils.getStackTrace(4), new Object[0]);
+                }
+                FolmeImpl folmeImplPut = sImplMap.put(iAnimTarget, folmeImplFillTargetArrayAndGetImpl);
+                if (folmeImplPut != null) {
+                    folmeImplPut.clean();
+                }
+            }
+        }
+        return folmeImplFillTargetArrayAndGetImpl;
+    }
+
+    @Nullable
+    public static IFolme use(@NonNull Object obj) {
+        if (obj instanceof View) {
+            return use((View) obj);
+        }
+        if (obj instanceof FolmeObject) {
+            return use((FolmeObject) obj);
+        }
+        return useAt(getTarget(obj, ValueTarget.sCreator));
+    }
+
+    @NonNull
+    public static IFolme use(@NonNull View view) {
+        int i = org.miui.folme.R.id.folme_tag_animator;
+        Object tag = view.getTag(i);
+        if (!(tag instanceof IFolme)) {
+            SimpleFolmeImpl simpleFolmeImpl = new SimpleFolmeImpl(createTarget(view, ViewTarget.sSimpleCreator));
+            view.setTag(i, simpleFolmeImpl);
+            tag = simpleFolmeImpl;
+        }
+        return (IFolme) tag;
+    }
+
+    @NonNull
+    public static ObjectFolmeImpl use(@NonNull FolmeObject folmeObject) {
+        ObjectFolmeImpl objectFolmeImplFolme = folmeObject.folme();
+        if (objectFolmeImplFolme != null) {
+            return objectFolmeImplFolme;
+        }
+        ObjectFolmeImpl objectFolmeImpl = new ObjectFolmeImpl(createTarget(folmeObject, ValueTarget.sCreator));
+        folmeObject.setFolmeImpl(objectFolmeImpl);
+        return objectFolmeImpl;
+    }
+
+    /* JADX WARN: Multi-variable type inference failed */
+    @Nullable
+    public static IFolme useTarget(@NonNull IAnimTarget iAnimTarget) {
+        View targetObject;
+        if (iAnimTarget instanceof FolmeObject) {
+            return use((FolmeObject) iAnimTarget);
+        }
+        if (!(iAnimTarget instanceof ViewTarget) || (targetObject = ((ViewTarget) iAnimTarget).getTargetObject()) == null) {
+            return null;
+        }
+        return use(targetObject);
+    }
+
+    @Nullable
+    public static IFolme get(@NonNull View view) {
+        if (view == null) {
+            return null;
+        }
+        Object tag = view.getTag(org.miui.folme.R.id.folme_tag_animator);
+        if (tag instanceof IFolme) {
+            return (IFolme) tag;
+        }
+        return null;
+    }
+
+    @Nullable
+    public static IFolme get(@NonNull FolmeObject folmeObject) {
+        return folmeObject.folme();
+    }
+
+    @Nullable
+    public static void remove(@NonNull View view) {
+        if (view == null) {
+            return;
+        }
+        int i = org.miui.folme.R.id.folme_tag_animator;
+        Object tag = view.getTag(i);
+        if (tag instanceof IFolme) {
+            ((IFolme) tag).clean();
+        }
+        view.setTag(i, null);
+    }
+
+    @Nullable
+    public static void remove(@NonNull FolmeObject folmeObject) {
+        if (folmeObject == null) {
+            return;
+        }
+        ObjectFolmeImpl objectFolmeImplFolme = folmeObject.folme();
+        if (objectFolmeImplFolme != null) {
+            objectFolmeImplFolme.clean();
+        }
+        folmeObject.setFolmeImpl(null);
+    }
+
+    private static FolmeImpl fillTargetArrayAndGetImpl(View[] viewArr, IAnimTarget[] iAnimTargetArr) {
+        boolean z = false;
+        FolmeImpl folmeImpl = null;
+        for (int i = 0; i < viewArr.length; i++) {
+            IAnimTarget target = getTarget(viewArr[i], ViewTarget.sCreator);
+            iAnimTargetArr[i] = target;
+            FolmeImpl folmeImpl2 = sImplMap.get(target);
+            if (folmeImpl == null) {
+                folmeImpl = folmeImpl2;
+            } else if (folmeImpl != folmeImpl2) {
+                z = true;
+            }
+        }
+        if (z) {
+            return null;
+        }
+        return folmeImpl;
+    }
+
+    @SafeVarargs
+    public static <T> void awake(T... tArr) {
+        if (CommonUtils.isArrayEmpty(tArr)) {
+            return;
+        }
+        for (T t : tArr) {
+            doAwake(t);
         }
     }
 
-    /**
-     * @hide
-     */
-    public static boolean isInDraggingState(View view) {
-        return view.getTag(R.id.miuix_animation_tag_is_dragging) != null;
+    @SafeVarargs
+    public static <T> void sleep(T... tArr) {
+        if (CommonUtils.isArrayEmpty(tArr)) {
+            return;
+        }
+        for (T t : tArr) {
+            doSleep(t);
+        }
     }
 
-    /**
-     * @hide
-     */
-    public static void getTargets(Collection<IAnimTarget> targets) {
-        for (IAnimTarget target : sImplMap.keySet()) {
-            if (!target.isValid() || (target.hasFlags(IAnimTarget.FLAT_ONESHOT) && target.isIdle())) {
-                Folme.clean(target);
+    public static void clean(@Nullable View view) {
+        if (view == null) {
+            Log.w("miuix_anim", "Folme.clean(View) view is null！！\ntrace:" + Log.getStackTraceString(new Throwable()));
+            return;
+        }
+        IFolme iFolme = get(view);
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("Folme.clean view=" + view + "\nfolmeImpl=" + iFolme + "\ntrace:" + Log.getStackTraceString(new Throwable()), new Object[0]);
+        }
+        if (iFolme instanceof SimpleFolmeImpl) {
+            remove(view);
+        } else {
+            doClean(view);
+        }
+    }
+
+    /* JADX WARN: Multi-variable type inference failed */
+    @SafeVarargs
+    public static <T> void clean(T... tArr) {
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("Folme.clean targetObjects " + tArr + "\ntrace:" + Log.getStackTraceString(new Throwable()), new Object[0]);
+        }
+        if (CommonUtils.isArrayEmpty(tArr)) {
+            Iterator<IAnimTarget> it = sImplMap.keySet().iterator();
+            while (it.hasNext()) {
+                cleanAnimTarget(it.next());
+            }
+            return;
+        }
+        for (T obj : tArr) {
+            if (obj instanceof View) {
+                clean((View) obj);
             } else {
-                targets.add(target);
+                doClean(obj);
             }
         }
     }
 
-    /**
-     * @hide
-     */
-    public static IAnimTarget getTargetById(int id) {
-        for (IAnimTarget target : sImplMap.keySet()) {
-            if (target.id == id) {
-                return target;
+    public static <T> void end(T... tArr) {
+        FolmeImpl folmeImpl;
+        for (T t : tArr) {
+            IAnimTarget target = getTarget(t, null);
+            if (target != null && (folmeImpl = sImplMap.get(target)) != null) {
+                folmeImpl.end();
+            }
+        }
+    }
+
+    public static void onListViewTouchEvent(AbsListView absListView, MotionEvent motionEvent) {
+        ListViewTouchListener listViewTouchListener = FolmeTouch.getListViewTouchListener(absListView);
+        if (listViewTouchListener != null) {
+            listViewTouchListener.onTouch(absListView, motionEvent);
+        }
+    }
+
+    private static <T> void doSleep(T t) {
+        sleepAnimTarget(getTarget(t, null));
+    }
+
+    private static void sleepAnimTarget(final IAnimTarget iAnimTarget) {
+        final FolmeImpl folmeImplRemove;
+        if (iAnimTarget == null || iAnimTarget.isSleep() || (folmeImplRemove = sImplMap.remove(iAnimTarget)) == null) {
+            return;
+        }
+        iAnimTarget.post(new Runnable() { // from class: org.miui.animation.Folme.2
+            @Override // java.lang.Runnable
+            public void run() {
+                iAnimTarget.sleep();
+                Folme.sSleepImplMap.put(iAnimTarget, folmeImplRemove);
+            }
+        });
+    }
+
+    private static <T> void doAwake(T t) {
+        awakeAnimTarget(getTarget(t, null));
+    }
+
+    private static void awakeAnimTarget(final IAnimTarget iAnimTarget) {
+        final FolmeImpl folmeImplRemove;
+        if (iAnimTarget == null || !iAnimTarget.isSleep() || (folmeImplRemove = sSleepImplMap.remove(iAnimTarget)) == null) {
+            return;
+        }
+        iAnimTarget.post(new Runnable() { // from class: org.miui.animation.Folme.3
+            @Override // java.lang.Runnable
+            public void run() {
+                iAnimTarget.awake();
+                if (LogUtils.isLogMainEnabled()) {
+                    LogUtils.debug("awakeAnimTarget: sImplMap.put " + iAnimTarget + LogUtils.getStackTrace(4), new Object[0]);
+                }
+                Folme.sImplMap.put(iAnimTarget, folmeImplRemove);
+            }
+        });
+    }
+
+    private static <T> void doClean(T t) {
+        cleanAnimTarget(getTarget(t, null));
+    }
+
+    private static void cleanAnimTarget(IAnimTarget iAnimTarget) {
+        if (iAnimTarget != null) {
+            final FolmeImpl folmeImplRemove = sImplMap.remove(iAnimTarget);
+            Runnable runnable = new Runnable() { // from class: org.miui.animation.Folme.4
+                @Override // java.lang.Runnable
+                public void run() {
+                    FolmeImpl folmeImpl = folmeImplRemove;
+                    if (folmeImpl != null) {
+                        folmeImpl.clean();
+                    }
+                }
+            };
+            TargetHandler handler = iAnimTarget.getHandler();
+            if (handler == null || handler.isInTargetThread()) {
+                runnable.run();
+            } else {
+                handler.post(runnable);
+            }
+        }
+    }
+
+    public static <T> ValueTarget getValueTarget(T t) {
+        return (ValueTarget) getTarget(t, ValueTarget.sCreator);
+    }
+
+    @NonNull
+    public static ViewTarget getTarget(@NonNull View view) {
+        return (ViewTarget) use(view).getTarget();
+    }
+
+    @NonNull
+    public static IAnimTarget getTarget(@NonNull FolmeObject folmeObject) {
+        return use(folmeObject).getTarget();
+    }
+
+    public static <T> IAnimTarget getTarget(T t) {
+        return getTarget(t, null);
+    }
+
+    /* JADX WARN: Multi-variable type inference failed */
+    public static <T> IAnimTarget getTarget(T t, ITargetCreator<T> iTargetCreator) {
+        IAnimTarget iAnimTargetCreateTarget;
+        IFolme iFolme;
+        IFolme iFolme2;
+        if (t == null) {
+            return null;
+        }
+        if ((t instanceof View) && (iFolme2 = get((View) t)) != null) {
+            return iFolme2.getTarget();
+        }
+        if ((t instanceof FolmeObject) && (iFolme = get((FolmeObject) t)) != null) {
+            return iFolme.getTarget();
+        }
+        if (t instanceof IAnimTarget) {
+            return (IAnimTarget) t;
+        }
+        for (IAnimTarget iAnimTarget : sImplMap.keySet()) {
+            Object targetObject = iAnimTarget.getTargetObject();
+            if (targetObject != null && targetObject.equals(t)) {
+                return iAnimTarget;
+            }
+        }
+        if (iTargetCreator == null || (iAnimTargetCreateTarget = iTargetCreator.createTarget(t)) == null) {
+            return null;
+        }
+        useAt(iAnimTargetCreateTarget);
+        return iAnimTargetCreateTarget;
+    }
+
+    /* JADX WARN: Multi-variable type inference failed */
+    @Nullable
+    private static <T> IAnimTarget createTarget(T t, ITargetCreator<T> iTargetCreator) {
+        if (t == null) {
+            return null;
+        }
+        if (t instanceof IAnimTarget) {
+            return (IAnimTarget) t;
+        }
+        if (iTargetCreator != null) {
+            return iTargetCreator.createTarget(t);
+        }
+        return null;
+    }
+
+    public static void setDraggingState(View view, boolean z) {
+        if (z) {
+            view.setTag(org.miui.folme.R.id.miuix_animation_tag_is_dragging, Boolean.TRUE);
+        } else {
+            view.setTag(org.miui.folme.R.id.miuix_animation_tag_is_dragging, null);
+        }
+    }
+
+    public static boolean isInDraggingState(View view) {
+        return view.getTag(org.miui.folme.R.id.miuix_animation_tag_is_dragging) != null;
+    }
+
+    @Deprecated
+    public static void getTargets(Collection<IAnimTarget> collection) {
+        for (IAnimTarget iAnimTarget : sImplMap.keySet()) {
+            if (!iAnimTarget.isValid() || (iAnimTarget.hasFlags(1L) && iAnimTarget.isIdle())) {
+                clean(iAnimTarget);
+            } else {
+                collection.add(iAnimTarget);
+            }
+        }
+    }
+
+    public static IAnimTarget getTargetById(int i) {
+        for (IAnimTarget iAnimTarget : sImplMap.keySet()) {
+            if (iAnimTarget.id == i) {
+                return iAnimTarget;
             }
         }
         return null;
     }
 
-    private static void clearTargets() {
-        // 清理不可用的target和设置为oneshot类型的target
-        for (IAnimTarget target : sImplMap.keySet()) {
-            if (target.canClear()) {
-                Folme.clean(target);
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void clearTargets() {
+        for (IAnimTarget iAnimTarget : sImplMap.keySet()) {
+            if (iAnimTarget.canClear()) {
+                clean(iAnimTarget);
             }
         }
     }
 
-    private static void clearInvalidTargets(List<IAnimTarget> targets) {
-        for (IAnimTarget target : targets) {
-            if (target.canClearInvalid()) {
-                Folme.clean(target);
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void clearInvalidTargets(List<IAnimTarget> list) {
+        for (IAnimTarget iAnimTarget : list) {
+            if (iAnimTarget.canClearInvalid()) {
+                clean(iAnimTarget);
             }
         }
     }
 
-    private static final int MSG_TARGET = 1;
-    private static final long DELAY_TIME = 20000;
-    private static final float DEFAULT_FRICTION = 1f / 2.1f;
-    private static float DEFAULT_THRESHOLD_VELOCITY = 12.5f;
-    private static final double USE_PHY_MIN_VELOCITY = 1000;
-
-    private static final int MSG_TARGET_CLEAN_UI_FREE = 1;
-    private static final int MSG_TARGET_CLEAN_DIE_MUCH = 2;
-    private static final long DELAY_TIME_MSG_TARGET_CLEAN_UI_FREE = 20000;
-    private static final long DELAY_TIME_MSG_TARGET_CLEAN_DIE_MUCH = 1000;
-    private static final long THRESHOLD_LIMIT = 1024;    //触发检测的上限
-
-    private static volatile Handler sMainHandler;
-
-    public static @Nullable Handler getMainHandler() {
+    @Nullable
+    public static Handler getMainHandler() {
         return sMainHandler;
     }
 
     public static Handler getHandler() {
-        Handler handler = sUiHandlerMap.get(Thread.currentThread().getId());
-        if (handler == null) {
-            handler = getMainHandler();
-        }
-        return handler;
+        Handler handler = sUiHandlerMap.get(Long.valueOf(Thread.currentThread().getId()));
+        return handler == null ? getMainHandler() : handler;
     }
 
     private static Handler createUiHandler(@NonNull Looper looper) {
-        return new Handler(looper) {
-            @Override
-            public void handleMessage(Message msg) {
-                switch (msg.what) {
-                    case MSG_TARGET_CLEAN_UI_FREE:
-                        clearTargets();
-                        sendToTargetMessage(true);
+        return new Handler(looper) { // from class: org.miui.animation.Folme.5
+            @Override // android.os.Handler
+            public void handleMessage(Message message) {
+                int i = message.what;
+                if (i == 1) {
+                    Folme.clearTargets();
+                    Folme.sendToTargetMessage(true);
+                } else {
+                    if (i != 2) {
                         return;
-                    case MSG_TARGET_CLEAN_DIE_MUCH:
-                        clearInvalidTargets((List<IAnimTarget>) msg.obj);
-                        return;
+                    }
+                    Folme.clearInvalidTargets((List) message.obj);
                 }
             }
         };
     }
 
-    private static void sendToTargetMessage(boolean fromAuto) {
-        clearTargetMessage(MSG_TARGET_CLEAN_UI_FREE);
-        if (fromAuto && LogUtils.isLogMainEnabled()) {
-            StringBuilder stringBuilder = new StringBuilder();
-            if (!sImplMap.isEmpty()) {
-                stringBuilder.append(String.format("Folme.sendToTargetMessage fromAuto=%s count=%d\n", fromAuto, sImplMap.size()));
-                for (IAnimTarget target : sImplMap.keySet()) {
-                    stringBuilder.append(String.format(" |-exist target=%s\n", target));
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void sendToTargetMessage(boolean z) {
+        clearTargetMessage(1);
+        if (z && LogUtils.isLogMainEnabled()) {
+            StringBuilder sb = new StringBuilder();
+            ConcurrentHashMap<IAnimTarget, FolmeImpl> concurrentHashMap = sImplMap;
+            if (!concurrentHashMap.isEmpty()) {
+                sb.append(String.format("Folme.sendToTargetMessage fromAuto=%s count=%d\n", Boolean.valueOf(z), Integer.valueOf(concurrentHashMap.size())));
+                Iterator<IAnimTarget> it = concurrentHashMap.keySet().iterator();
+                while (it.hasNext()) {
+                    sb.append(String.format(" |-exist target=%s\n", it.next()));
                 }
             } else {
-                stringBuilder.append("Folme.sendToTargetMessage has no target.");
+                sb.append("Folme.sendToTargetMessage has no target.");
             }
-            LogUtils.debug(stringBuilder.toString());
+            LogUtils.debug(sb.toString(), new Object[0]);
         }
         if (sImplMap.size() > 0) {
-            Handler handler = getMainHandler();
-            if (handler != null) {
-                handler.sendEmptyMessageDelayed(MSG_TARGET_CLEAN_UI_FREE, DELAY_TIME_MSG_TARGET_CLEAN_UI_FREE);
+            Handler mainHandler = getMainHandler();
+            if (mainHandler != null) {
+                mainHandler.sendEmptyMessageDelayed(1, 20000L);
+                return;
             }
-        } else {
-            clearTargetMessage(MSG_TARGET_CLEAN_UI_FREE);
+            return;
         }
+        clearTargetMessage(1);
     }
 
-    /**
-     * 当sImplMap的数量达到 THRESHOLD_LIMIT 阈值，触发回收动作
-     * 本次操作会清除无用的target对象
-     * 剩余清除请配合使用 target.setFlags(IAnimTarget.FLAT_ONESHOT);同步完成内存优化
-     */
-    private static void performTargetCleanForTooMuchInvalid() {
-        if (sImplMap.size() > 0 && sImplMap.size() % THRESHOLD_LIMIT == 0) {
-            ThreadPoolUtil.post(new Runnable() {
-                @Override
-                public void run() {
-                    List<IAnimTarget> targets = new ArrayList<>();
-                    for (IAnimTarget key : sImplMap.keySet()) {
-                        if (!key.isValid()) {
-                            targets.add(key);
-                        }
-                    }
-                    Handler handler = getMainHandler();
-                    if (handler != null && targets.size() > 0) {
-                        Message message = Message.obtain();
-                        message.obj = targets;
-                        message.what = MSG_TARGET_CLEAN_DIE_MUCH;
-
-                        handler.sendMessageDelayed(message, DELAY_TIME_MSG_TARGET_CLEAN_DIE_MUCH);
+    /* JADX INFO: Access modifiers changed from: private */
+    public static void performTargetCleanForTooMuchInvalid() {
+        if (sImplMap.size() <= 0 || sImplMap.size() % 1024 != 0) {
+            return;
+        }
+        ThreadPoolUtil.post(new Runnable() { // from class: org.miui.animation.Folme.6
+            @Override // java.lang.Runnable
+            public void run() {
+                ArrayList arrayList = new ArrayList();
+                for (IAnimTarget iAnimTarget : Folme.sImplMap.keySet()) {
+                    if (!iAnimTarget.isValid()) {
+                        arrayList.add(iAnimTarget);
                     }
                 }
-            });
+                Handler mainHandler = Folme.getMainHandler();
+                if (mainHandler == null || arrayList.size() <= 0) {
+                    return;
+                }
+                Message messageObtain = Message.obtain();
+                messageObtain.obj = arrayList;
+                messageObtain.what = 2;
+                mainHandler.sendMessageDelayed(messageObtain, 1000L);
+            }
+        });
+    }
+
+    private static void clearTargetMessage(int i) {
+        Handler mainHandler = getMainHandler();
+        if (mainHandler != null) {
+            mainHandler.removeMessages(i);
         }
     }
 
-    private static void clearTargetMessage(int msgTag) {
-        Handler handler = getMainHandler();
-        if (handler != null) {
-            handler.removeMessages(msgTag);
+    public static float afterFrictionValue(float f, float f2) {
+        if (f2 == 0.0f) {
+            return 0.0f;
         }
-    }
-
-    public static float afterFrictionValue(float value, float range) {
-        if (range == 0) {
-            return 0;
-        }
-        float t = value >= 0 ? 1 : -1;
-        value = Math.abs(value);
-        float per = Math.min(value / range, 1);
-        return t * (per * per * per / 3 - per * per + per) * range;
-    }
-
-    public static float perFromValue(float now, float from, float to) {
-        if (to == from) {
-            return 0;
-        }
-        return (now - from) / (to - from);
-    }
-
-    public static float valueFromPer(float per, float from, float to) {
-        return from + (to - from) * per;
+        float f3 = f >= 0.0f ? 1.0f : -1.0f;
+        float fMin = Math.min(Math.abs(f) / f2, 1.0f);
+        float f4 = fMin * fMin;
+        return f3 * ((((f4 * fMin) / 3.0f) - f4) + fMin) * f2;
     }
 
     public static float getDefaultThresholdVelocity() {
         return DEFAULT_THRESHOLD_VELOCITY;
     }
 
-    public static float getPredictDistance(float velocity) {
-        return getPredict(velocity, DEFAULT_FRICTION);
+    public static float getPredictDistance(float f) {
+        return getPredict(f, 0.4761905f);
     }
 
-    public static float getPredictDistanceWithFriction(float velocity, float friction, float... thresholdVelocity) {
-        if (thresholdVelocity != null && thresholdVelocity.length > 0) {
-            return getPredict(velocity, friction, thresholdVelocity[0]);
-        } else {
-            return getPredict(velocity, friction);
+    public static float getPredictDistanceWithFriction(float f, float f2, float... fArr) {
+        if (fArr != null && fArr.length > 0) {
+            return getPredict(f, f2, fArr[0]);
         }
+        return getPredict(f, f2);
     }
 
-    public static float getPredictDistance(float velocity, float... thresholdVelocity) {
-        if (thresholdVelocity != null && thresholdVelocity.length > 0) {
-            return getPredict(velocity, DEFAULT_FRICTION, thresholdVelocity[0]);
-        } else {
-            return getPredict(velocity, DEFAULT_FRICTION);
+    public static float getPredictDistance(float f, float... fArr) {
+        if (fArr != null && fArr.length > 0) {
+            return getPredict(f, 0.4761905f, fArr[0]);
         }
+        return getPredict(f, 0.4761905f);
     }
 
-    public static float getPredictFriction(float startValue, float targetValue, float velocity, float... thresholdVelocity) {
-//        if (Math.abs(velocity) < USE_PHY_MIN_VELOCITY) {
-//            return -1f;
-//        }
-        float distance = targetValue - startValue;
-        if (velocity * distance <= 0) {
-            return -1f;
+    public static float getPredictFriction(float f, float f2, float f3, float... fArr) {
+        float f4 = f2 - f;
+        if (f3 * f4 <= 0.0f) {
+            return -1.0f;
         }
-        float thresholdSpeed = Math.signum(velocity) * Math.abs(getDefaultThresholdVelocity());
-        if (thresholdVelocity != null && thresholdVelocity.length > 0) {
-            thresholdSpeed = Math.signum(velocity) * Math.abs(thresholdVelocity[0]);
+        float fSignum = Math.signum(f3) * Math.abs(getDefaultThresholdVelocity());
+        if (fArr != null && fArr.length > 0) {
+            fSignum = Math.signum(f3) * Math.abs(fArr[0]);
         }
-
-        float friction = (velocity - thresholdSpeed) / (distance * 4.2f);
-        return friction;
+        return (f3 - fSignum) / (f4 * 4.2f);
     }
 
-    private static float getPredict(float velocity, float friction) {
-//        if (Math.abs(velocity) < 50) return -1f;
-        float _dragLog = friction * -4.2f;
-        return -velocity / _dragLog;
+    private static float getPredict(float f, float f2, float f3) {
+        return getPredict(f, f2) - getPredict(f3, f2);
     }
 
-    private static float getPredict(float velocity, float friction, float thresholdVelocity) {
-        return getPredict(velocity, friction) - getPredict(thresholdVelocity, friction);
-    }
-
-    // MIUIHOME use
-    public static void setThreadPriority(int priority) {
+    public static void setThreadPriority(int i) throws SecurityException, IllegalArgumentException {
         try {
-            for (Looper looper : sUiLooperMap.values()) {
-                Process.setThreadPriority((int) looper.getThread().getId(), priority);
+            Iterator<Looper> it = sUiLooperMap.values().iterator();
+            while (it.hasNext()) {
+                Process.setThreadPriority((int) it.next().getThread().getId(), i);
             }
-            ThreadPoolUtil.setThreadPriority(priority);
-            Log.w(CommonUtils.TAG, "setThreadPriority " + priority + " success");
+            ThreadPoolUtil.setThreadPriority(i);
+            Log.w("miuix_anim", "setThreadPriority " + i + " success");
         } catch (IllegalArgumentException e) {
-            Log.w(CommonUtils.TAG, "setThreadPriority " + priority + " failed: " + e);
-        } catch (SecurityException e) {
-            Log.w(CommonUtils.TAG, "setThreadPriority " + priority + " failed: " + e);
+            Log.w("miuix_anim", "setThreadPriority " + i + " failed: " + e);
+        } catch (SecurityException e2) {
+            Log.w("miuix_anim", "setThreadPriority " + i + " failed: " + e2);
         }
     }
 
-    public static void setLogLevel(int logLevel) {
-        LogUtils.setLogLevel(logLevel);
+    public static void setLogLevel(int i) {
+        LogUtils.setLogLevel(i);
     }
 }

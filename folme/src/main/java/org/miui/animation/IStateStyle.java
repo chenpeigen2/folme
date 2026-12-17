@@ -1,7 +1,3 @@
-/**
- * Copyright (C) 2019, Xiaomi Inc. All rights reserved.
- */
-
 package org.miui.animation;
 
 import org.miui.animation.base.AnimConfig;
@@ -11,73 +7,55 @@ import org.miui.animation.physics.FactorOperator;
 import org.miui.animation.property.FloatProperty;
 import org.miui.animation.utils.EaseManager;
 
-public interface IStateStyle extends IStateContainer {
-    IStateStyle setTo(Object tag);
-    IStateStyle setTo(Object tag, AnimConfig... oneTimeConfig);
-    IStateStyle to(AnimConfig... oneTimeConfig);
-    IStateStyle to(Object tag, AnimConfig... oneTimeConfig);
-    IStateStyle then(Object tag, AnimConfig... oneTimeConfig);
-    IStateStyle toWithInit(Object... propertyAndValues);
+/* loaded from: classes2.dex */
+public interface IStateStyle extends FolmeStyle, IStateContainer {
+    IStateStyle add(String str, float f);
 
-    @Deprecated
-    IStateStyle fromTo(Object fromTag, Object toTag, AnimConfig... oneTimeConfig);
+    IStateStyle add(String str, float f, long j);
 
-    IStateStyle setTo(Object... propertyAndValues);
-    IStateStyle to(Object... propertyAndValues);
-    long predictDuration(Object... propertyAndValues);
-    IStateStyle then(Object... propertyAndValues);
-    IStateStyle autoSetTo(Object... propertyAndValues);
-    IStateStyle setFlags(long flag);
+    IStateStyle add(String str, int i);
 
-    // state configuration
-    IStateStyle setup(Object tag);
+    IStateStyle add(String str, int i, long j);
 
-    /**
-     * @deprecated
-     */
-    IStateStyle set(Object tag);
+    IStateStyle add(FloatProperty floatProperty, float f);
 
-    /**
-     * @deprecated
-     */
-    IStateStyle addListener(TransitionListener listener);
-    /**
-     * @deprecated
-     */
-    IStateStyle removeListener(TransitionListener listener);
-    IStateStyle addInitProperty(FloatProperty property, int value);
-    IStateStyle addInitProperty(FloatProperty property, float value);
-    IStateStyle addInitProperty(String propertyName, int value);
-    IStateStyle addInitProperty(String propertyName, float value);
-    IStateStyle add(FloatProperty property, int value);
-    IStateStyle add(FloatProperty property, int value, long flag);
-    IStateStyle add(FloatProperty property, float value);
-    IStateStyle add(FloatProperty property, float value, long flag);
-    IStateStyle add(String propertyName, int value);
-    IStateStyle add(String propertyName, int value, long flag);
-    IStateStyle add(String propertyName, float value);
-    IStateStyle add(String propertyName, float value, long flag);
-    IStateStyle setConfig(AnimConfig config, FloatProperty... properties);
-    /**
-     * @deprecated
-     */
-    IStateStyle setEase(EaseManager.EaseStyle ease, FloatProperty... properties);
-    /**
-     * @deprecated
-     */
-    IStateStyle setEase(int style, float... factors);
-    /**
-     * @deprecated
-     */
-    IStateStyle setEase(FloatProperty property, int style, float... factors);
-    IStateStyle setEase(int style, FactorOperator... faOperators);
+    IStateStyle add(FloatProperty floatProperty, float f, long j);
+
+    IStateStyle add(FloatProperty floatProperty, int i);
+
+    IStateStyle add(FloatProperty floatProperty, int i, long j);
+
+    IStateStyle addInitProperty(String str, float f);
+
+    IStateStyle addInitProperty(String str, int i);
+
+    IStateStyle addInitProperty(FloatProperty floatProperty, float f);
+
+    IStateStyle addInitProperty(FloatProperty floatProperty, int i);
+
+    IStateStyle addListener(TransitionListener transitionListener);
+
+    void cancel(AnimState animState);
 
     AnimState getCurrentState();
-    float getPredictValue(FloatProperty property, float... friction);
-    float getPredictFriction(FloatProperty property, float targetValue);
 
-    /**
-     * @hide
-     */
-    IStateStyle setTransitionFlags(long flags, FloatProperty... properties);
+    float getPredictFriction(FloatProperty floatProperty, float f);
+
+    float getPredictValue(FloatProperty floatProperty, float... fArr);
+
+    IStateStyle removeListener(TransitionListener transitionListener);
+
+    IStateStyle set(Object obj);
+
+    IStateStyle setConfig(AnimConfig animConfig, FloatProperty... floatPropertyArr);
+
+    IStateStyle setEase(int i, float... fArr);
+
+    IStateStyle setEase(int i, FactorOperator... factorOperatorArr);
+
+    IStateStyle setEase(FloatProperty floatProperty, int i, float... fArr);
+
+    IStateStyle setEase(EaseManager.EaseStyle easeStyle, FloatProperty... floatPropertyArr);
+
+    IStateStyle setTransitionFlags(long j, FloatProperty... floatPropertyArr);
 }

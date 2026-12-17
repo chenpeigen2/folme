@@ -2,330 +2,411 @@ package org.miui.animation.internal;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.ValueTarget;
 import org.miui.animation.base.AnimConfig;
 import org.miui.animation.base.AnimConfigLink;
 import org.miui.animation.controller.AnimState;
+import org.miui.animation.listener.TransitionListener;
 import org.miui.animation.listener.UpdateInfo;
 import org.miui.animation.property.ColorProperty;
 import org.miui.animation.property.FloatProperty;
+import org.miui.animation.property.IntValueProperty;
 import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.LinkNode;
 import org.miui.animation.utils.LogUtils;
 
-class TransitionInfo extends LinkNode<TransitionInfo> implements DesignReview{
-
-    public static final byte INVALID = -2;
+/* loaded from: classes2.dex */
+class TransitionInfo extends LinkNode<TransitionInfo> implements DesignReview {
+    public static final byte CANCEL = 3;
+    public static final byte END = 4;
     public static final byte INIT = -1;
+    public static final byte INVALID = -2;
     public static final byte PREPARE = 0;
     public static final byte SETUP = 1;
     public static final byte START = 2;
-    public static final byte CANCEL = 3;
-    public static final byte END = 4;
-
     private static final AtomicInteger sIdGenerator = new AtomicInteger();
-
-    public interface IUpdateInfoCreator {
-        @NonNull UpdateInfo getUpdateInfo(FloatProperty property);
-    }
-
-    public final int id = sIdGenerator.incrementAndGet();
-
-    public final IAnimTarget target;
-    public final Object tag;
-
-    public volatile Object key;
-
-    public volatile AnimConfig config = new AnimConfig();
-    @Nullable
-    public volatile AnimState from;
-    @NonNull
-    public volatile AnimState to;
-
-    public byte state = INIT;
-    public long startTime;
+    public List<AnimTask> animTasks;
+    public volatile AnimConfig config;
     public long currentTime;
     public int frameCount;
-    public boolean hasSendNotifyStart;
+
+    @Nullable
+    public volatile AnimState from;
     public boolean hasOnStart;
+    public boolean hasSendNotifyStart;
+    public final int id;
+    public volatile Object key;
+    public Set<TransitionListener> listenerSetForNotify;
+    private final AnimStats mInfoAnimStats;
+    public long startTime;
+    public byte state;
+    public final Object tag;
+    public final IAnimTarget target;
 
+    @NonNull
+    public volatile AnimState to;
     public List<UpdateInfo> updateList;
-    public List<UpdateInfo> updateListForNotify = new ArrayList<>();
+    public List<UpdateInfo> updateListForNotify;
+    public Map<String, UpdateInfo> updateMap;
 
-    public List<AnimTask> animTasks = new ArrayList<>();
-
-    private final AnimStats mInfoAnimStats = new AnimStats();
-
-    static void decreasePrepareCountForDelayAnim(AnimStats animStatsFromTask, AnimStats statsFromInfo,
-                                                 UpdateInfo updateInfo, byte op) {
-        if (op == AnimTask.OP_START
-                && updateInfo.animInfo.delay > 0
-                && animStatsFromTask.prepareCount > 0) {
-            animStatsFromTask.prepareCount--;
-            statsFromInfo.prepareCount--;
-        }
+    public interface IUpdateInfoCreator {
+        @NonNull
+        UpdateInfo getUpdateInfo(FloatProperty floatProperty);
     }
 
-    // trace 1: Scheduler.to -> Scheduler.setup()
-    // trace 2: Scheduler.update -> Scheduler.setup()
-    static void setupAllInfoToTarget(TransitionInfo head) {
-        IAnimTarget target = head.target;
+    public static void decreasePrepareCountForDelayAnim(AnimStats animStats, AnimStats animStats2, UpdateInfo updateInfo, byte b) {
+        int i;
+        if (b != 1 || updateInfo.animInfo.delay <= 0 || (i = animStats.prepareCount) <= 0) {
+            return;
+        }
+        animStats.prepareCount = i - 1;
+        animStats2.prepareCount--;
+    }
+
+    public static void setupAllInfoToTarget(TransitionInfo transitionInfo) {
+        IAnimTarget iAnimTarget = transitionInfo.target;
         do {
-            // 遍历TransitionInfo链表
-            // 对animManager安装TransitionInfo
-            target.animManager.setupTransition(head);
-            head = head.remove();
-        } while (head != null);
+            iAnimTarget.animManager.setupTransition(transitionInfo);
+            transitionInfo = transitionInfo.remove();
+        } while (transitionInfo != null);
     }
 
-    static void tickOnFrame(TransitionInfo info, long deltaNanos) {
-        if (info.frameCount != 0 || info.config.startImmediately) {
-            info.currentTime += deltaNanos;
+    public static void tickOnFrame(TransitionInfo transitionInfo, long j) {
+        if (transitionInfo.frameCount != 0 || transitionInfo.config.startImmediately) {
+            transitionInfo.currentTime += j;
         }
-        info.frameCount++;
+        transitionInfo.frameCount++;
     }
 
-    public TransitionInfo(IAnimTarget target, @Nullable AnimState f, @NonNull AnimState t, AnimConfigLink cLink) {
-        this.target = target;
-        // 因为 f 和 t 可能为临时的state，所以必须通过getState后赋值给from和to，
-        // 临时state需要复制一个新对象用于动画
-        from = getState(f);
-        to = getState(t);
-        tag = to.getTag();
-        if (t.needDuplicate) {
-            key = tag + String.valueOf(id);
+    public TransitionInfo(IAnimTarget iAnimTarget, @Nullable AnimState animState, @NonNull AnimState animState2, AnimConfigLink animConfigLink) {
+        int iIncrementAndGet = sIdGenerator.incrementAndGet();
+        this.id = iIncrementAndGet;
+        this.config = new AnimConfig();
+        this.state = (byte) -1;
+        this.updateMap = new HashMap();
+        this.updateListForNotify = new ArrayList();
+        this.listenerSetForNotify = new HashSet();
+        this.animTasks = new ArrayList();
+        this.mInfoAnimStats = new AnimStats();
+        this.target = iAnimTarget;
+        this.from = getState(animState);
+        this.to = getState(animState2);
+        Object tag = this.to.getTag();
+        this.tag = tag;
+        if (animState2.needDuplicate) {
+            this.key = tag + String.valueOf(iIncrementAndGet);
         } else {
-            key = tag;
+            this.key = tag;
         }
-        updateList = null;
+        this.updateList = null;
         initValueForColorProperty();
-        config.copy(t.getConfig());
-        if (cLink != null) {
-            cLink.addTo(config);
+        this.config.copy(animState2.getConfig());
+        if (animConfigLink != null) {
+            animConfigLink.addTo(this.config);
         }
-        target.getNotifier().addListeners(id, config);
+        iAnimTarget.getNotifier().addListeners(Integer.valueOf(iIncrementAndGet), this.config);
     }
 
-    private AnimState getState(AnimState state) {
-        if (state != null && state.needDuplicate) {
-            AnimState s = new AnimState();
-            s.set(state);
-            return s;
-        } else {
-            return state;
+    private AnimState getState(AnimState animState) {
+        if (animState == null || !animState.needDuplicate) {
+            return animState;
         }
+        AnimState animState2 = new AnimState();
+        animState2.set(animState);
+        return animState2;
     }
 
     public int getAnimCount() {
-        return to.keySet().size();
+        if (this.state >= 1) {
+            return this.updateMap.size();
+        }
+        return this.to.keySet().size();
     }
 
-    public boolean containsProperty(FloatProperty property) {
-        return to.contains(property);
+    public boolean containsProperty(FloatProperty floatProperty) {
+        return this.to.contains(floatProperty);
+    }
+
+    public boolean containsPropertyInUpdateList(FloatProperty floatProperty) {
+        return this.updateMap.containsKey(floatProperty.getName());
     }
 
     public boolean hasUpdateInfo() {
-        return updateList != null && !updateList.isEmpty();
+        List<UpdateInfo> list = this.updateList;
+        return (list == null || list.isEmpty()) ? false : true;
     }
 
     private void initValueForColorProperty() {
-        if (from == null) {
+        if (this.from == null) {
             return;
         }
-        for (Object key : to.keySet()) {
-            FloatProperty property = to.getTempProperty(key);
-            if (!(property instanceof ColorProperty)) {
-                continue;
-            }
-            double curValue = AnimValueUtils.getValueOfTarget(target, property, Double.MAX_VALUE);
-            if (AnimValueUtils.isValid(curValue)) {
-                continue;
-            }
-            double fv = from.get(target, property);
-            if (AnimValueUtils.isValid(fv)) {
-                target.setIntValue((ColorProperty) property, (int) fv);
+        Iterator<Object> it = this.to.keySet().iterator();
+        while (it.hasNext()) {
+            FloatProperty tempProperty = this.to.getTempProperty(it.next());
+            if ((tempProperty instanceof ColorProperty) && !AnimValueUtils.isValid(AnimValueUtils.getValueOfTarget(this.target, tempProperty, Double.MAX_VALUE))) {
+                double d = this.from.get(this.target, tempProperty);
+                if (AnimValueUtils.isValid(d)) {
+                    this.target.setIntValue((ColorProperty) tempProperty, (int) d);
+                }
             }
         }
     }
 
-    // work in Scheduler thread or PredictTask
-    // trace 1: Scheduler.setup -> TransitionInfo.setupAllInfoToTarget -> AnimManager.setupTransition
-    // trace 2: PredictTask.predictDuration
-    public void initUpdateList(IUpdateInfoCreator creator) {
-        startTime = System.nanoTime();
-        currentTime = startTime;
-        frameCount = 0;
-        AnimState f = from;
-        AnimState t = to;
-        boolean logEnabled = LogUtils.isLogMainEnabled();
-        if (logEnabled) {
-            LogUtils.debug("----- initUpdateList, id=" + id
-                    + ", key=" + key + " " + key.hashCode()
-                    + ", start-t=" + startTime
-                    + ", f = " + f + ", t = " + t
-                    + ", target=" + target
-                    + ", config=" + config
-            );
+    public boolean initUpdateList(IUpdateInfoCreator iUpdateInfoCreator) {
+        boolean z;
+        Iterator<Object> it;
+        double d;
+        boolean z2;
+        Integer num;
+        AnimState animState;
+        IUpdateInfoCreator iUpdateInfoCreator2 = iUpdateInfoCreator;
+        long jNanoTime = System.nanoTime();
+        this.startTime = jNanoTime;
+        this.currentTime = jNanoTime;
+        boolean z3 = false;
+        this.frameCount = 0;
+        AnimState animState2 = this.from;
+        AnimState animState3 = this.to;
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        if (zIsLogMainEnabled) {
+            LogUtils.debug("----- initUpdateList, id=" + this.id + ", key=" + this.key + "@" + this.key.hashCode() + ", start-t=" + this.startTime + ",\nf=" + animState2 + ",\nt=" + animState3 + ",\ntarget=" + this.target + ",\nconfig=" + this.config, new Object[0]);
         }
-        List<UpdateInfo> list = new ArrayList<>();
-        for (Object key: t.keySet()) {
-            FloatProperty property = t.getProperty(key);
-            UpdateInfo update = creator.getUpdateInfo(property);
-            boolean hasSetTo = AnimValueUtils.handleSetToValue(update);
-            if (logEnabled) {
-                LogUtils.debug(" |----- start get",
-                        "update name=" + update.property.getName(),
-                        "id=" + update.hashCode(),
-                        "hasSetTo=" + hasSetTo,
-                        " " + update
-                );
-            }
-            list.add(update);
-            if (update.animInfo.op == AnimTask.OP_FAILED) {
-                update.animInfo.reuse();
-                if (logEnabled) {
-                    LogUtils.debug(" |----- reset",
-                            "update name=" + update.property.getName(),
-                            "id=" + update.hashCode(),
-                            "hasSetTo=" + hasSetTo,
-                            " " + update);
+        ArrayList arrayList = new ArrayList();
+        this.updateMap.clear();
+        Iterator<Object> it2 = animState3.keySet().iterator();
+        while (it2.hasNext()) {
+            FloatProperty property = animState3.getProperty(this.target, it2.next());
+            UpdateInfo updateInfo = iUpdateInfoCreator2.getUpdateInfo(property);
+            boolean zHasFlags = CommonUtils.hasFlags(animState3.getConfigFlags(property), 8L);
+            if (PredictTask.sCreator != iUpdateInfoCreator2 && ((num = updateInfo.preparedTransitionId) == null || num.intValue() != this.id)) {
+                if (!zHasFlags || updateInfo.preparedTransitionId == null) {
+                    animState = animState2;
+                } else {
+                    animState = animState2;
+                    processInitValue(this.target, animState3, property, updateInfo, AnimValueUtils.isValid(AnimValueUtils.getValueOfTarget(this.target, property, updateInfo.animInfo.startValue)), zIsLogMainEnabled);
                 }
-            }
-            update.animInfo.targetValue = t.get(target, property);
-            if (f != null) {
-                if (!hasSetTo) {
-                    update.animInfo.startValue = f.get(target, property);
+                if (zIsLogMainEnabled) {
+                    LogUtils.debug(" |---- init stop ", "update name=" + updateInfo.property.getName(), "id=" + updateInfo.hashCode(), "needInit=" + zHasFlags, "preparedTransitionId=" + updateInfo.preparedTransitionId, " continue");
                 }
+                animState2 = animState;
+                z3 = false;
             } else {
-                double startValue = update.animInfo.startValue;
-                double curValue = AnimValueUtils.getValueOfTarget(
-                        target, property, startValue);
-                boolean isCurValueValid = AnimValueUtils.isValid(curValue);
-                if (isCurValueValid) {
-                    update.animInfo.startValue = curValue;
+                AnimState animState4 = animState2;
+                boolean zHandleSetToValue = AnimValueUtils.handleSetToValue(updateInfo);
+                if (zIsLogMainEnabled) {
+                    StringBuilder sb = new StringBuilder();
+                    z = zIsLogMainEnabled;
+                    sb.append("hasSetTo=");
+                    sb.append(zHandleSetToValue);
+                    LogUtils.debug(" |---- start get", "update name=" + updateInfo.property.getName(), "id=" + updateInfo.hashCode(), "needInit=" + zHasFlags, sb.toString(), " " + updateInfo);
+                } else {
+                    z = zIsLogMainEnabled;
                 }
-                if (CommonUtils.hasFlags(t.getConfigFlags(property), AnimConfig.FLAG_AUTO_INIT)) {
-                    // 如果使用toWithInit接口，会进入以下逻辑
-                    double initValue = t.getInit(target, property);
-                    if (AnimValueUtils.isValid(initValue)) {
-                        if (isCurValueValid) {
-                            if (update.animInfo.op != AnimTask.OP_START && update.animInfo.op != AnimTask.OP_UPDATE) {
-                                // toWithInit-功能1：如果 curValue已经初始化且没有正在进行的动画，则将init值赋值给startValue和value，相当于自动setTo
-                                update.animInfo.value = update.animInfo.startValue = initValue;
-                                if (logEnabled) {
-                                    LogUtils.debug(" |----- force set startValue / value with init when this property is not running, op=" + update.animInfo.op
-                                            + " start-v=init-v=" + initValue + " value=" + curValue);
-                                }
-                            }
-                        } else {
-                            // toWithInit-功能2：如果 curValue没有初始化过，则将init值赋值给startValue
-                            update.animInfo.startValue = initValue;
-                            if (logEnabled) {
-                                LogUtils.debug(" |----- set startValue with init op=" + update.animInfo.op
-                                        + " start-v=init-v=" + initValue + " value=" + curValue);
-                            }
-                        }
+                arrayList.add(updateInfo);
+                this.updateMap.put(property.getName(), updateInfo);
+                if (updateInfo.animInfo.op == 5) {
+                    updateInfo.animInfo.reuse();
+                    if (z) {
+                        LogUtils.debug(" |---- reset", "update name=" + updateInfo.property.getName(), "id=" + updateInfo.hashCode(), " " + updateInfo);
                     }
                 }
-                if (logEnabled) {
-                    LogUtils.debug(" |----- f is null op=" + update.animInfo.op
-                            + " start-v=" + startValue + " value=" + curValue);
+                updateInfo.animInfo.targetValue = animState3.get(this.target, property);
+                if (animState4 != null) {
+                    updateInfo.animInfo.startValue = animState4.get(this.target, property);
+                    it = it2;
+                    zIsLogMainEnabled = z;
+                } else {
+                    double d2 = updateInfo.animInfo.startValue;
+                    double valueOfTarget = AnimValueUtils.getValueOfTarget(this.target, property, d2);
+                    boolean zIsValid = AnimValueUtils.isValid(valueOfTarget);
+                    if (zIsValid) {
+                        updateInfo.animInfo.startValue = valueOfTarget;
+                    }
+                    if (zHasFlags) {
+                        it = it2;
+                        zIsLogMainEnabled = z;
+                        d = d2;
+                        processInitValue(this.target, animState3, property, updateInfo, zIsValid, zIsLogMainEnabled);
+                    } else {
+                        it = it2;
+                        zIsLogMainEnabled = z;
+                        d = d2;
+                    }
+                    if (zIsLogMainEnabled) {
+                        LogUtils.debug(" |---- f is null op=" + ((int) updateInfo.animInfo.op) + " start-v=" + d + " value=" + valueOfTarget, new Object[0]);
+                    }
                 }
-            }
-            if (update.animInfo.op == AnimTask.OP_FAILED) {
-                update.animInfo.value = update.animInfo.startValue;
-                if (logEnabled) {
-                    LogUtils.debug(" |----- after reset value <= start-v="
-                            + update.animInfo.startValue + " " + update);
+                if (updateInfo.animInfo.op == 5) {
+                    AnimInfo animInfo = updateInfo.animInfo;
+                    animInfo.value = animInfo.startValue;
+                    if (zIsLogMainEnabled) {
+                        LogUtils.debug(" |---- after reset value <= start-v=" + updateInfo.animInfo.startValue + " " + updateInfo, new Object[0]);
+                    }
                 }
-            }
-            if (logEnabled) {
-                LogUtils.debug(" |----- finish get " + hasSetTo
-                        + ", op=" + update.animInfo.op
-                );
+                updateInfo.preparedTransitionId = null;
+                if (zIsLogMainEnabled) {
+                    z2 = false;
+                    LogUtils.debug(" |---- finish get " + zHandleSetToValue + ", op=" + ((int) updateInfo.animInfo.op), new Object[0]);
+                } else {
+                    z2 = false;
+                }
+                it2 = it;
+                z3 = z2;
+                animState2 = animState4;
+                iUpdateInfoCreator2 = iUpdateInfoCreator;
             }
         }
-        refreshTasks(list, true);
+        boolean z4 = z3;
+        if (arrayList.isEmpty()) {
+            return z4;
+        }
+        refreshTasks(arrayList, true);
+        return true;
     }
 
-    // trace: AnimManager.removeSameAnim
-    public void refreshTasks(List<UpdateInfo> newUpdateList, boolean isInit) {
-        updateList = newUpdateList;
-        int animCount = updateList.size();
-        int startPos = 0;
-        int taskCount = animCount / AnimTask.MAX_SINGLE_TASK_SIZE;
-        taskCount = Math.max(1, taskCount);
-        int animCountInTask = (int) Math.ceil((float) animCount / taskCount);
-        // 如果1个 TransitionInfo 中要执行的动画数量超过 AnimTask.MAX_SINGLE_TASK_SIZE
-        // 则平均分配所有动画任务到多个task中
-        // 例：如果info里有6000条updateList，则需要拆分为 30 个AnimTask,每个Task 200个属性动画
-        if (animTasks.size() < taskCount) {
-            // 如果这次需要的taskCount比上次多，则添加task
-            for (int i = animTasks.size(); i < taskCount; i++) {
-                animTasks.add(new AnimTask());
+    public void refreshTasks(List<UpdateInfo> list, boolean z) {
+        boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
+        this.updateList = list;
+        int size = list.size();
+        int iMax = Math.max(1, size / 100);
+        int iCeil = (int) Math.ceil(size / iMax);
+        if (this.animTasks.size() < iMax) {
+            for (int size2 = this.animTasks.size(); size2 < iMax; size2++) {
+                this.animTasks.add(new AnimTask());
             }
         } else {
-            // 如果这次需要的taskCount比上次少，则移除多余的task
-            animTasks.subList(taskCount, animTasks.size()).clear();
+            List<AnimTask> list2 = this.animTasks;
+            list2.subList(iMax, list2.size()).clear();
         }
-        for (AnimTask task : animTasks) {
-            task.info = this;
-            int amount = startPos + animCountInTask > animCount ? animCount - startPos : animCountInTask;
-            task.setup(startPos, amount);
-            if (isInit) {
-                task.animStats.prepareCount = amount;
-            } else {
-                task.updateAnimStats();
+        int i = 0;
+        for (AnimTask animTask : this.animTasks) {
+            animTask.info = this;
+            int i2 = i + iCeil > size ? size - i : iCeil;
+            int i3 = 0;
+            if (this.config.getFocusPropertyCount() > 0) {
+                for (int i4 = i; i4 < i + i2; i4++) {
+                    if (this.config.isFocusPropertyForComplete(this.updateList.get(i4).property)) {
+                        i3++;
+                    }
+                }
             }
-            startPos += amount;
+            if (zIsLogMainEnabled) {
+                LogUtils.debug(" |---- refreshTasks startPos=" + i + " amount=" + i2 + " config.focusCount=" + this.config.getFocusPropertyCount() + " focusCount=" + i3, new Object[0]);
+            }
+            animTask.setup(i, i2, i3);
+            if (z) {
+                animTask.animStats.prepareCount = i2;
+            } else {
+                animTask.updateAnimStats();
+            }
+            i += i2;
         }
     }
 
     public AnimStats getInfoAnimStats() {
-        mInfoAnimStats.clear();
-        for (AnimTask task : animTasks) {
-            AnimStats.add(mInfoAnimStats, task.animStats);
+        this.mInfoAnimStats.clear();
+        Iterator<AnimTask> it = this.animTasks.iterator();
+        while (it.hasNext()) {
+            AnimStats.add(this.mInfoAnimStats, it.next().animStats);
         }
-        return mInfoAnimStats;
+        return this.mInfoAnimStats;
     }
 
-    @Override
+    public static void processInitValue(IAnimTarget iAnimTarget, AnimState animState, FloatProperty floatProperty, UpdateInfo updateInfo, boolean z, boolean z2) {
+        double init = animState.getInit(iAnimTarget, floatProperty);
+        if (z2) {
+            LogUtils.debug(" |---- processInitValue initValue=" + init + " property.name=" + floatProperty.getName() + " isCurValueValid=" + z, new Object[0]);
+        }
+        if (AnimValueUtils.isValid(init)) {
+            if (z) {
+                if (z2) {
+                    LogUtils.debug(" |---- processInitValue target.isIdle()=" + iAnimTarget.isIdle() + " target.isAnimRunning()=" + iAnimTarget.isAnimRunning(new FloatProperty[0]) + " target.isValidFlag()=" + iAnimTarget.isValidFlag(), new Object[0]);
+                }
+                if (iAnimTarget.animManager.isRunningAnimStateContainsProperty(updateInfo.property)) {
+                    return;
+                }
+                AnimInfo animInfo = updateInfo.animInfo;
+                animInfo.setToValue = Double.MAX_VALUE;
+                animInfo.startValue = init;
+                animInfo.value = init;
+                if (floatProperty instanceof IntValueProperty) {
+                    iAnimTarget.setValue(floatProperty, (int) init);
+                } else {
+                    iAnimTarget.setValue(floatProperty, (float) init);
+                }
+                if (z2) {
+                    LogUtils.debug(" |---- processInitValue force set startValue / value with init when this property is not running, op=" + ((int) updateInfo.animInfo.op) + " start-v=init-v=" + init + " value=" + updateInfo.animInfo.value, new Object[0]);
+                    return;
+                }
+                return;
+            }
+            updateInfo.animInfo.startValue = init;
+            if (z2) {
+                LogUtils.debug(" |---- processInitValue set startValue with init op=" + ((int) updateInfo.animInfo.op) + " start-v=init-v=" + init + " value=" + updateInfo.animInfo.value, new Object[0]);
+            }
+        }
+    }
+
     public String toString() {
-        return "TransInfo{" +
-                "id=" + id +
-                ", key=" + key + "@" + key.hashCode() +
-                ", state=" + state +
-                ", propSize=" + to.keySet().size() +
-                ", delay=" + config.delay +
-                ", start-t=" + startTime +
-                ", target=" + (target instanceof ValueTarget ? target.getTargetObject() : target) +
-                ", next=" + next +
-                '}';
+        StringBuilder sb = new StringBuilder();
+        sb.append("TransInfo{id=");
+        sb.append(this.id);
+        sb.append(", key=");
+        sb.append(this.key);
+        sb.append("@");
+        sb.append(this.key.hashCode());
+        sb.append(", state=");
+        sb.append((int) this.state);
+        sb.append(", propSize=");
+        sb.append(this.to.keySet().size());
+        sb.append(", delay=");
+        sb.append(this.config.delay);
+        sb.append(", start-t=");
+        sb.append(this.startTime);
+        sb.append(", target=");
+        IAnimTarget iAnimTarget = this.target;
+        boolean z = iAnimTarget instanceof ValueTarget;
+        Object targetObject = iAnimTarget;
+        if (z) {
+            targetObject = iAnimTarget.getTargetObject();
+        }
+        sb.append(targetObject);
+        sb.append(", next=");
+        sb.append(this.next);
+        sb.append('}');
+        return sb.toString();
     }
 
-    @Override
+    @Override // org.miui.animation.internal.DesignReview
     public String getDesignInfo() {
-        StringBuilder b = new StringBuilder();
-        // info start
-        b.append('{');
-        if (from != null) {
-            b.append("\"").append("fromState").append("\": ");
-            b.append(from.getDesignInfo());
-            b.append(", ");
+        StringBuilder sb = new StringBuilder();
+        sb.append('{');
+        if (this.from != null) {
+            sb.append("\"");
+            sb.append("fromState");
+            sb.append("\": ");
+            sb.append(this.from.getDesignInfo());
+            sb.append(", ");
         }
-        b.append("\"").append("toState").append("\": ");
-        b.append(to.getDesignInfo());
-        b.append(", ");
-        b.append("\"").append("config").append("\": ");
-        b.append(config.getDesignInfo());
-        // info end
-        b.append('}');
-        return b.toString();
+        sb.append("\"");
+        sb.append("toState");
+        sb.append("\": ");
+        sb.append(this.to.getDesignInfo());
+        sb.append(", ");
+        sb.append("\"");
+        sb.append("config");
+        sb.append("\": ");
+        sb.append(this.config.getDesignInfo());
+        sb.append('}');
+        return sb.toString();
     }
 }

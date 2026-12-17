@@ -1,9 +1,6 @@
-/**
- * Copyright (C) 2019, Xiaomi Inc. All rights reserved.
- */
-
 package org.miui.animation.controller;
 
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -15,12 +12,10 @@ import android.view.ViewConfiguration;
 import android.view.ViewParent;
 import android.widget.AbsListView;
 import android.widget.TextView;
-
 import java.lang.ref.WeakReference;
 import java.util.Collection;
 import java.util.Map;
 import java.util.WeakHashMap;
-
 import org.miui.animation.FolmeEase;
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.ITouchStyle;
@@ -29,751 +24,750 @@ import org.miui.animation.base.AnimConfig;
 import org.miui.animation.internal.AnimValueUtils;
 import org.miui.animation.listener.TransitionListener;
 import org.miui.animation.listener.UpdateInfo;
-import org.miui.animation.property.FloatProperty;
 import org.miui.animation.property.ViewProperty;
 import org.miui.animation.property.ViewPropertyExt;
-import org.miui.animation.styles.ForegroundColorStyle;
 import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.LogUtils;
 import org.miui.folme.R;
 
-/**
- * @hide
- */
+/* loaded from: classes2.dex */
 public class FolmeTouch extends FolmeBase implements ITouchStyle {
-
     private static final String ALIAS_TOUCH_DOWN = "touchDown";
     private static final String ALIAS_TOUCH_UP = "touchUp";
     private static final float DEFAULT_SCALE = 0.9f;
     private static final int SCALE_DIS = 10;
-
     private static WeakHashMap<View, InnerViewTouchListener> sTouchRecord = new WeakHashMap<>();
-
-    private FolmeFont mFontStyle;
-    private int mUpWeight, mDownWeight;
-
-    private View.OnClickListener mClickListener;
-    private View.OnLongClickListener mLongClickListener;
-    private int mTouchIndex;
-    private float mDownX, mDownY;
+    private boolean mClearTint;
     private boolean mClickInvoked;
-
+    private View.OnClickListener mClickListener;
+    private TransitionListener mDefListener;
+    private AnimConfig mDownConfig;
+    private int mDownWeight;
+    private float mDownX;
+    private float mDownY;
+    private FolmeFont mFontStyle;
+    private Rect mGlobalBoundInWindow;
     private boolean mIsDown;
-    private Rect mGlobalBoundInWindow = new Rect();
-    private Rect mRootGlobalBoundInWindow = new Rect();
-    private int[] mLocationInScreen = new int[2];
-
-    private Map<TouchType, Boolean> mScaleSetMap = new ArrayMap<>();
-
-    private WeakReference<View> mTouchView;
+    private boolean mIsNoScale;
     private WeakReference<View> mListView;
-
+    private int[] mLocationInScreen;
+    private boolean mLongClickInvoked;
+    private View.OnLongClickListener mLongClickListener;
+    private LongClickTask mLongClickTask;
+    private Rect mRootGlobalBoundInWindow;
     private float mScaleDist;
-
-    private AnimConfig mDownConfig = new AnimConfig();
-    private AnimConfig mUpConfig = new AnimConfig();
-
+    private Map<ITouchStyle.TouchType, Boolean> mScaleSetMap;
     private boolean mSetTint;
-    private boolean mClearTint = false;
-    private boolean mIsNoScale = false;
+    private int mTouchIndex;
+    private WeakReference<View> mTouchView;
+    private AnimConfig mUpConfig;
+    private int mUpWeight;
 
-    private TransitionListener mDefListener = new TransitionListener() {
-        @Override
-        public void onBegin(Object toTag, Collection<UpdateInfo> updateList) {
-            if (toTag.equals(TouchType.DOWN)) {
-                //Todo 时机需要提前,极端情况下up动画来不及更新
-                AnimState.alignState(mState.getState(TouchType.UP), updateList);
+    public FolmeTouch(IAnimTarget... iAnimTargetArr) throws Resources.NotFoundException {
+        super(iAnimTargetArr);
+        this.mGlobalBoundInWindow = new Rect();
+        this.mRootGlobalBoundInWindow = new Rect();
+        this.mLocationInScreen = new int[2];
+        this.mScaleSetMap = new ArrayMap();
+        this.mDownConfig = new AnimConfig();
+        this.mUpConfig = new AnimConfig();
+        this.mClearTint = false;
+        this.mIsNoScale = false;
+        this.mDefListener = new TransitionListener() { // from class: org.miui.animation.controller.FolmeTouch.1
+            @Override // org.miui.animation.listener.TransitionListener
+            public void onBegin(Object obj, Collection<UpdateInfo> collection) {
+                if (obj.equals(ITouchStyle.TouchType.DOWN)) {
+                    AnimState.alignState(FolmeTouch.this.mState.getState(ITouchStyle.TouchType.UP), collection);
+                }
             }
-        }
-    };
-
-    public FolmeTouch(IAnimTarget... targets) {
-        super(targets);
-        initScaleDist(targets.length > 0 ? targets[0] : null);
-
-        FloatProperty propScaleX = ViewProperty.SCALE_X;
-        FloatProperty propScaleY = ViewProperty.SCALE_Y;
-        AnimState upState = new AnimState(TouchType.UP, FolmeTouch.ALIAS_TOUCH_UP);
-        upState.add(propScaleX, 1f).add(propScaleY, 1f);
-        mState.addState(upState);
-        AnimState downState = new AnimState(TouchType.DOWN, FolmeTouch.ALIAS_TOUCH_DOWN);
-        mState.addState(downState);
-
+        };
+        initScaleDist(iAnimTargetArr.length > 0 ? iAnimTargetArr[0] : null);
+        ViewProperty viewProperty = ViewProperty.SCALE_X;
+        ViewProperty viewProperty2 = ViewProperty.SCALE_Y;
+        AnimState animState = new AnimState(ITouchStyle.TouchType.UP, "touchUp");
+        animState.add(viewProperty, 1.0d).add(viewProperty2, 1.0d);
+        this.mState.addState(animState);
+        this.mState.addState(new AnimState(ITouchStyle.TouchType.DOWN, "touchDown"));
         setTintColor();
-
-        mDownConfig.setEase(FolmeEase.spring(0.99f,0.15f));
-        mDownConfig.addListeners(mDefListener);
-
-        mUpConfig.setEase(FolmeEase.spring(0.99f,0.3f))
-                .setSpecial(ViewProperty.ALPHA,
-                        FolmeEase.spring(0.9f,0.2f));
+        this.mDownConfig.setEase(FolmeEase.spring(0.99f, 0.15f));
+        this.mDownConfig.addListeners(this.mDefListener);
+        this.mUpConfig.setEase(FolmeEase.spring(0.99f, 0.3f)).setSpecial(ViewProperty.ALPHA, FolmeEase.spring(0.9f, 0.2f), new float[0]);
     }
 
-    private void setTintColor() {
-        if (mSetTint || mClearTint) {
+    private void setTintColor() throws Resources.NotFoundException {
+        if (this.mSetTint || this.mClearTint) {
             return;
         }
-        int tintColor = Color.argb((int)(255 * 0.08f), 0, 0, 0);
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            View view = (View) target;
-            int colorRes = R.color.miuix_folme_color_touch_tint;
-            tintColor = view.getResources().getColor(colorRes);
+        int iArgb = Color.argb(30, 0, 0, 0);
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            iArgb = ((View) targetObject).getResources().getColor(R.color.miuix_folme_color_touch_tint);
         }
-        FloatProperty propFg = ViewPropertyExt.FOREGROUND;
-        mState.getState(TouchType.DOWN).add(propFg, tintColor);
-        mState.getState(TouchType.UP).add(propFg, 0);
+        ViewPropertyExt.ForegroundProperty foregroundProperty = ViewPropertyExt.FOREGROUND;
+        this.mState.getState(ITouchStyle.TouchType.DOWN).add(foregroundProperty, iArgb);
+        this.mState.getState(ITouchStyle.TouchType.UP).add(foregroundProperty, 0.0d);
     }
 
-    private void initScaleDist(IAnimTarget target) {
-        View view = target instanceof ViewTarget ? ((ViewTarget) target).getTargetObject() : null;
-        if (view != null) {
-            mScaleDist = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
-                    SCALE_DIS, view.getResources().getDisplayMetrics());
+    private void initScaleDist(IAnimTarget iAnimTarget) {
+        View targetObject = iAnimTarget instanceof ViewTarget ? ((ViewTarget) iAnimTarget).getTargetObject() : null;
+        if (targetObject != null) {
+            this.mScaleDist = TypedValue.applyDimension(1, 10.0f, targetObject.getResources().getDisplayMetrics());
         }
     }
 
-    @Override
+    @Override // org.miui.animation.controller.FolmeBase, org.miui.animation.IStateContainer
     public void clean() {
         super.clean();
-        if (mFontStyle != null) {
-            mFontStyle.clean();
+        FolmeFont folmeFont = this.mFontStyle;
+        if (folmeFont != null) {
+            folmeFont.clean();
         }
-        mScaleSetMap.clear();
-        if (mTouchView != null) {
-            resetView(mTouchView);
-            mTouchView = null;
+        this.mScaleSetMap.clear();
+        WeakReference<View> weakReference = this.mTouchView;
+        if (weakReference != null) {
+            resetView(weakReference);
+            this.mTouchView = null;
         }
-        if (mListView != null) {
-            View listView  = resetView(mListView);
-            if (listView != null) {
-                listView.setTag(R.id.miuix_animation_tag_touch_listener, null);
+        WeakReference<View> weakReference2 = this.mListView;
+        if (weakReference2 != null) {
+            View viewResetView = resetView(weakReference2);
+            if (viewResetView != null) {
+                viewResetView.setTag(R.id.miuix_animation_tag_touch_listener, null);
             }
-            mListView = null;
+            this.mListView = null;
         }
         resetTouchStatus();
     }
 
-    private View resetView(WeakReference<View> viewHolder) {
-        View view = viewHolder.get();
+    private View resetView(WeakReference<View> weakReference) {
+        View view = weakReference.get();
         if (view != null) {
             view.setOnTouchListener(null);
         }
         return view;
     }
 
-    public void setFontStyle(FolmeFont style) {
-        mFontStyle = style;
+    public void setFontStyle(FolmeFont folmeFont) {
+        this.mFontStyle = folmeFont;
     }
 
-    @Override
-    public ITouchStyle setTintMode(int mode) {
-        mDownConfig.setTintMode(mode);
-        mUpConfig.setTintMode(mode);
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setTintMode(int i) {
+        this.mDownConfig.setTintMode(i);
+        this.mUpConfig.setTintMode(i);
         return this;
     }
 
-    static boolean isOnTouchView(View view, int[] loc, Rect bound, Rect rootBound, MotionEvent event) {
-        if (view != null) {
-            // 需要考虑分屏和设置分屏等情况，通过获取rootView在屏幕中的位置，
-            // 来结合event的rawX和rawY计算出event在当前Window下的坐标
-            view.getGlobalVisibleRect(bound);
-            View rootView = view.getRootView();
-            if (rootView != null) {
-                rootView.getLocationOnScreen(loc);
-                rootView.getGlobalVisibleRect(rootBound);
-            } else {
-                view.getLocationOnScreen(loc);
-                rootBound.set(bound);
-            }
-            int xInWindow = (int) event.getRawX() - loc[0];
-            int yInWindow = (int) event.getRawY() - loc[1] + rootBound.top;
-            return bound.contains(xInWindow, yInWindow);
+    public static boolean isOnTouchView(View view, int[] iArr, Rect rect, Rect rect2, MotionEvent motionEvent) {
+        if (view == null) {
+            return true;
         }
-        return true;
+        view.getGlobalVisibleRect(rect);
+        View rootView = view.getRootView();
+        if (rootView != null) {
+            rootView.getLocationOnScreen(iArr);
+            rootView.getGlobalVisibleRect(rect2);
+        } else {
+            view.getLocationOnScreen(iArr);
+            rect2.set(rect);
+        }
+        return rect.contains(((int) motionEvent.getRawX()) - iArr[0], (((int) motionEvent.getRawY()) - iArr[1]) + rect2.top);
     }
 
     private boolean setTouchView(View view) {
-        View touchView = mTouchView != null ? mTouchView.get() : null;
-        if (touchView == view) {
+        WeakReference<View> weakReference = this.mTouchView;
+        if ((weakReference != null ? weakReference.get() : null) == view) {
             return false;
         }
-        mTouchView = new WeakReference<>(view);
+        this.mTouchView = new WeakReference<>(view);
         return true;
     }
 
-    @Override
-    public void bindViewOfListItem(final View view, final AnimConfig... config) {
+    @Override // org.miui.animation.ITouchStyle
+    public void bindViewOfListItem(final View view, final AnimConfig... animConfigArr) {
         if (LogUtils.isLogMoreEnable()) {
-            LogUtils.debug("FolmeTouch.bindViewOfListItem for " + view + " trace:" + LogUtils.getStackTrace(5));
+            LogUtils.debug("FolmeTouch.bindViewOfListItem for " + view + LogUtils.getStackTrace(5), new Object[0]);
         }
-        if (!setTouchView(view)) {
+        if (setTouchView(view)) {
+            CommonUtils.runOnPreDraw(view, new Runnable() { // from class: org.miui.animation.controller.FolmeTouch.2
+                @Override // java.lang.Runnable
+                public void run() {
+                    FolmeTouch.this.bindListView(view, false, animConfigArr);
+                }
+            });
+        }
+    }
+
+    @Override // org.miui.animation.ITouchStyle
+    public void ignoreTouchOf(View view) {
+        InnerViewTouchListener innerViewTouchListener = sTouchRecord.get(view);
+        if (innerViewTouchListener == null || !innerViewTouchListener.removeTouch(this)) {
             return;
         }
-        CommonUtils.runOnPreDraw(view, new Runnable() {
-            @Override
-            public void run() {
-                bindListView(view, false, config);
-            }
-        });
+        sTouchRecord.remove(view);
     }
 
-    @Override
-    public void ignoreTouchOf(View view) {
-        InnerViewTouchListener touchListener = sTouchRecord.get(view);
-        if (touchListener != null && touchListener.removeTouch(this)) {
-            sTouchRecord.remove(view);
-        }
+    @Override // org.miui.animation.ITouchStyle
+    public void handleTouchOf(View view, AnimConfig... animConfigArr) {
+        handleTouchOf(view, false, animConfigArr);
     }
 
-    @Override
-    public void handleTouchOf(View view, AnimConfig... config) {
-        handleTouchOf(view, false, config);
+    @Override // org.miui.animation.ITouchStyle
+    public void handleTouchOf(View view, View.OnClickListener onClickListener, AnimConfig... animConfigArr) {
+        doHandleTouchOf(view, onClickListener, null, false, animConfigArr);
     }
 
-    @Override
-    public void handleTouchOf(View view, View.OnClickListener click, AnimConfig... config) {
-        doHandleTouchOf(view, click, null,false, config);
+    @Override // org.miui.animation.ITouchStyle
+    public void handleTouchOf(View view, View.OnClickListener onClickListener, View.OnLongClickListener onLongClickListener, AnimConfig... animConfigArr) {
+        doHandleTouchOf(view, onClickListener, onLongClickListener, false, animConfigArr);
     }
 
-    @Override
-    public void handleTouchOf(View view, View.OnClickListener click,
-            View.OnLongClickListener longClick, AnimConfig... config) {
-        doHandleTouchOf(view, click, longClick, false, config);
+    @Override // org.miui.animation.ITouchStyle
+    public void handleTouchOf(View view, boolean z, AnimConfig... animConfigArr) {
+        doHandleTouchOf(view, null, null, z, animConfigArr);
     }
 
-    @Override
-    public void handleTouchOf(View view, boolean clickListenerSet, AnimConfig... config) {
-        doHandleTouchOf(view, null, null, clickListenerSet, config);
-    }
-
-    @Override
-    public void handleNoScaleTouchOf(View view, AnimConfig... config) {
+    @Override // org.miui.animation.ITouchStyle
+    public void handleNoScaleTouchOf(View view, AnimConfig... animConfigArr) {
         setNoScale(true);
-        handleTouchOf(view, false, config);
+        handleTouchOf(view, false, animConfigArr);
     }
 
-    private void doHandleTouchOf(final View view, View.OnClickListener clickListener,
-                                 View.OnLongClickListener longClick,
-                                 final boolean clickListenerSet, final AnimConfig... config) {
-        setClickAndLongClickListener(clickListener, longClick);
-        handleViewTouch(view, config);
-        Runnable task;
+    private void doHandleTouchOf(final View view, View.OnClickListener onClickListener, View.OnLongClickListener onLongClickListener, final boolean z, final AnimConfig... animConfigArr) {
+        setClickAndLongClickListener(onClickListener, onLongClickListener);
+        handleViewTouch(view, animConfigArr);
         if (setTouchView(view)) {
             if (LogUtils.isLogMainEnabled()) {
-                LogUtils.debug("FolmeTouch.doHandleTouchOf for " + view);
+                LogUtils.debug("FolmeTouch.doHandleTouchOf for " + view, new Object[0]);
             }
-            final boolean isClickable = view.isClickable();
+            final boolean zIsClickable = view.isClickable();
             view.setClickable(true);
-            task = new Runnable() {
-                @Override
+            CommonUtils.runOnPreDraw(view, new Runnable() { // from class: org.miui.animation.controller.FolmeTouch.3
+                @Override // java.lang.Runnable
                 public void run() {
-                    if (!clickListenerSet && bindListView(view, true, config)) {
-                        resetViewTouch(view, isClickable);
+                    if (z || !FolmeTouch.this.bindListView(view, true, animConfigArr)) {
+                        return;
                     }
+                    FolmeTouch.this.resetViewTouch(view, zIsClickable);
                 }
-            };
-            CommonUtils.runOnPreDraw(view, task);
+            });
         }
     }
 
-    private void setClickAndLongClickListener(View.OnClickListener click,
-            View.OnLongClickListener longClick) {
-        View targetView = null;
-        IAnimTarget target = mState.getTarget();
-        if (target instanceof ViewTarget) {
-            targetView = ((ViewTarget) target).getTargetObject();
-        }
-        if (targetView == null) {
+    private void setClickAndLongClickListener(View.OnClickListener onClickListener, View.OnLongClickListener onLongClickListener) {
+        IAnimTarget target = this.mState.getTarget();
+        View targetObject = target instanceof ViewTarget ? ((ViewTarget) target).getTargetObject() : null;
+        if (targetObject == null) {
             return;
         }
-        if (mClickListener != null && click == null) {
-            targetView.setOnClickListener(null);
-        } else if (click != null) {
-            targetView.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    invokeClick(v);
+        if (this.mClickListener != null && onClickListener == null) {
+            targetObject.setOnClickListener(null);
+        } else if (onClickListener != null) {
+            targetObject.setOnClickListener(new View.OnClickListener() { // from class: org.miui.animation.controller.FolmeTouch.4
+                @Override // android.view.View.OnClickListener
+                public void onClick(View view) {
+                    FolmeTouch.this.invokeClick(view);
                 }
             });
         }
-        mClickListener = click;
-        if (mLongClickListener != null && longClick == null) {
-            targetView.setOnLongClickListener(null);
-        } else if (longClick != null) {
-            targetView.setOnLongClickListener(new View.OnLongClickListener() {
-                @Override
-                public boolean onLongClick(View v) {
-                    if (!mLongClickInvoked) {
-                        invokeLongClick(v);
-                        return true;
+        this.mClickListener = onClickListener;
+        if (this.mLongClickListener != null && onLongClickListener == null) {
+            targetObject.setOnLongClickListener(null);
+        } else if (onLongClickListener != null) {
+            targetObject.setOnLongClickListener(new View.OnLongClickListener() { // from class: org.miui.animation.controller.FolmeTouch.5
+                @Override // android.view.View.OnLongClickListener
+                public boolean onLongClick(View view) {
+                    if (FolmeTouch.this.mLongClickInvoked) {
+                        return false;
                     }
-                    return false;
+                    FolmeTouch.this.invokeLongClick(view);
+                    return true;
                 }
             });
         }
-        mLongClickListener = longClick;
+        this.mLongClickListener = onLongClickListener;
     }
 
-    private boolean bindListView(View view, boolean setTouchListener, AnimConfig... config) {
-        ListViewInfo info;
-        if (mState.getTarget() != null && (info = getListViewInfo(view)) != null && info.listView != null) {
-            if (LogUtils.isLogMainEnabled()) {
-                LogUtils.debug("FolmeTouch.handleListViewTouch for " + view);
-            }
-            handleListViewTouch(info.listView, view, setTouchListener, config);
-            return true;
+    /* JADX INFO: Access modifiers changed from: private */
+    public boolean bindListView(View view, boolean z, AnimConfig... animConfigArr) {
+        ListViewInfo listViewInfo;
+        if (this.mState.getTarget() == null || (listViewInfo = getListViewInfo(view)) == null || listViewInfo.listView == null) {
+            return false;
         }
-        return false;
+        if (LogUtils.isLogMainEnabled()) {
+            LogUtils.debug("FolmeTouch.handleListViewTouch for " + view, new Object[0]);
+        }
+        handleListViewTouch(listViewInfo.listView, view, z, animConfigArr);
+        return true;
     }
 
-    private static class ListViewInfo {
-        AbsListView listView;
+    public static class ListViewInfo {
         View itemView;
+        AbsListView listView;
+
+        private ListViewInfo() {
+        }
     }
 
+    /* JADX WARN: Multi-variable type inference failed */
     private ListViewInfo getListViewInfo(View view) {
-        ListViewInfo info = new ListViewInfo();
-        AbsListView listView = null;
-        View itemView = view;
+        AbsListView absListView = null;
+        ListViewInfo listViewInfo = new ListViewInfo();
         ViewParent parent = view.getParent();
-        while (parent != null) {
+        while (true) {
+            if (parent == null) {
+                break;
+            }
             if (parent instanceof AbsListView) {
-                listView = (AbsListView) parent;
+                absListView = (AbsListView) parent;
                 break;
             }
             if (parent instanceof View) {
-                itemView = (View) parent;
+                view = (View) parent;
             }
             parent = parent.getParent();
         }
-        if (listView != null) {
-            mListView = new WeakReference<View>(info.listView);
-            info.listView = listView;
-            info.itemView = itemView;
+        if (absListView != null) {
+            this.mListView = new WeakReference<>(listViewInfo.listView);
+            listViewInfo.listView = absListView;
+            listViewInfo.itemView = view;
         }
-        return info;
+        return listViewInfo;
     }
 
-    public static ListViewTouchListener getListViewTouchListener(AbsListView listView) {
-        return (ListViewTouchListener) listView.getTag(R.id.miuix_animation_tag_touch_listener);
+    public static ListViewTouchListener getListViewTouchListener(AbsListView absListView) {
+        return (ListViewTouchListener) absListView.getTag(R.id.miuix_animation_tag_touch_listener);
     }
 
-    // handle touch event of list item view
-    private void handleListViewTouch(AbsListView listView, View touchView,
-            boolean setTouchListener, final AnimConfig... config) {
-        ListViewTouchListener listener = getListViewTouchListener(listView);
-        if (listener == null) {
-            listener = new ListViewTouchListener(listView);
-            listView.setTag(R.id.miuix_animation_tag_touch_listener, listener);
+    private void handleListViewTouch(AbsListView absListView, View view, boolean z, AnimConfig... animConfigArr) {
+        ListViewTouchListener listViewTouchListener = getListViewTouchListener(absListView);
+        if (listViewTouchListener == null) {
+            listViewTouchListener = new ListViewTouchListener(absListView);
+            absListView.setTag(R.id.miuix_animation_tag_touch_listener, listViewTouchListener);
         }
-        if (setTouchListener) {
-            listView.setOnTouchListener(listener);
+        if (z) {
+            absListView.setOnTouchListener(listViewTouchListener);
         }
-        listener.putListener(touchView, new InnerListViewTouchListener(this, config));
+        listViewTouchListener.putListener(view, new InnerListViewTouchListener(this, animConfigArr));
     }
 
-    private static class InnerListViewTouchListener implements View.OnTouchListener {
-        private WeakReference<FolmeTouch> mFolmeTouchRef;
+    public static class InnerListViewTouchListener implements View.OnTouchListener {
         private AnimConfig[] mConfigs;
+        private WeakReference<FolmeTouch> mFolmeTouchRef;
 
-        InnerListViewTouchListener(FolmeTouch folmeTouch, AnimConfig... configs) {
-            mFolmeTouchRef = new WeakReference<>(folmeTouch);
-            mConfigs = configs;
+        public InnerListViewTouchListener(FolmeTouch folmeTouch, AnimConfig... animConfigArr) {
+            this.mFolmeTouchRef = new WeakReference<>(folmeTouch);
+            this.mConfigs = animConfigArr;
         }
 
-        @Override
-        public boolean onTouch(View v, MotionEvent event) {
-            FolmeTouch folmeTouch = mFolmeTouchRef == null ? null : mFolmeTouchRef.get();
-            if (folmeTouch != null) {
-                if (event == null) {
-                    folmeTouch.onEventUp(mConfigs);
-                } else {
-                    folmeTouch.handleMotionEvent(v, event, mConfigs);
-                }
+        @Override // android.view.View.OnTouchListener
+        public boolean onTouch(View view, MotionEvent motionEvent) throws Resources.NotFoundException {
+            WeakReference<FolmeTouch> weakReference = this.mFolmeTouchRef;
+            FolmeTouch folmeTouch = weakReference == null ? null : weakReference.get();
+            if (folmeTouch == null) {
+                return false;
+            }
+            if (motionEvent == null) {
+                folmeTouch.onEventUp(this.mConfigs);
+                return false;
+            }
+            folmeTouch.handleMotionEvent(view, motionEvent, this.mConfigs);
+            return false;
+        }
+    }
+
+    private void handleViewTouch(View view, AnimConfig... animConfigArr) {
+        InnerViewTouchListener innerViewTouchListener = sTouchRecord.get(view);
+        if (innerViewTouchListener == null) {
+            innerViewTouchListener = new InnerViewTouchListener();
+            sTouchRecord.put(view, innerViewTouchListener);
+        }
+        view.setOnTouchListener(innerViewTouchListener);
+        innerViewTouchListener.addTouch(this, animConfigArr);
+    }
+
+    public static class InnerViewTouchListener implements View.OnTouchListener {
+        private WeakHashMap<FolmeTouch, AnimConfig[]> mTouchMap;
+
+        private InnerViewTouchListener() {
+            this.mTouchMap = new WeakHashMap<>();
+        }
+
+        public void addTouch(FolmeTouch folmeTouch, AnimConfig... animConfigArr) {
+            this.mTouchMap.put(folmeTouch, animConfigArr);
+        }
+
+        public boolean removeTouch(FolmeTouch folmeTouch) {
+            this.mTouchMap.remove(folmeTouch);
+            return this.mTouchMap.isEmpty();
+        }
+
+        @Override // android.view.View.OnTouchListener
+        public boolean onTouch(View view, MotionEvent motionEvent) throws Resources.NotFoundException {
+            for (Map.Entry<FolmeTouch, AnimConfig[]> entry : this.mTouchMap.entrySet()) {
+                entry.getKey().handleMotionEvent(view, motionEvent, entry.getValue());
             }
             return false;
         }
     }
 
-    // handle touch event of normal view
-    private void handleViewTouch(final View view, final AnimConfig... config) {
-        InnerViewTouchListener touchListener = sTouchRecord.get(view);
-        if (touchListener == null) {
-            touchListener = new InnerViewTouchListener();
-            sTouchRecord.put(view, touchListener);
-        }
-        view.setOnTouchListener(touchListener);
-        touchListener.addTouch(this, config);
-    }
-
-    private static class InnerViewTouchListener implements View.OnTouchListener {
-        private WeakHashMap<FolmeTouch, AnimConfig[]> mTouchMap = new WeakHashMap<>();
-
-        void addTouch(FolmeTouch folmeTouch, AnimConfig... configs) {
-            mTouchMap.put(folmeTouch, configs);
-        }
-
-        boolean removeTouch(FolmeTouch folmeTouch) {
-            mTouchMap.remove(folmeTouch);
-            return mTouchMap.isEmpty();
-        }
-
-        @Override
-        public boolean onTouch(View view, MotionEvent event) {
-            for (Map.Entry<FolmeTouch, AnimConfig[]> entry : mTouchMap.entrySet()) {
-                FolmeTouch folmeTouch = entry.getKey();
-                AnimConfig[] configs = entry.getValue();
-                folmeTouch.handleMotionEvent(view, event, configs);
-            }
-            return false;
-        }
-    }
-
-    private void resetViewTouch(View view, boolean isClickable) {
-        view.setClickable(isClickable);
+    /* JADX INFO: Access modifiers changed from: private */
+    public void resetViewTouch(View view, boolean z) {
+        view.setClickable(z);
         view.setOnTouchListener(null);
     }
 
-    public void onMotionEventEx(View view, MotionEvent event, AnimConfig... config) {
-        handleMotionEvent(view, event, config);
+    @Override // org.miui.animation.ITouchStyle
+    public void onMotionEventEx(View view, MotionEvent motionEvent, AnimConfig... animConfigArr) throws Resources.NotFoundException {
+        handleMotionEvent(view, motionEvent, animConfigArr);
     }
 
-    public void onMotionEvent(MotionEvent event) {
-        handleMotionEvent(null, event);
+    @Override // org.miui.animation.ITouchStyle
+    public void onMotionEvent(MotionEvent motionEvent) throws Resources.NotFoundException {
+        handleMotionEvent(null, motionEvent, new AnimConfig[0]);
     }
 
-    private void onEventDown(AnimConfig... config) {
+    private void onEventDown(AnimConfig... animConfigArr) throws Resources.NotFoundException {
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("FolmeTouch.onEventDown");
+            LogUtils.debug("FolmeTouch.onEventDown", new Object[0]);
         }
-        mIsDown = true;
-        touchDown(config);
+        this.mIsDown = true;
+        touchDown(animConfigArr);
     }
 
-    private void onEventMove(MotionEvent event, View view, AnimConfig... config) {
-        if (mIsDown) {
-            if (!isOnTouchView(view, mLocationInScreen, mGlobalBoundInWindow, mRootGlobalBoundInWindow, event)) {
-                touchUp(config);
+    private void onEventMove(MotionEvent motionEvent, View view, AnimConfig... animConfigArr) {
+        if (this.mIsDown) {
+            if (!isOnTouchView(view, this.mLocationInScreen, this.mGlobalBoundInWindow, this.mRootGlobalBoundInWindow, motionEvent)) {
+                touchUp(animConfigArr);
                 resetTouchStatus();
-            } else if (mLongClickTask != null && !isInTouchSlop(view, event)) {
-                mLongClickTask.stop(this);
+            } else {
+                if (this.mLongClickTask == null || isInTouchSlop(view, motionEvent)) {
+                    return;
+                }
+                this.mLongClickTask.stop(this);
             }
         }
     }
 
-    private void onEventUp(AnimConfig... config) {
-        if (mIsDown) {
+    /* JADX INFO: Access modifiers changed from: private */
+    public void onEventUp(AnimConfig... animConfigArr) {
+        if (this.mIsDown) {
             if (LogUtils.isLogMainEnabled()) {
-                LogUtils.debug("FolmeTouch.onEventUp");
+                LogUtils.debug("FolmeTouch.onEventUp", new Object[0]);
             }
-            touchUp(config);
+            touchUp(animConfigArr);
             resetTouchStatus();
         }
     }
 
     private void resetTouchStatus() {
-        if (mLongClickTask != null) {
-            mLongClickTask.stop(this);
+        LongClickTask longClickTask = this.mLongClickTask;
+        if (longClickTask != null) {
+            longClickTask.stop(this);
         }
-        mIsDown = false;
-        mTouchIndex = 0;
-        mDownX = 0;
-        mDownY = 0;
+        this.mIsDown = false;
+        this.mTouchIndex = 0;
+        this.mDownX = 0.0f;
+        this.mDownY = 0.0f;
     }
 
-    private void recordDownEvent(MotionEvent event) {
-        if (mClickListener != null || mLongClickListener != null) {
-            mTouchIndex = event.getActionIndex();
-            mDownX = event.getRawX();
-            mDownY = event.getRawY();
-            mClickInvoked = false;
-            mLongClickInvoked = false;
-            startLongClickTask();
-        }
-    }
-
-    private static final class LongClickTask implements Runnable {
-
-        private WeakReference<FolmeTouch> mTouchRef;
-
-        void start(FolmeTouch touch) {
-            IAnimTarget target = touch.mState.getTarget();
-            if (target instanceof ViewTarget) {
-                View targetView = ((ViewTarget) target).getTargetObject();
-                if (targetView != null) {
-                    mTouchRef = new WeakReference<>(touch);
-                    targetView.postDelayed(this, ViewConfiguration.getLongPressTimeout());
-                }
-            }
-        }
-
-        void stop(FolmeTouch touch) {
-            IAnimTarget target = touch.mState.getTarget();
-            if (target instanceof ViewTarget) {
-                View targetView = ((ViewTarget) target).getTargetObject();
-                if (targetView != null) {
-                    targetView.removeCallbacks(this);
-                }
-            }
-        }
-
-        @Override
-        public void run() {
-            FolmeTouch touch = mTouchRef.get();
-            IAnimTarget target;
-            if (touch != null && (target = touch.mState.getTarget()) instanceof ViewTarget) {
-                View targetView = (View) target.getTargetObject();
-                if (targetView != null && touch.mLongClickListener != null) {
-                    targetView.performLongClick();
-                    touch.invokeLongClick(targetView);
-                }
-            }
-        }
-    }
-    private LongClickTask mLongClickTask;
-    private boolean mLongClickInvoked;
-
-    private void startLongClickTask() {
-        if (mLongClickListener == null) {
+    private void recordDownEvent(MotionEvent motionEvent) {
+        if (this.mClickListener == null && this.mLongClickListener == null) {
             return;
         }
-        if (mLongClickTask == null) {
-            mLongClickTask = new LongClickTask();
-        }
-        mLongClickTask.start(this);
+        this.mTouchIndex = motionEvent.getActionIndex();
+        this.mDownX = motionEvent.getRawX();
+        this.mDownY = motionEvent.getRawY();
+        this.mClickInvoked = false;
+        this.mLongClickInvoked = false;
+        startLongClickTask();
     }
 
-    private void invokeLongClick(View view) {
-        if (!mLongClickInvoked) {
-            mLongClickInvoked = true;
-            mLongClickListener.onLongClick(view);
-        }
-    }
+    public static final class LongClickTask implements Runnable {
+        private WeakReference<FolmeTouch> mTouchRef;
 
-    private void handleClick(View view, MotionEvent event) {
-        if (mIsDown && mClickListener != null && mTouchIndex == event.getActionIndex()) {
-            IAnimTarget target = mState.getTarget();
-            if (target instanceof ViewTarget && isInTouchSlop(view, event)) {
-                View targetView = ((ViewTarget) target).getTargetObject();
-                targetView.performClick();
-                invokeClick(targetView);
+        private LongClickTask() {
+        }
+
+        public void start(FolmeTouch folmeTouch) {
+            View targetObject;
+            IAnimTarget target = folmeTouch.mState.getTarget();
+            if (!(target instanceof ViewTarget) || (targetObject = ((ViewTarget) target).getTargetObject()) == null) {
+                return;
+            }
+            this.mTouchRef = new WeakReference<>(folmeTouch);
+            targetObject.postDelayed(this, ViewConfiguration.getLongPressTimeout());
+        }
+
+        public void stop(FolmeTouch folmeTouch) {
+            View targetObject;
+            IAnimTarget target = folmeTouch.mState.getTarget();
+            if (!(target instanceof ViewTarget) || (targetObject = ((ViewTarget) target).getTargetObject()) == null) {
+                return;
+            }
+            targetObject.removeCallbacks(this);
+        }
+
+        @Override // java.lang.Runnable
+        public void run() {
+            View view;
+            FolmeTouch folmeTouch = this.mTouchRef.get();
+            if (folmeTouch != null) {
+                IAnimTarget target = folmeTouch.mState.getTarget();
+                if (!(target instanceof ViewTarget) || (view = (View) target.getTargetObject()) == null || folmeTouch.mLongClickListener == null) {
+                    return;
+                }
+                view.performLongClick();
+                folmeTouch.invokeLongClick(view);
             }
         }
     }
 
-    private void invokeClick(View targetView) {
-        if (!mClickInvoked && !mLongClickInvoked) {
-            mClickInvoked = true;
-            mClickListener.onClick(targetView);
+    private void startLongClickTask() {
+        if (this.mLongClickListener == null) {
+            return;
+        }
+        if (this.mLongClickTask == null) {
+            this.mLongClickTask = new LongClickTask();
+        }
+        this.mLongClickTask.start(this);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void invokeLongClick(View view) {
+        if (this.mLongClickInvoked) {
+            return;
+        }
+        this.mLongClickInvoked = true;
+        this.mLongClickListener.onLongClick(view);
+    }
+
+    private void handleClick(View view, MotionEvent motionEvent) {
+        View targetObject;
+        if (this.mIsDown && this.mClickListener != null && this.mTouchIndex == motionEvent.getActionIndex()) {
+            IAnimTarget target = this.mState.getTarget();
+            if ((target instanceof ViewTarget) && isInTouchSlop(view, motionEvent) && (targetObject = ((ViewTarget) target).getTargetObject()) != null) {
+                targetObject.performClick();
+                invokeClick(targetObject);
+            }
         }
     }
 
-    private boolean isInTouchSlop(View view, MotionEvent event) {
-        float x = event.getRawX();
-        float y = event.getRawY();
-        return CommonUtils.getDistance(mDownX, mDownY, x, y) < CommonUtils.getTouchSlop(view);
-    }
-
-    private void handleMotionEvent(View view, MotionEvent event, AnimConfig... config) {
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                recordDownEvent(event);
-                onEventDown(config);
-                break;
-            case MotionEvent.ACTION_MOVE:
-                onEventMove(event, view, config);
-                break;
-            case MotionEvent.ACTION_UP:
-                handleClick(view, event);
-            default:
-                onEventUp(config);
-                break;
+    /* JADX INFO: Access modifiers changed from: private */
+    public void invokeClick(View view) {
+        if (this.mClickInvoked || this.mLongClickInvoked) {
+            return;
         }
+        this.mClickInvoked = true;
+        this.mClickListener.onClick(view);
     }
 
-    @Override
-    public ITouchStyle useVarFont(TextView view, int fontType, int fromFontWeight, int toFontWeight) {
-        if (mFontStyle != null) {
-            mUpWeight = fromFontWeight;
-            mDownWeight = toFontWeight;
-            mFontStyle.useAt(view, fontType, fromFontWeight);
+    private boolean isInTouchSlop(View view, MotionEvent motionEvent) {
+        return CommonUtils.getDistance(this.mDownX, this.mDownY, motionEvent.getRawX(), motionEvent.getRawY()) < ((double) CommonUtils.getTouchSlop(view));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public void handleMotionEvent(View view, MotionEvent motionEvent, AnimConfig... animConfigArr) throws Resources.NotFoundException {
+        int actionMasked = motionEvent.getActionMasked();
+        if (actionMasked == 0) {
+            recordDownEvent(motionEvent);
+            onEventDown(animConfigArr);
+            return;
+        }
+        if (actionMasked == 1) {
+            handleClick(view, motionEvent);
+        } else if (actionMasked == 2) {
+            onEventMove(motionEvent, view, animConfigArr);
+            return;
+        }
+        onEventUp(animConfigArr);
+    }
+
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle useVarFont(TextView textView, int i, int i2, int i3) {
+        FolmeFont folmeFont = this.mFontStyle;
+        if (folmeFont != null) {
+            this.mUpWeight = i2;
+            this.mDownWeight = i3;
+            folmeFont.useAt(textView, i, i2);
         }
         return this;
     }
 
-    @Override
-    public ITouchStyle setAlpha(float alpha, TouchType... type) {
-        mState.getState(getType(type)).add(ViewProperty.ALPHA, alpha);
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setAlpha(float f, ITouchStyle.TouchType... touchTypeArr) {
+        this.mState.getState(getType(touchTypeArr)).add(ViewProperty.ALPHA, f);
         return this;
     }
 
-    @Override
-    public ITouchStyle setScale(float scale, TouchType... type) {
-        TouchType relType = getType(type);
-        mScaleSetMap.put(relType, true);
-        mState.getState(relType)
-                .add(ViewProperty.SCALE_X, scale)
-                .add(ViewProperty.SCALE_Y, scale);
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setScale(float f, ITouchStyle.TouchType... touchTypeArr) {
+        ITouchStyle.TouchType type = getType(touchTypeArr);
+        this.mScaleSetMap.put(type, Boolean.TRUE);
+        double d = f;
+        this.mState.getState(type).add(ViewProperty.SCALE_X, d).add(ViewProperty.SCALE_Y, d);
         return this;
     }
 
-    @Override
-    public ITouchStyle setNoScale(boolean noScale) {
-        mIsNoScale = noScale;
-        if (noScale) {
-            TouchType relType = getType(TouchType.DOWN);
-            mState.getState(relType).remove(ViewProperty.SCALE_X);
-            mState.getState(relType).remove(ViewProperty.SCALE_Y);
-            relType = getType(TouchType.UP);
-            mState.getState(relType).remove(ViewProperty.SCALE_X);
-            mState.getState(relType).remove(ViewProperty.SCALE_Y);
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setNoScale(boolean z) {
+        this.mIsNoScale = z;
+        if (z) {
+            ITouchStyle.TouchType type = getType(ITouchStyle.TouchType.DOWN);
+            AnimState state = this.mState.getState(type);
+            ViewProperty viewProperty = ViewProperty.SCALE_X;
+            state.remove(viewProperty);
+            AnimState state2 = this.mState.getState(type);
+            ViewProperty viewProperty2 = ViewProperty.SCALE_Y;
+            state2.remove(viewProperty2);
+            ITouchStyle.TouchType type2 = getType(ITouchStyle.TouchType.UP);
+            this.mState.getState(type2).remove(viewProperty);
+            this.mState.getState(type2).remove(viewProperty2);
         }
         return this;
     }
 
-    private boolean isScaleSet(TouchType type) {
-        return Boolean.TRUE.equals(mScaleSetMap.get(type));
+    private boolean isScaleSet(ITouchStyle.TouchType touchType) {
+        return Boolean.TRUE.equals(this.mScaleSetMap.get(touchType));
     }
 
-    private TouchType getType(TouchType... type) {
-        return type.length > 0 ? type[0] : TouchType.DOWN;
+    private ITouchStyle.TouchType getType(ITouchStyle.TouchType... touchTypeArr) {
+        return touchTypeArr.length > 0 ? touchTypeArr[0] : ITouchStyle.TouchType.DOWN;
     }
 
-    @Override
+    @Override // org.miui.animation.ITouchStyle
     public ITouchStyle clearTintColor() {
-        mClearTint = true;
-        FloatProperty propFg = ViewPropertyExt.FOREGROUND;
-        mState.getState(TouchType.DOWN).remove(propFg);
-        mState.getState(TouchType.UP).remove(propFg);
+        this.mClearTint = true;
+        ViewPropertyExt.ForegroundProperty foregroundProperty = ViewPropertyExt.FOREGROUND;
+        this.mState.getState(ITouchStyle.TouchType.DOWN).remove(foregroundProperty);
+        this.mState.getState(ITouchStyle.TouchType.UP).remove(foregroundProperty);
         return this;
     }
 
-    @Override
-    public ITouchStyle setTouchRect(RectF touchRect, TouchRectGravity rectGravity) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect, touchRect);
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_gravity, rectGravity);
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_location_mode,
-                ForegroundColorStyle.MIUIX_TOUCH_RECT_LOCATION_MODE_RELATIVE);
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setTouchRect(RectF rectF, ITouchStyle.TouchRectGravity touchRectGravity) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect, rectF);
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_gravity, touchRectGravity);
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_location_mode, 4104);
         return this;
     }
 
-    @Override
-    public ITouchStyle setTouchPadding(float left, float top, float right, float bottom) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_padding_rect, new RectF(left, top, right, bottom));
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_location_mode,
-                ForegroundColorStyle.MIUIX_TOUCH_RECT_LOCATION_MODE_PADDING);
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setTouchPadding(float f, float f2, float f3, float f4) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_padding_rect, new RectF(f, f2, f3, f4));
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_location_mode, 4);
         return this;
     }
 
-    @Override
-    public ITouchStyle setTouchRadius(float Radius) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, Radius);
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setTouchRadius(float f) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, Float.valueOf(f));
         return this;
     }
 
-    @Override
-    public ITouchStyle setTouchRadius(float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, new RectF(topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius));
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setTouchRadius(float f, float f2, float f3, float f4) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, new RectF(f, f2, f3, f4));
         return this;
     }
 
-    @Override
-    public ITouchStyle setTint(int color) {
-        mSetTint = true;
-        mClearTint = color == 0 ? true : false;
-        mState.getState(TouchType.DOWN).add(ViewPropertyExt.FOREGROUND, color);
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setTint(int i) {
+        this.mSetTint = true;
+        this.mClearTint = i == 0;
+        this.mState.getState(ITouchStyle.TouchType.DOWN).add(ViewPropertyExt.FOREGROUND, i);
         return this;
     }
 
-    @Override
-    public ITouchStyle setTint(float a, float r, float g, float b) {
-        return setTint(Color.argb((int) (a * 255),
-                (int) (r * 255), (int)(g * 255), (int)(b * 255)));
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setTint(float f, float f2, float f3, float f4) {
+        return setTint(Color.argb((int) (f * 255.0f), (int) (f2 * 255.0f), (int) (f3 * 255.0f), (int) (f4 * 255.0f)));
     }
 
-    @Override
-    public ITouchStyle setBackgroundColor(int color) {
-        FloatProperty propBg = ViewPropertyExt.BACKGROUND;
-        mState.getState(TouchType.DOWN).add(propBg, color);
-        mState.getState(TouchType.UP).add(propBg,
-                (int) AnimValueUtils.getValueOfTarget(mState.getTarget(), propBg, 0));
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setBackgroundColor(int i) {
+        ViewPropertyExt.BackgroundProperty backgroundProperty = ViewPropertyExt.BACKGROUND;
+        this.mState.getState(ITouchStyle.TouchType.DOWN).add(backgroundProperty, i);
+        this.mState.getState(ITouchStyle.TouchType.UP).add(backgroundProperty, (int) AnimValueUtils.getValueOfTarget(this.mState.getTarget(), backgroundProperty, 0.0d));
         return this;
     }
 
-    @Override
-    public ITouchStyle setBackgroundColor(float a, float r, float g, float b) {
-        return setBackgroundColor(Color.argb((int) (a * 255),
-                (int) (r * 255), (int)(g * 255), (int)(b * 255)));
+    @Override // org.miui.animation.ITouchStyle
+    public ITouchStyle setBackgroundColor(float f, float f2, float f3, float f4) {
+        return setBackgroundColor(Color.argb((int) (f * 255.0f), (int) (f2 * 255.0f), (int) (f3 * 255.0f), (int) (f4 * 255.0f)));
     }
 
-    @Override
-    public void touchDown(AnimConfig... config) {
-        setHoverCorner(0f);
+    @Override // org.miui.animation.ITouchStyle
+    public void touchDown(AnimConfig... animConfigArr) throws Resources.NotFoundException {
+        setHoverCorner(0.0f);
         setTintColor();
-        AnimConfig[] configArray = getDownConfig(config);
-        if (mFontStyle != null) {
-            mFontStyle.to(mDownWeight, configArray);
+        AnimConfig[] downConfig = getDownConfig(animConfigArr);
+        FolmeFont folmeFont = this.mFontStyle;
+        if (folmeFont != null) {
+            folmeFont.to(this.mDownWeight, downConfig);
         }
-        AnimState state = mState.getState(TouchType.DOWN);
-        if (!isScaleSet(TouchType.DOWN) && !mIsNoScale) {
-            IAnimTarget target = mState.getTarget();
-            float maxSize = Math.max(target.getValue(ViewProperty.WIDTH),
-                    target.getValue(ViewProperty.HEIGHT));
-            float scaleValue = Math.max((maxSize - mScaleDist) / maxSize, DEFAULT_SCALE);
-            state.add(ViewProperty.SCALE_X, scaleValue)
-                    .add(ViewProperty.SCALE_Y, scaleValue);
+        IFolmeStateStyle iFolmeStateStyle = this.mState;
+        ITouchStyle.TouchType touchType = ITouchStyle.TouchType.DOWN;
+        AnimState state = iFolmeStateStyle.getState(touchType);
+        if (!isScaleSet(touchType) && !this.mIsNoScale) {
+            IAnimTarget target = this.mState.getTarget();
+            float fMax = Math.max(target.getValue(ViewProperty.WIDTH), target.getValue(ViewProperty.HEIGHT));
+            double dMax = Math.max((fMax - this.mScaleDist) / fMax, 0.9f);
+            state.add(ViewProperty.SCALE_X, dMax).add(ViewProperty.SCALE_Y, dMax);
         }
-        mState.to(state, configArray);
+        this.mState.to(state, downConfig);
     }
 
-    @Override
-    public void touchUp(AnimConfig... config) {
-        AnimConfig[] configArray = getUpConfig(config);
-        if (mFontStyle != null) {
-            mFontStyle.to(mUpWeight, configArray);
+    @Override // org.miui.animation.ITouchStyle
+    public void touchUp(AnimConfig... animConfigArr) {
+        AnimConfig[] upConfig = getUpConfig(animConfigArr);
+        FolmeFont folmeFont = this.mFontStyle;
+        if (folmeFont != null) {
+            folmeFont.to(this.mUpWeight, upConfig);
         }
-        mState.to(mState.getState(TouchType.UP), configArray);
+        IFolmeStateStyle iFolmeStateStyle = this.mState;
+        iFolmeStateStyle.to(iFolmeStateStyle.getState(ITouchStyle.TouchType.UP), upConfig);
     }
 
-    @Override
+    @Override // org.miui.animation.controller.FolmeBase, org.miui.animation.ICancelableStyle
     public void cancel() {
         super.cancel();
-        if (mFontStyle != null) {
-            mFontStyle.cancel();
+        FolmeFont folmeFont = this.mFontStyle;
+        if (folmeFont != null) {
+            folmeFont.cancel();
         }
     }
 
-    @Override
-    public void setTouchDown() {
+    @Override // org.miui.animation.ITouchStyle
+    public void setTouchDown() throws Resources.NotFoundException {
         setTintColor();
-        mState.setTo(TouchType.DOWN);
+        this.mState.setTo(ITouchStyle.TouchType.DOWN);
     }
 
-    @Override
+    @Override // org.miui.animation.ITouchStyle
     public void setTouchUp() {
-        mState.setTo(TouchType.UP);
+        this.mState.setTo(ITouchStyle.TouchType.UP);
     }
 
-    private AnimConfig[] getDownConfig(AnimConfig... config) {
-        return CommonUtils.mergeArray(config, mDownConfig);
+    private AnimConfig[] getDownConfig(AnimConfig... animConfigArr) {
+        return (AnimConfig[]) CommonUtils.mergeArray(animConfigArr, this.mDownConfig);
     }
 
-    private AnimConfig[] getUpConfig(AnimConfig... config) {
-        return CommonUtils.mergeArray(config, mUpConfig);
+    private AnimConfig[] getUpConfig(AnimConfig... animConfigArr) {
+        return (AnimConfig[]) CommonUtils.mergeArray(animConfigArr, this.mUpConfig);
     }
 
-    private void setTargetValue(int animationId, Object obj) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            ((View) target).setTag(animationId, obj);
+    private void setTargetValue(int i, Object obj) {
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            ((View) targetObject).setTag(i, obj);
         }
     }
 
-    private void setHoverCorner(float radius) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            ((View) target).setTag(org.miui.animation.R.id.miuix_animation_tag_view_hover_corners, radius);
+    private void setHoverCorner(float f) {
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            ((View) targetObject).setTag(org.miui.animation.R.id.miuix_animation_tag_view_hover_corners, Float.valueOf(f));
         }
     }
 }

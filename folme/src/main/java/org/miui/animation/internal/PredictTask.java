@@ -1,135 +1,117 @@
 package org.miui.animation.internal;
 
 import android.animation.TimeInterpolator;
-
+import android.util.Log;
 import java.util.ArrayList;
-import java.util.List;
-
+import java.util.Iterator;
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.base.AnimConfig;
 import org.miui.animation.base.AnimConfigLink;
-import org.miui.animation.base.AnimSpecialConfig;
 import org.miui.animation.controller.AnimState;
+import org.miui.animation.internal.TransitionInfo;
 import org.miui.animation.listener.UpdateInfo;
 import org.miui.animation.physics.PhysicsOperator;
 import org.miui.animation.property.FloatProperty;
-import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.EaseManager;
 
-/**
- * @hide
- */
+/* loaded from: classes2.dex */
 public class PredictTask {
-
-    private static final TransitionInfo.IUpdateInfoCreator sCreator = new TransitionInfo.IUpdateInfoCreator() {
-        @Override
-        public UpdateInfo getUpdateInfo(FloatProperty property) {
-            return new UpdateInfo(property);
+    static final TransitionInfo.IUpdateInfoCreator sCreator = new TransitionInfo.IUpdateInfoCreator() { // from class: org.miui.animation.internal.PredictTask.1
+        @Override // org.miui.animation.internal.TransitionInfo.IUpdateInfoCreator
+        public UpdateInfo getUpdateInfo(FloatProperty floatProperty) {
+            return new UpdateInfo(floatProperty);
         }
     };
 
-    public static long predictDuration(IAnimTarget target,
-                                       AnimState from, AnimState to, AnimConfigLink configLink) {
-        TransitionInfo transInfo = new TransitionInfo(target, from, to, configLink);
-        transInfo.initUpdateList(sCreator);
-        long deltaTNanos = AndroidEngine.MAX_DELTA;
-        double deltaMs = (double) deltaTNanos / CommonUtils.UNIT_MILLIS_SECOND;
-        long totalTNanos = deltaTNanos;
-        do {
-            for (AnimTask task : transInfo.animTasks) {
-                AnimTaskStackRunner.doAnimationFrame(task, totalTNanos, deltaTNanos, 1, deltaMs, false);
+    public static long predictDuration(IAnimTarget iAnimTarget, AnimState animState, AnimState animState2, AnimConfigLink animConfigLink) {
+        TransitionInfo transitionInfo = new TransitionInfo(iAnimTarget, animState, animState2, animConfigLink);
+        transitionInfo.initUpdateList(sCreator);
+        if (transitionInfo.animTasks.isEmpty()) {
+            Log.w("miuix_anim", "warning!! predictDuration failed! info " + transitionInfo + " trace:" + Log.getStackTraceString(new Throwable()));
+            return 0L;
+        }
+        double d = 16666666 / 1.0E9d;
+        long j = 16666666;
+        while (true) {
+            Iterator<AnimTask> it = transitionInfo.animTasks.iterator();
+            while (it.hasNext()) {
+                AnimTaskStackRunner.doAnimationFrame(it.next(), j, 16666666L, 1, d, false);
             }
-            AnimStats infoAnimStats = transInfo.getInfoAnimStats();
-            if (infoAnimStats.isRunning()) {
-                totalTNanos += deltaTNanos;
-            } else {
-                break;
+            if (!transitionInfo.getInfoAnimStats().isRunning()) {
+                AnimTaskStackRunner.animDataLocal.remove();
+                return (long) (j / 1000000.0d);
             }
-        } while (true);
-        return totalTNanos;
+            j += 16666666;
+        }
     }
 
-    public static double predictNextValue(IAnimTarget target, AnimState state, FloatProperty property, AnimConfig config) {
-        double nextValue = Double.MAX_VALUE;
-        AnimSpecialConfig sc = config.getSpecialConfig(property);
-        EaseManager.EaseStyle ease = AnimConfigUtils.getEase(state.getConfig(), sc);
-        float value = target.getValue(property);
-        double currentVlocity = target.getVelocity(property);
-        List<TransitionInfo> mTransList = new ArrayList<>();
-        List<UpdateInfo> updateList = new ArrayList<>();
-        target.animManager.addToTransitionInfoList(mTransList);
-
-        UpdateInfo updateInfo = null;
-        for (TransitionInfo info : mTransList) {
-            // 直接遍历 info.updateList 会影响性能
-            updateList.clear();
-            updateList.addAll(info.updateList);
-            if (info.containsProperty(property)) {
-                updateInfo = UpdateInfo.findBy(info.updateList, property);
+    public static double predictNextValue(IAnimTarget iAnimTarget, AnimState animState, FloatProperty floatProperty, AnimConfig animConfig) {
+        AndroidEngine inst;
+        EaseManager.EaseStyle ease = AnimConfigUtils.getEase(animState.getConfig(), animConfig.getSpecialConfig(floatProperty));
+        float value = iAnimTarget.getValue(floatProperty);
+        double velocity = iAnimTarget.getVelocity(floatProperty);
+        ArrayList<TransitionInfo> arrayList = new ArrayList();
+        ArrayList arrayList2 = new ArrayList();
+        iAnimTarget.animManager.addToTransitionInfoList(arrayList);
+        UpdateInfo updateInfoFindBy = null;
+        for (TransitionInfo transitionInfo : arrayList) {
+            arrayList2.clear();
+            arrayList2.addAll(transitionInfo.updateList);
+            if (transitionInfo.containsPropertyInUpdateList(floatProperty)) {
+                updateInfoFindBy = UpdateInfo.findBy(transitionInfo.updateList, floatProperty);
             }
         }
-        if (updateInfo != null) {
-            double delta = (double) AndroidEngine.getInst().getAverageDeltaNanos() / CommonUtils.UNIT_MILLIS_SECOND;
-            if (EaseManager.isPhysicsStyle(ease.style) && ease.parameters != null) {
-                PhysicsOperator op = FolmeCore.getPhyOperator(ease.style);
-                if (AnimValueUtils.isInvalid(updateInfo.animInfo.targetValue)) {
-                    return nextValue;
-                }
-
-                double velocity = op.updateVelocity(currentVlocity,
-                        ease.parameters[0],
-                        ease.parameters[1],
-                        delta, updateInfo.animInfo.targetValue, value);
-                nextValue = value + (currentVlocity + velocity) * 0.5f * delta;
-            } else {
-                EaseManager.InterpolateEaseStyle interpolateEase = (EaseManager.InterpolateEaseStyle) ease;
-                TimeInterpolator interpolator = EaseManager.getInterpolator(interpolateEase);
-                long totalTime = System.currentTimeMillis() - updateInfo.animInfo.startTime + (long) delta;
-                if (totalTime < interpolateEase.duration) {
-                    nextValue = interpolator.getInterpolation((float) totalTime / (float) interpolateEase.duration);
-                } else {
-                    nextValue = updateInfo.animInfo.targetValue;
-                }
+        if (updateInfoFindBy == null || (inst = AndroidEngine.getInst()) == null) {
+            return Double.MAX_VALUE;
+        }
+        double averageDeltaNanos = inst.getAverageDeltaNanos() / 1.0E9d;
+        if (EaseManager.isPhysicsStyle(ease.style) && ease.parameters != null) {
+            PhysicsOperator phyOperator = FolmeCore.getPhyOperator(ease.style);
+            if (AnimValueUtils.isInvalid(updateInfoFindBy.animInfo.targetValue)) {
+                return Double.MAX_VALUE;
+            }
+            double[] dArr = ease.parameters;
+            double d = value;
+            return d + ((velocity + phyOperator.updateVelocity(velocity, dArr[0], dArr[1], averageDeltaNanos, updateInfoFindBy.animInfo.targetValue, d)) * 0.5d * averageDeltaNanos);
+        }
+        EaseManager.InterpolateEaseStyle interpolateEaseStyle = (EaseManager.InterpolateEaseStyle) ease;
+        TimeInterpolator interpolator = EaseManager.getInterpolator(interpolateEaseStyle);
+        long jCurrentTimeMillis = System.currentTimeMillis();
+        AnimInfo animInfo = updateInfoFindBy.animInfo;
+        long j = (jCurrentTimeMillis - animInfo.startTime) + ((long) averageDeltaNanos);
+        if (interpolator != null) {
+            if (j < interpolateEaseStyle.duration) {
+                return interpolator.getInterpolation((float) j / (float) interpolateEaseStyle.duration);
             }
         }
-
-        return nextValue;
+        return animInfo.targetValue;
     }
 
-    public static double predictNextVelocity(IAnimTarget target, AnimState state, FloatProperty property, AnimConfig config) {
-        double nextVelocity = Double.MAX_VALUE;
-        AnimSpecialConfig sc = config.getSpecialConfig(property);
-        EaseManager.EaseStyle ease = AnimConfigUtils.getEase(state.getConfig(), sc);
-        float value = target.getValue(property);
-        double currentVelocity = target.getVelocity(property);
-        List<TransitionInfo> mTransList = new ArrayList<>();
-        List<UpdateInfo> updateList = new ArrayList<>();
-        target.animManager.addToTransitionInfoList(mTransList);
-
-        UpdateInfo updateInfo = null;
-        for (TransitionInfo info : mTransList) {
-            // 直接遍历 info.updateList 会影响性能
-            updateList.clear();
-            updateList.addAll(info.updateList);
-            if (info.containsProperty(property)) {
-                updateInfo = UpdateInfo.findBy(updateList, property);
+    public static double predictNextVelocity(IAnimTarget iAnimTarget, AnimState animState, FloatProperty floatProperty, AnimConfig animConfig) {
+        AndroidEngine inst;
+        EaseManager.EaseStyle ease = AnimConfigUtils.getEase(animState.getConfig(), animConfig.getSpecialConfig(floatProperty));
+        float value = iAnimTarget.getValue(floatProperty);
+        double velocity = iAnimTarget.getVelocity(floatProperty);
+        ArrayList<TransitionInfo> arrayList = new ArrayList();
+        ArrayList arrayList2 = new ArrayList();
+        iAnimTarget.animManager.addToTransitionInfoList(arrayList);
+        UpdateInfo updateInfoFindBy = null;
+        for (TransitionInfo transitionInfo : arrayList) {
+            arrayList2.clear();
+            arrayList2.addAll(transitionInfo.updateList);
+            if (transitionInfo.containsPropertyInUpdateList(floatProperty)) {
+                updateInfoFindBy = UpdateInfo.findBy(arrayList2, floatProperty);
             }
         }
-        if (updateInfo != null) {
-            if (EaseManager.isPhysicsStyle(ease.style) && ease.parameters != null) {
-                double deltaMs = (double) AndroidEngine.getInst().getAverageDeltaNanos() / CommonUtils.UNIT_MILLIS_SECOND;
-                PhysicsOperator op = FolmeCore.getPhyOperator(ease.style);
-                if (AnimValueUtils.isInvalid(updateInfo.animInfo.targetValue)) {
-                    return nextVelocity;
-                }
-                nextVelocity = op.updateVelocity(currentVelocity,
-                        ease.parameters[0],
-                        ease.parameters[1],
-                        deltaMs, updateInfo.animInfo.targetValue, value);
-            } else {
-                //no velocity
-            }
+        if (updateInfoFindBy == null || !EaseManager.isPhysicsStyle(ease.style) || ease.parameters == null || (inst = AndroidEngine.getInst()) == null) {
+            return Double.MAX_VALUE;
         }
-        return nextVelocity;
+        double averageDeltaNanos = inst.getAverageDeltaNanos() / 1.0E9d;
+        PhysicsOperator phyOperator = FolmeCore.getPhyOperator(ease.style);
+        if (AnimValueUtils.isInvalid(updateInfoFindBy.animInfo.targetValue)) {
+            return Double.MAX_VALUE;
+        }
+        double[] dArr = ease.parameters;
+        return phyOperator.updateVelocity(velocity, dArr[0], dArr[1], averageDeltaNanos, updateInfoFindBy.animInfo.targetValue, value);
     }
 }

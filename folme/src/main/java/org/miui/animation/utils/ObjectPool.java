@@ -3,104 +3,98 @@ package org.miui.animation.utils;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-
+import androidx.annotation.Nullable;
 import java.lang.reflect.Constructor;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import org.miui.animation.internal.AndroidEngine;
+import org.miui.animation.internal.FolmeEngine;
 
-import org.miui.animation.Folme;
-
+/* loaded from: classes2.dex */
 public class ObjectPool {
+    private static final long DELAY = 5000;
+    private static final int MAX_POOL_SIZE = 10;
+    private final Map<Class<?>, Cache> mCacheMap = new HashMap();
+    private final FolmeEngine mEngine;
 
     public interface IPoolObject {
         void clear();
     }
 
-    private static final int MAX_POOL_SIZE = 10;
-    private static final long DELAY = 5000;
-    private volatile static Handler sMainHandler;
+    public static class Cache {
+        final Map<Object, Boolean> mCacheRecord;
+        boolean mPendingShrink;
+        final ConcurrentLinkedQueue<Object> pool;
+        final Runnable shrinkTask;
 
-    static {
-        createMainHandler(Folme.getLooper());
-    }
-
-    public static Handler getMainHandler() {
-        return sMainHandler;
-    }
-
-    public static void createMainHandler(Looper looper) {
-        if (looper == null) {
-            return;
-        }
-        sMainHandler = new Handler(looper);
-    }
-
-
-    private static class Cache {
-        final ConcurrentLinkedQueue<Object> pool = new ConcurrentLinkedQueue<>();
-        final ConcurrentHashMap<Object, Boolean> mCacheRecord = new ConcurrentHashMap<>();
-        final Runnable shrinkTask = new Runnable() {
-            @Override
-            public void run() {
-                shrink();
-            }
-        };
-
-        <T> T acquireObject(Class<T> clz, Object... args) {
-            Object obj = pool.poll();
-            if (obj != null) {
-                mCacheRecord.remove(System.identityHashCode(obj));
-            } else if (clz != null) {
-                obj = createObject(clz, args);
-            }
-            return (T) obj;
+        private Cache() {
+            this.pool = new ConcurrentLinkedQueue<>();
+            this.mCacheRecord = new HashMap();
+            this.mPendingShrink = false;
+            this.shrinkTask = new Runnable() { // from class: org.miui.animation.utils.ObjectPool.Cache.1
+                @Override // java.lang.Runnable
+                public void run() {
+                    Cache cache = Cache.this;
+                    cache.mPendingShrink = false;
+                    cache.shrink();
+                }
+            };
         }
 
-        void releaseObject(Object obj) {
-            if (mCacheRecord.putIfAbsent(System.identityHashCode(obj), true) != null) {
+        public <T> T acquireObject(Class<T> cls, Object... objArr) {
+            T t = (T) this.pool.poll();
+            if (t == null) {
+                return cls != null ? (T) ObjectPool.createObject(cls, objArr) : t;
+            }
+            this.mCacheRecord.remove(Integer.valueOf(System.identityHashCode(t)));
+            return t;
+        }
+
+        public void releaseObject(@Nullable Handler handler, Object obj) {
+            if (this.mCacheRecord.put(Integer.valueOf(System.identityHashCode(obj)), Boolean.TRUE) != null) {
                 return;
             }
-            pool.add(obj);
-            Handler handler = getMainHandler();
+            this.pool.add(obj);
             if (handler != null) {
-                handler.removeCallbacks(shrinkTask);
-                if (pool.size() > MAX_POOL_SIZE) {
-                    handler.postDelayed(shrinkTask, DELAY);
+                if (this.mPendingShrink) {
+                    handler.removeCallbacks(this.shrinkTask);
+                    this.mPendingShrink = false;
                 }
-            } else {
-                Log.w(CommonUtils.TAG, "ObjectPool.releaseObject handler is null! looper: " + Looper.myLooper());
-                shrinkTask.run();
+                if (this.pool.size() > 10) {
+                    this.mPendingShrink = true;
+                    handler.postDelayed(this.shrinkTask, 5000L);
+                    return;
+                }
+                return;
             }
+            this.mPendingShrink = false;
+            Log.w("miuix_anim", "ObjectPool.releaseObject handler is null! looper: " + Looper.myLooper());
+            this.shrinkTask.run();
         }
 
-        void shrink() {
-            while (pool.size() > MAX_POOL_SIZE) {
-                Object obj = pool.poll();
-                if (obj == null) {
-                    break;
-                }
-                mCacheRecord.remove(System.identityHashCode(obj));
+        public void shrink() {
+            Object objPoll;
+            while (this.pool.size() > 10 && (objPoll = this.pool.poll()) != null) {
+                this.mCacheRecord.remove(Integer.valueOf(System.identityHashCode(objPoll)));
             }
         }
     }
 
-    private static final ConcurrentHashMap<Class<?>, Cache> sCacheMap
-            = new ConcurrentHashMap<>();
-
-    private ObjectPool() {}
-
-    public static <T> T acquire(final Class<T> clz, Object... args) {
-        Cache cache = getObjectCache(clz, true);
-        return cache.acquireObject(clz, args);
+    public ObjectPool(FolmeEngine folmeEngine) {
+        this.mEngine = folmeEngine;
     }
 
-    public static void release(Object obj) {
+    public static <T> T acquire(ObjectPool objectPool, Class<T> cls, Object... objArr) {
+        return (T) getObjectCache(objectPool, cls, true).acquireObject(cls, objArr);
+    }
+
+    public static void release(ObjectPool objectPool, Object obj) {
         if (obj == null) {
             return;
         }
-        Class<?> clz = obj.getClass();
+        Class<?> cls = obj.getClass();
         if (obj instanceof IPoolObject) {
             ((IPoolObject) obj).clear();
         } else if (obj instanceof Collection) {
@@ -108,35 +102,36 @@ public class ObjectPool {
         } else if (obj instanceof Map) {
             ((Map) obj).clear();
         }
-        Cache cache = getObjectCache(clz, false);
-        if (cache != null) {
-            cache.releaseObject(obj);
+        Cache objectCache = getObjectCache(objectPool, cls, false);
+        if (objectCache != null) {
+            FolmeEngine folmeEngine = objectPool.mEngine;
+            objectCache.releaseObject(folmeEngine instanceof AndroidEngine ? ((AndroidEngine) folmeEngine).getHandler() : null, obj);
         }
     }
 
-    private static Cache getObjectCache(Class<?> clz, boolean create) {
-        Cache cache = sCacheMap.get(clz);
-        if (cache == null && create) {
-            cache = new Cache();
-            Cache prev = sCacheMap.putIfAbsent(clz, cache);
-            cache = prev != null ? prev : cache;
+    private static Cache getObjectCache(ObjectPool objectPool, Class<?> cls, boolean z) {
+        Cache cache = objectPool.mCacheMap.get(cls);
+        if (cache != null || !z) {
+            return cache;
         }
-        return cache;
+        Cache cache2 = new Cache();
+        Cache cachePut = objectPool.mCacheMap.put(cls, cache2);
+        return cachePut != null ? cachePut : cache2;
     }
 
-    private static Object createObject(Class<?> clz, Object... args) {
+    /* JADX INFO: Access modifiers changed from: private */
+    public static Object createObject(Class<?> cls, Object... objArr) throws SecurityException {
         try {
-            Constructor<?>[] ctrs = clz.getDeclaredConstructors();
-            for (Constructor<?> ctr : ctrs) {
-                if (ctr.getParameterTypes().length != args.length) {
-                    continue;
+            for (Constructor<?> constructor : cls.getDeclaredConstructors()) {
+                if (constructor.getParameterTypes().length == objArr.length) {
+                    constructor.setAccessible(true);
+                    return constructor.newInstance(objArr);
                 }
-                ctr.setAccessible(true);
-                return ctr.newInstance(args);
             }
+            return null;
         } catch (Exception e) {
-            Log.w(CommonUtils.TAG, "ObjectPool.createObject failed, clz = " + clz, e);
+            Log.w("miuix_anim", "ObjectPool.createObject failed, clz = " + cls, e);
+            return null;
         }
-        return null;
     }
 }

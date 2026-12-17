@@ -4,25 +4,23 @@ import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-
 import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.FieldManager;
+import org.miui.animation.utils.GenericClassManager;
 
-/**
- * @hide
- */
+/* loaded from: classes2.dex */
 public class ValueTargetObject {
-
-    private Object mTempObj;
     private WeakReference<Object> mRef;
+    private Object mTempObj;
     private FieldManager mFieldManager = new FieldManager();
-    private Map<String, Object> mValueMap = new ConcurrentHashMap<>();
+    private GenericClassManager mClassManager = new GenericClassManager();
+    private Map<String, Object> mValueMap = new ConcurrentHashMap();
 
-    public ValueTargetObject(Object o) {
-        if (CommonUtils.isBuiltInClass(o.getClass())) {
-            mTempObj = o;
+    public ValueTargetObject(Object obj) {
+        if (CommonUtils.isBuiltInClass(obj.getClass())) {
+            this.mTempObj = obj;
         } else {
-            mRef = new WeakReference<>(o);
+            this.mRef = new WeakReference<>(obj);
         }
     }
 
@@ -31,93 +29,103 @@ public class ValueTargetObject {
     }
 
     public Object getRealObject() {
-        return mRef != null ? mRef.get() : mTempObj;
+        WeakReference<Object> weakReference = this.mRef;
+        return weakReference != null ? weakReference.get() : this.mTempObj;
     }
 
-    public <T> boolean setField(Object obj, String name, Class<T> clz, T value) {
-        return mFieldManager.setField(obj, name, clz, value);
+    public <T> boolean setField(Object obj, String str, Class<T> cls, T t) {
+        return this.mFieldManager.setField(obj, str, cls, t);
     }
 
-    public <T> T getField(Object obj, String name, Class<T> clz) {
-        return mFieldManager.getField(obj, name, clz);
+    public <T> T getField(Object obj, String str, Class<T> cls) {
+        return (T) this.mFieldManager.getField(obj, str, cls);
     }
 
-    public boolean containProperty(String propertyName) {
-        return mValueMap.containsKey(propertyName);
+    public Class<?> getGenericClass(FloatProperty floatProperty) {
+        return this.mClassManager.get(floatProperty);
     }
 
-    public double getPropertyValue(String propertyName) {
-        Object value = mValueMap.get(propertyName);
-        if (value == null) {
+    public Class<?> getGenericClass(IIntValueProperty iIntValueProperty) {
+        return this.mClassManager.get(iIntValueProperty);
+    }
+
+    public boolean containProperty(String str) {
+        return this.mValueMap.containsKey(str);
+    }
+
+    public double getPropertyValue(String str) {
+        Object obj = this.mValueMap.get(str);
+        if (obj == null) {
             return Double.MAX_VALUE;
         }
-        if (value instanceof Integer) {
-            return (int) value;
-        } else if (value instanceof Float) {
-            return (float) value;
-        } else if (value instanceof Double) {
-            return (double) value;
+        if (obj instanceof Integer) {
+            return ((Integer) obj).intValue();
+        }
+        if (obj instanceof Float) {
+            return ((Float) obj).floatValue();
+        }
+        if (obj instanceof Double) {
+            return ((Double) obj).doubleValue();
         }
         return Double.MAX_VALUE;
     }
 
-    public <T> T getPropertyValue(String propertyName, Class<T> clz) {
-        Object target = getRealObject();
-        if (target == null || mTempObj == target) {
-            return (T) mValueMap.get(propertyName);
+    public <T> T getPropertyValue(String str, Class<T> cls) {
+        Object realObject = getRealObject();
+        if (realObject == null || this.mTempObj == realObject) {
+            return (T) this.mValueMap.get(str);
         }
-        T value = (T) mValueMap.get(propertyName);
-        return value != null ? value : getField(target, propertyName, clz);
+        T t = (T) this.mValueMap.get(str);
+        return t != null ? t : (T) getField(realObject, str, cls);
     }
 
-    public <T> void setPropertyValue(String propertyName, Class<T> clz, T value) {
-        Object target = getRealObject();
-        if (target == null || mTempObj == target) {
-            mValueMap.put(propertyName, value);
-            return;
-        }
-        if (mValueMap.containsKey(propertyName)
-                || !setField(target, propertyName, clz, value)) {
-            mValueMap.put(propertyName, value);
+    public <T> void setPropertyValue(String str, Class<T> cls, T t) {
+        Object realObject = getRealObject();
+        if (realObject == null || this.mTempObj == realObject) {
+            this.mValueMap.put(str, t);
+        } else if (this.mValueMap.containsKey(str) || !setField(realObject, str, cls, t)) {
+            this.mValueMap.put(str, t);
         }
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null) return false;
-        if (o.getClass() != getClass()) {
-            if (mTempObj != null) return Objects.equals(mTempObj, o);
-            else {
-                Object refObj = getRealObject();
-                if (refObj != null) {
-                    return Objects.equals(refObj, o);
-                }
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null) {
+            return false;
+        }
+        if (obj.getClass() != getClass()) {
+            Object obj2 = this.mTempObj;
+            if (obj2 != null) {
+                return Objects.equals(obj2, obj);
+            }
+            Object realObject = getRealObject();
+            if (realObject != null) {
+                return realObject.equals(obj);
             }
             return false;
-        } else {
-            ValueTargetObject that = (ValueTargetObject) o;
-            if (mTempObj != null) {
-                return Objects.equals(mTempObj, that.mTempObj);
-            }
-            return Objects.equals(getRealObject(), that.getRealObject());
         }
+        ValueTargetObject valueTargetObject = (ValueTargetObject) obj;
+        Object obj3 = this.mTempObj;
+        if (obj3 != null) {
+            return Objects.equals(obj3, valueTargetObject.mTempObj);
+        }
+        return Objects.equals(getRealObject(), valueTargetObject.getRealObject());
     }
 
-    @Override
     public int hashCode() {
-        if (mTempObj != null) {
-            return mTempObj.hashCode();
-        } else {
-            Object obj = getRealObject();
-            if (obj != null) {
-                return obj.hashCode();
-            }
+        Object obj = this.mTempObj;
+        if (obj != null) {
+            return obj.hashCode();
+        }
+        Object realObject = getRealObject();
+        if (realObject != null) {
+            return realObject.hashCode();
         }
         return 0;
     }
 
-    @Override
     public String toString() {
         return "ValueTargetObject@" + hashCode() + "{" + getRealObject() + "}";
     }

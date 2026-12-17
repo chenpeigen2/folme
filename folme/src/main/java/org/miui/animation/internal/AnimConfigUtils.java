@@ -4,45 +4,38 @@ import org.miui.animation.base.AnimConfig;
 import org.miui.animation.base.AnimSpecialConfig;
 import org.miui.animation.utils.EaseManager;
 
-/**
- * @hide
- */
+/* loaded from: classes2.dex */
 public class AnimConfigUtils {
+    private AnimConfigUtils() {
+    }
 
-    private AnimConfigUtils() {}
-
-    static EaseManager.EaseStyle getEase(AnimConfig config, AnimSpecialConfig sc) {
-        EaseManager.EaseStyle ease;
-        if (sc != null && sc.ease != null && sc.ease != AnimConfig.sDefEase) {
-            ease = sc.ease;
-        } else {
-            ease = config.ease;
+    public static EaseManager.EaseStyle getEase(AnimConfig animConfig, AnimSpecialConfig animSpecialConfig) {
+        EaseManager.EaseStyle easeStyle;
+        if (animSpecialConfig == null || (easeStyle = animSpecialConfig.ease) == null || easeStyle == AnimConfig.sDefEase) {
+            easeStyle = animConfig.ease;
         }
-        return ease == null ? AnimConfig.sDefEase : ease;
+        return easeStyle == null ? AnimConfig.sDefEase : easeStyle;
     }
 
-    static long getDelay(AnimConfig config, AnimSpecialConfig sc) {
-        return sc != null ? Math.max(0, sc.delay): 0;
-    }
-
-    static int getTintMode(AnimConfig config, AnimSpecialConfig sc) {
-        return Math.max(config.tintMode, sc != null ? sc.tintMode : AnimConfig.TINT_AUTO);
-    }
-
-    static float getFromSpeed(AnimConfig config, AnimSpecialConfig sc) {
-        if (sc != null && AnimValueUtils.isValid(sc.fromSpeed)) {
-            return sc.fromSpeed;
+    public static long getDelay(AnimConfig animConfig, AnimSpecialConfig animSpecialConfig) {
+        if (animSpecialConfig != null) {
+            return Math.max(0L, animSpecialConfig.delay);
         }
-        return config.fromSpeed;
+        return 0L;
     }
 
-    public static float chooseSpeed(float speed1, float speed2) {
-        if (AnimValueUtils.isInvalid(speed1)) {
-            return speed2;
-        } else if (AnimValueUtils.isInvalid(speed2)) {
-            return speed1;
-        } else {
-            return Math.max(speed1, speed2);
+    public static int getTintMode(AnimConfig animConfig, AnimSpecialConfig animSpecialConfig) {
+        return Math.max(animConfig.tintMode, animSpecialConfig != null ? animSpecialConfig.tintMode : -1);
+    }
+
+    public static float getFromSpeed(AnimConfig animConfig, AnimSpecialConfig animSpecialConfig) {
+        if (animSpecialConfig != null && AnimValueUtils.isValid(animSpecialConfig.fromSpeed)) {
+            return animSpecialConfig.fromSpeed;
         }
+        return animConfig.fromSpeed;
+    }
+
+    public static float chooseSpeed(float f, float f2) {
+        return AnimValueUtils.isInvalid((double) f) ? f2 : AnimValueUtils.isInvalid((double) f2) ? f : Math.max(f, f2);
     }
 }

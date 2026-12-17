@@ -5,37 +5,47 @@ import org.miui.animation.motion.FunctionMotion;
 import org.miui.animation.motion.Motion;
 import org.miui.animation.motion.ScaleMotion;
 
+/* loaded from: classes2.dex */
 public class AccelerateEasing implements SimpleEasing {
     private final double duration;
+    private final double factor;
+
+    @Override // org.miui.animation.easing.SimpleEasing
+    public double startSpeed() {
+        return 0.0d;
+    }
 
     public AccelerateEasing() {
-        this(1.0);
+        this(1.0d);
     }
 
-    public AccelerateEasing(double duration) {
-        if (duration <= 0) {
+    public AccelerateEasing(double d) {
+        if (d <= 0.0d) {
             throw new IllegalArgumentException("duration must be positive");
         }
-        this.duration = duration;
+        this.factor = 1.0d;
+        this.duration = d;
     }
 
-    @Override
+    public AccelerateEasing(double d, double d2) {
+        if (d2 <= 0.0d) {
+            throw new IllegalArgumentException("duration must be positive");
+        }
+        this.factor = Math.max(0.0d, d);
+        this.duration = d2;
+    }
+
+    @Override // org.miui.animation.FolmeEase
     public Motion newMotion() {
-        return new ScaleMotion(new FunctionMotion(new Accelerate()), 1, duration);
+        return new ScaleMotion(new FunctionMotion(new Accelerate(this.factor)), 1.0d, this.duration);
     }
 
-    @Override
+    @Override // org.miui.animation.easing.SimpleEasing
     public final double duration() {
-        return duration;
+        return this.duration;
     }
 
-    @Override
-    public double startSpeed() {
-        return 0;
-    }
-
-    @Override
     public String toString() {
-        return "Accelerate(" + duration + ")";
+        return "Accelerate(" + this.duration + ")";
     }
 }

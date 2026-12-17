@@ -1,503 +1,642 @@
 package org.miui.animation.styles;
 
+import android.graphics.Canvas;
 import android.util.StateSet;
-
 import androidx.annotation.NonNull;
-
-import org.miui.animation.IStateStyle;
+import org.miui.animation.Folme;
+import org.miui.animation.FolmeObject;
 import org.miui.animation.base.AnimConfig;
 import org.miui.animation.controller.AnimState;
 
-public abstract class DrawableStateEffect {
-    public static final int[] STATE_PRESSED = new int[]{android.R.attr.state_pressed};
-    public static final int[] STATE_DRAG_HOVERED = new int[]{android.R.attr.state_drag_hovered};
-    public static final int[] STATE_SELECTED = new int[]{android.R.attr.state_selected};
-    public static final int[] STATE_SELECTED_PRESSED = new int[]{android.R.attr.state_selected, android.R.attr.state_pressed};
-    public static final int[] STATE_HOVERED_ACTIVATED = new int[]{android.R.attr.state_hovered,
-            android.R.attr.state_activated};
-    public static final int[] STATE_HOVERED_SELECTED = new int[]{android.R.attr.state_hovered,
-            android.R.attr.state_selected};
-    public static final int[] STATE_HOVERED_PRESSED = new int[]{android.R.attr.state_hovered,
-            android.R.attr.state_pressed};
-    public static final int[] STATE_HOVERED = new int[]{android.R.attr.state_hovered};
-    public static final int[] STATE_ACTIVATED = new int[]{android.R.attr.state_activated};
-    public static final int[] STATE_ACTIVATED_PRESSED = new int[]{android.R.attr.state_activated, android.R.attr.state_pressed};
-    public static final int[] STATE_CHECKED = new int[]{android.R.attr.state_checked};
-    public static final int[] STATE_HOVERED_CHECKED = new int[]{android.R.attr.state_hovered,
-            android.R.attr.state_checked};
-    public static final int[] STATE_FOCUSED = new int[]{android.R.attr.state_focused};
-    protected boolean mEnableAnim;
-    protected AnimState mNormalState;
-    protected AnimState mHoveredState;
-    protected AnimState mPressedState;
-    protected AnimState mActivatedPressedState;
-    protected AnimState mFocusedState;
-    protected AnimState mActivatedState;
-    protected AnimState mHoveredActivatedState;
-    protected AnimState mHoveredPressedState;
-    protected AnimState mCheckedState;
-    protected AnimState mHoveredCheckedState;
-    protected IStateStyle mFolmeState;
-    
-    private boolean mPressed;
-    private boolean mHovered;
-    private boolean mFocused;
+/* loaded from: classes2.dex */
+public abstract class DrawableStateEffect implements FolmeObject {
     private boolean mActivated;
+    protected AnimState mActivatedPressedState;
+    protected AnimState mActivatedState;
     private boolean mChecked;
+    protected AnimState mCheckedState;
+    protected AnimState mCurrentState;
+    private boolean mDisabled;
+    protected AnimState mDisabledState;
+    protected boolean mEnableAnim;
+    private boolean mFocused;
+    protected AnimState mFocusedState;
+    protected Folme.ObjectFolmeImpl mFolmeAnimator;
+    private boolean mHovered;
+    protected AnimState mHoveredActivatedState;
+    protected AnimState mHoveredCheckedState;
+    protected AnimState mHoveredPressedState;
+    protected AnimState mHoveredState;
+    protected AnimState mNormalState;
+    private boolean mPressed;
+    protected AnimState mPressedState;
+    public static final int[] STATE_PRESSED = {16842919};
+    public static final int[] STATE_DRAG_HOVERED = {16843625};
+    public static final int[] STATE_SELECTED = {16842913};
+    public static final int[] STATE_SELECTED_PRESSED = {16842913, 16842919};
+    public static final int[] STATE_HOVERED_ACTIVATED = {16843623, 16843518};
+    public static final int[] STATE_HOVERED_SELECTED = {16843623, 16842913};
+    public static final int[] STATE_HOVERED_PRESSED = {16843623, 16842919};
+    public static final int[] STATE_HOVERED = {16843623};
+    public static final int[] STATE_ACTIVATED = {16843518};
+    public static final int[] STATE_ACTIVATED_PRESSED = {16843518, 16842919};
+    public static final int[] STATE_CHECKED = {16842912};
+    public static final int[] STATE_HOVERED_CHECKED = {16843623, 16842912};
+    public static final int[] STATE_FOCUSED = {16842908};
+    public static final int[] STATE_ENABLED = {16842910};
+
+    public abstract AnimConfig getActivateEnterConfig();
+
+    public abstract AnimConfig getActivateExitConfig();
+
+    public abstract AnimConfig getDisableEnterConfig();
+
+    public abstract AnimConfig getDisableExitConfig();
+
+    public abstract AnimConfig getHoverEnterConfig();
+
+    public abstract AnimConfig getHoverExitConfig();
+
+    public abstract AnimConfig getNormalEnterConfig();
+
+    public abstract AnimConfig getNormalExitConfig();
+
+    public abstract AnimConfig getPressEnterConfig();
+
+    public abstract AnimConfig getPressExitConfig();
 
     public abstract void initStates();
 
     public abstract void jumpToCurrentState();
 
-    public void setEnableAnim(boolean enableAnim) {
-        mEnableAnim = enableAnim;
+    public abstract void setToActivated();
+
+    public abstract void setToActivatedPressed();
+
+    public abstract void setToChecked();
+
+    public abstract void setToCheckedPressed();
+
+    public abstract void setToDisable();
+
+    public abstract void setToFocused();
+
+    public abstract void setToFocusedPressed();
+
+    public abstract void setToHovered();
+
+    public abstract void setToHoveredActivated();
+
+    public abstract void setToHoveredChecked();
+
+    public abstract void setToHoveredPressed();
+
+    public abstract void setToNormal();
+
+    public abstract void setToPressed();
+
+    public void setEnableAnim(boolean z) {
+        this.mEnableAnim = z;
     }
 
-    protected abstract AnimConfig getHoverEnterConfig();
-    protected abstract AnimConfig getHoverExitConfig();
-    protected abstract AnimConfig getPressEnterConfig();
-    protected abstract AnimConfig getPressExitConfig();
-    protected abstract AnimConfig getActivateEnterConfig();
-    protected abstract AnimConfig getActivateExitConfig();
+    public boolean isAnimEnabled() {
+        return this.mEnableAnim && this.mFolmeAnimator != null;
+    }
 
-    public boolean onStateChange(@NonNull int[] state) {
-        if (StateSet.stateSetMatches(STATE_ACTIVATED_PRESSED, state)
-                || StateSet.stateSetMatches(STATE_SELECTED_PRESSED, state)) {
+    public boolean onStateChange(@NonNull int[] iArr) {
+        boolean zStateSetMatches = StateSet.stateSetMatches(STATE_ENABLED, iArr);
+        if (zStateSetMatches && (StateSet.stateSetMatches(STATE_ACTIVATED_PRESSED, iArr) || StateSet.stateSetMatches(STATE_SELECTED_PRESSED, iArr))) {
             return toActivatedPressedState();
         }
-        if (StateSet.stateSetMatches(STATE_PRESSED, state)
-                || StateSet.stateSetMatches(STATE_DRAG_HOVERED, state)
-                || StateSet.stateSetMatches(STATE_SELECTED, state)) {
+        if (zStateSetMatches && (StateSet.stateSetMatches(STATE_PRESSED, iArr) || StateSet.stateSetMatches(STATE_DRAG_HOVERED, iArr) || StateSet.stateSetMatches(STATE_SELECTED, iArr))) {
             return toPressedState();
         }
-        if (StateSet.stateSetMatches(STATE_FOCUSED, state)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_FOCUSED, iArr)) {
             return toFocusedState();
         }
-        if (StateSet.stateSetMatches(STATE_HOVERED_ACTIVATED, state)
-                || StateSet.stateSetMatches(STATE_HOVERED_SELECTED, state)) {
+        if (zStateSetMatches && (StateSet.stateSetMatches(STATE_HOVERED_ACTIVATED, iArr) || StateSet.stateSetMatches(STATE_HOVERED_SELECTED, iArr))) {
             return toHoveredActivatedState();
         }
-        if (StateSet.stateSetMatches(STATE_HOVERED_PRESSED, state)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_HOVERED_PRESSED, iArr)) {
             return toHoveredPressedState();
         }
-        if (StateSet.stateSetMatches(STATE_HOVERED_CHECKED, state)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_HOVERED_CHECKED, iArr)) {
             return toHoveredCheckedState();
         }
-        if (StateSet.stateSetMatches(STATE_HOVERED, state)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_HOVERED, iArr)) {
             return toHoveredState();
         }
-        if (StateSet.stateSetMatches(STATE_ACTIVATED, state)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_ACTIVATED, iArr)) {
             return toActivatedState();
         }
-        if (StateSet.stateSetMatches(STATE_CHECKED, state)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_CHECKED, iArr)) {
             return toCheckedState();
         }
-        return toNormalState();
+        if (zStateSetMatches) {
+            return toNormalState();
+        }
+        return toDisableState();
     }
 
-    protected abstract void setToNormal();
-    protected abstract void setToPressed();
-    protected abstract void setToActivated();
-    protected abstract void setToActivatedPressed();
-    protected abstract void setToHovered();
-    protected abstract void setToHoveredActivated();
-    protected abstract void setToHoveredPressed();
-    protected abstract void setToHoveredChecked();
-    protected abstract void setToFocused();
-    protected abstract void setToFocusedPressed();
-    protected abstract void setToChecked();
-    protected abstract void setToCheckedPressed();
+    public void draw(@NonNull Canvas canvas) {
+        AnimState animState;
+        if (this.mEnableAnim && this.mFolmeAnimator == null) {
+            Folme.ObjectFolmeImpl objectFolmeImplUse = Folme.use((FolmeObject) this);
+            this.mFolmeAnimator = objectFolmeImplUse;
+            if (objectFolmeImplUse == null || (animState = this.mCurrentState) == null) {
+                return;
+            }
+            objectFolmeImplUse.setTo(animState);
+        }
+    }
 
-    private boolean toPressedState() {
-        if (mPressed) {
-            // still pressed
+    @Override // org.miui.animation.FolmeObject
+    public void setFolmeImpl(Folme.ObjectFolmeImpl objectFolmeImpl) {
+        this.mFolmeAnimator = objectFolmeImpl;
+    }
+
+    @Override // org.miui.animation.FolmeObject
+    public Folme.ObjectFolmeImpl folme() {
+        return this.mFolmeAnimator;
+    }
+
+    public boolean toPressedState() {
+        if (this.mPressed) {
             return false;
         }
-        // enter pressed
-        if (mEnableAnim) {
-            mFolmeState.to(mPressedState, getPressEnterConfig());
+        this.mCurrentState = this.mPressedState;
+        if (isAnimEnabled()) {
+            this.mFolmeAnimator.to(this.mPressedState, getPressEnterConfig());
         } else {
             setToPressed();
         }
-        mPressed = true;
-        mHovered = false;
-        mActivated = false;
-        mFocused = false;
+        this.mPressed = true;
+        this.mHovered = false;
+        this.mActivated = false;
+        this.mFocused = false;
         return true;
     }
 
-    private boolean toActivatedPressedState() {
-        if (mPressed && mActivated) {
-            // still pressed and activated
+    public boolean toActivatedPressedState() {
+        boolean z = this.mPressed;
+        if (z && this.mActivated) {
             return false;
         }
-        if (mPressed) {
-            mActivated = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mActivatedPressedState, getActivateEnterConfig());
+        if (z) {
+            this.mActivated = true;
+            this.mCurrentState = this.mActivatedPressedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mActivatedPressedState, getActivateEnterConfig());
             } else {
                 setToActivatedPressed();
             }
             return true;
         }
-        if (mActivated) {
-            mPressed = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mActivatedPressedState, getActivateEnterConfig());
+        if (this.mActivated) {
+            this.mPressed = true;
+            this.mCurrentState = this.mActivatedPressedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mActivatedPressedState, getActivateEnterConfig());
             } else {
                 setToActivatedPressed();
             }
             return true;
         }
-        mPressed = true;
-        mActivated = true;
-        mHovered = false;
-        mFocused = false;
-        if (mEnableAnim) {
-            mFolmeState.to(mActivatedPressedState, getPressEnterConfig());
+        this.mPressed = true;
+        this.mActivated = true;
+        this.mHovered = false;
+        this.mFocused = false;
+        this.mCurrentState = this.mActivatedPressedState;
+        if (isAnimEnabled()) {
+            this.mFolmeAnimator.to(this.mActivatedPressedState, getPressEnterConfig());
         } else {
             setToActivatedPressed();
         }
         return true;
     }
 
-    private boolean toHoveredActivatedState() {
-        if (mPressed) {
-            // exit pressed
-            mPressed = false;
-            mHovered = true;
-            mActivated = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mHoveredActivatedState, getPressExitConfig());
+    public boolean toHoveredActivatedState() {
+        if (this.mPressed) {
+            this.mPressed = false;
+            this.mHovered = true;
+            this.mActivated = true;
+            this.mCurrentState = this.mHoveredActivatedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mHoveredActivatedState, getPressExitConfig());
             } else {
                 setToHoveredActivated();
             }
             return true;
         }
-        if (mHovered && mActivated) {
-            // still hovered & activated
+        boolean z = this.mHovered;
+        if (z && this.mActivated) {
             return false;
         }
-        if (mHovered) {
-            // enter activated
-            mActivated = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mHoveredActivatedState, getActivateEnterConfig());
+        if (z) {
+            this.mActivated = true;
+            this.mCurrentState = this.mHoveredActivatedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mHoveredActivatedState, getActivateEnterConfig());
             } else {
                 setToHoveredActivated();
             }
             return true;
         }
-        if (mActivated) {
-            // enter hovered
-            mHovered = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mHoveredActivatedState, getHoverEnterConfig());
+        if (this.mActivated) {
+            this.mHovered = true;
+            this.mCurrentState = this.mHoveredActivatedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mHoveredActivatedState, getHoverEnterConfig());
             } else {
                 setToHoveredActivated();
             }
             return true;
         }
-        // enter hover & activated
-        mActivated = true;
-        mHovered = true;
-        if (mEnableAnim) {
-            mFolmeState.to(mHoveredActivatedState, getHoverEnterConfig());
+        this.mActivated = true;
+        this.mHovered = true;
+        this.mCurrentState = this.mHoveredActivatedState;
+        if (isAnimEnabled()) {
+            this.mFolmeAnimator.to(this.mHoveredActivatedState, getHoverEnterConfig());
         } else {
             setToHoveredActivated();
         }
         return true;
     }
 
-    private boolean toHoveredPressedState() {
-        if (mHovered && mPressed) {
-            // still hovered & activated
+    public boolean toHoveredPressedState() {
+        boolean z = this.mHovered;
+        if (z && this.mPressed) {
             return false;
         }
-        if (mActivated) {
-            mActivated = false;
-            mHovered = true;
-            mPressed = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mHoveredPressedState, getHoverEnterConfig());
+        if (this.mActivated) {
+            this.mActivated = false;
+            this.mHovered = true;
+            this.mPressed = true;
+            this.mCurrentState = this.mHoveredPressedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mHoveredPressedState, getHoverEnterConfig());
             } else {
                 setToHoveredPressed();
             }
             return true;
         }
-        if (mPressed) {
-            mHovered = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mHoveredPressedState, getHoverEnterConfig());
+        if (this.mPressed) {
+            this.mHovered = true;
+            this.mCurrentState = this.mHoveredPressedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mHoveredPressedState, getHoverEnterConfig());
             } else {
                 setToHoveredPressed();
             }
             return true;
         }
-        if (mHovered) {
-            mPressed = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mHoveredPressedState, getPressEnterConfig());
+        if (z) {
+            this.mPressed = true;
+            this.mCurrentState = this.mHoveredPressedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mHoveredPressedState, getPressEnterConfig());
             } else {
                 setToHoveredPressed();
             }
             return true;
         }
-        mPressed = true;
-        mHovered = true;
-        if (mEnableAnim) {
-            mFolmeState.to(mHoveredPressedState, getHoverEnterConfig());
+        this.mPressed = true;
+        this.mHovered = true;
+        this.mCurrentState = this.mHoveredPressedState;
+        if (isAnimEnabled()) {
+            this.mFolmeAnimator.to(this.mHoveredPressedState, getHoverEnterConfig());
         } else {
             setToHoveredPressed();
         }
         return true;
     }
 
-    private boolean toHoveredCheckedState() {
-        if (mPressed) {
-            // exit pressed
-            mPressed = false;
-            mHovered = true;
-            mChecked = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mHoveredCheckedState, getPressExitConfig());
+    public boolean toHoveredCheckedState() {
+        if (this.mPressed) {
+            this.mPressed = false;
+            this.mHovered = true;
+            this.mChecked = true;
+            this.mCurrentState = this.mHoveredCheckedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mHoveredCheckedState, getPressExitConfig());
             } else {
                 setToHoveredChecked();
             }
             return true;
         }
-        if (mHovered && mChecked) {
-            // still hovered & checked
+        boolean z = this.mHovered;
+        if (z && this.mChecked) {
             return false;
         }
-        if (mHovered) {
-            // enter activated
-            mChecked = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mHoveredCheckedState, getActivateEnterConfig());
+        if (z) {
+            this.mChecked = true;
+            this.mCurrentState = this.mHoveredCheckedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mHoveredCheckedState, getActivateEnterConfig());
             } else {
                 setToHoveredChecked();
             }
             return true;
         }
-        if (mChecked) {
-            // enter hovered
-            mHovered = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mHoveredCheckedState, getHoverEnterConfig());
+        if (this.mChecked) {
+            this.mHovered = true;
+            this.mCurrentState = this.mHoveredCheckedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mHoveredCheckedState, getHoverEnterConfig());
             } else {
                 setToHoveredChecked();
             }
             return true;
         }
-        // enter hover & checked
-        mChecked = true;
-        mHovered = true;
-        if (mEnableAnim) {
-            mFolmeState.to(mHoveredCheckedState, getHoverEnterConfig());
+        this.mChecked = true;
+        this.mHovered = true;
+        this.mCurrentState = this.mHoveredCheckedState;
+        if (isAnimEnabled()) {
+            this.mFolmeAnimator.to(this.mHoveredCheckedState, getHoverEnterConfig());
         } else {
             setToHoveredChecked();
         }
         return true;
     }
 
-    private boolean toHoveredState() {
-        if (mPressed) {
-            // exit pressed
-            mPressed = false;
-            mActivated = false;
-            mChecked = false;
-            mFocused = false;
-            mHovered = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mHoveredState, getPressExitConfig());
+    public boolean toHoveredState() {
+        if (this.mPressed) {
+            this.mPressed = false;
+            this.mActivated = false;
+            this.mChecked = false;
+            this.mFocused = false;
+            this.mHovered = true;
+            this.mCurrentState = this.mHoveredState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mHoveredState, getPressExitConfig());
             } else {
                 setToHovered();
             }
             return true;
         }
-        if (mHovered) {
-            // still hovered
+        if (this.mHovered) {
             return false;
         }
-        // enter hovered
-        mHovered = true;
-        mActivated = false;
-        mChecked = false;
-        if (mEnableAnim) {
-            mFolmeState.to(mHoveredState, getHoverEnterConfig());
+        this.mHovered = true;
+        this.mActivated = false;
+        this.mChecked = false;
+        this.mCurrentState = this.mHoveredState;
+        if (isAnimEnabled()) {
+            this.mFolmeAnimator.to(this.mHoveredState, getHoverEnterConfig());
         } else {
             setToHovered();
         }
         return true;
     }
 
-    private boolean toFocusedState() {
-        if (mPressed) {
-            // exit pressed
-            mPressed = false;
-            mHovered = false;
-            mActivated = false;
-            mChecked = false;
-            mFocused = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mFocusedState, getPressExitConfig());
+    public boolean toFocusedState() {
+        if (this.mPressed) {
+            this.mPressed = false;
+            this.mHovered = false;
+            this.mActivated = false;
+            this.mChecked = false;
+            this.mFocused = true;
+            this.mCurrentState = this.mFocusedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mFocusedState, getPressExitConfig());
             } else {
                 setToFocused();
             }
             return true;
         }
-        if (mFocused) {
-            // still focused
+        if (this.mFocused) {
             return false;
         }
-        // enter focused
-        mFocused = true;
-        mActivated = false;
-        mChecked = false;
-        if (mEnableAnim) {
-            mFolmeState.to(mFocusedState, getHoverEnterConfig());
+        this.mFocused = true;
+        this.mActivated = false;
+        this.mChecked = false;
+        this.mCurrentState = this.mFocusedState;
+        if (isAnimEnabled()) {
+            this.mFolmeAnimator.to(this.mFocusedState, getHoverEnterConfig());
         } else {
             setToFocused();
         }
         return true;
     }
 
-    private boolean toActivatedState() {
-        if (mPressed) {
-            // exit pressed
-            mPressed = false;
-            mHovered = false;
-            mActivated = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mActivatedState, getPressExitConfig());
+    public boolean toActivatedState() {
+        if (this.mPressed) {
+            this.mPressed = false;
+            this.mHovered = false;
+            this.mActivated = true;
+            this.mCurrentState = this.mActivatedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mActivatedState, getPressExitConfig());
             } else {
                 setToActivated();
             }
             return true;
         }
-        if (mHovered) {
-            // exit hovered (maybe with activated)
-            mHovered = false;
-            mActivated = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mActivatedState, getHoverExitConfig());
+        if (this.mHovered) {
+            this.mHovered = false;
+            this.mActivated = true;
+            this.mCurrentState = this.mActivatedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mActivatedState, getHoverExitConfig());
             } else {
                 setToActivated();
             }
             return true;
         }
-        if (mActivated) {
-            // still activated
+        if (this.mActivated) {
             return false;
         }
-        // enter activated
-        mActivated = true;
-        if (mEnableAnim) {
-            mFolmeState.to(mActivatedState, getActivateEnterConfig());
+        this.mActivated = true;
+        this.mCurrentState = this.mActivatedState;
+        if (isAnimEnabled()) {
+            this.mFolmeAnimator.to(this.mActivatedState, getActivateEnterConfig());
         } else {
             setToActivated();
         }
         return true;
     }
 
-    private boolean toCheckedState() {
-        if (mPressed) {
-            // exit pressed
-            mPressed = false;
-            mHovered = false;
-            mChecked = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mCheckedState, getPressExitConfig());
+    public boolean toCheckedState() {
+        this.mDisabled = false;
+        if (this.mPressed) {
+            this.mPressed = false;
+            this.mHovered = false;
+            this.mChecked = true;
+            this.mCurrentState = this.mCheckedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mCheckedState, getPressExitConfig());
             } else {
                 setToChecked();
             }
             return true;
         }
-        if (mHovered) {
-            // exit hovered (maybe with checked)
-            mHovered = false;
-            mChecked = true;
-            if (mEnableAnim) {
-                mFolmeState.to(mCheckedState, getHoverExitConfig());
+        if (this.mHovered) {
+            this.mHovered = false;
+            this.mChecked = true;
+            this.mCurrentState = this.mCheckedState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mCheckedState, getHoverExitConfig());
             } else {
                 setToChecked();
             }
             return true;
         }
-        if (mChecked) {
-            // still checked
+        if (this.mChecked) {
             return false;
         }
-        // enter checked
-        mChecked = true;
-        if (mEnableAnim) {
-            mFolmeState.to(mCheckedState, getActivateEnterConfig());
+        this.mChecked = true;
+        this.mCurrentState = this.mCheckedState;
+        if (isAnimEnabled()) {
+            this.mFolmeAnimator.to(this.mCheckedState, getActivateEnterConfig());
         } else {
             setToChecked();
         }
         return true;
     }
 
-    private boolean toNormalState() {
-        if (mPressed) {
-            // exit pressed
-            mPressed = false;
-            mHovered = false;
-            mFocused = false;
-            mActivated = false;
-            mChecked = false;
-            if (mEnableAnim) {
-                mFolmeState.to(mNormalState, getPressExitConfig());
+    public boolean toNormalState() {
+        if (this.mDisabled) {
+            this.mDisabled = false;
+            this.mPressed = false;
+            this.mHovered = false;
+            this.mFocused = false;
+            this.mActivated = false;
+            this.mChecked = false;
+            this.mCurrentState = this.mNormalState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mNormalState, getDisableExitConfig());
             } else {
                 setToNormal();
             }
             return true;
         }
-        if (mHovered) {
-            // exit hovered (maybe with activated)
-            mHovered = false;
-            mActivated = false;
-            mChecked = false;
-            if (mEnableAnim) {
-                mFolmeState.to(mNormalState, getHoverExitConfig());
+        if (this.mPressed) {
+            this.mPressed = false;
+            this.mHovered = false;
+            this.mFocused = false;
+            this.mActivated = false;
+            this.mChecked = false;
+            this.mCurrentState = this.mNormalState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mNormalState, getPressExitConfig());
             } else {
                 setToNormal();
             }
             return true;
         }
-        if (mFocused) {
-            // exit hovered (maybe with activated)
-            mFocused = false;
-            mActivated = false;
-            mChecked = false;
-            if (mEnableAnim) {
-                mFolmeState.to(mNormalState, getHoverExitConfig());
+        if (this.mHovered) {
+            this.mHovered = false;
+            this.mActivated = false;
+            this.mChecked = false;
+            this.mCurrentState = this.mNormalState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mNormalState, getHoverExitConfig());
             } else {
                 setToNormal();
             }
             return true;
         }
-        if (mActivated) {
-            // exit activated
-            mActivated = false;
-            if (mEnableAnim) {
-                mFolmeState.to(mNormalState, getActivateExitConfig());
+        if (this.mFocused) {
+            this.mFocused = false;
+            this.mActivated = false;
+            this.mChecked = false;
+            this.mCurrentState = this.mNormalState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mNormalState, getHoverExitConfig());
             } else {
                 setToNormal();
             }
             return true;
         }
-        if (mChecked) {
-            // exit checked
-            mChecked = false;
-            if (mEnableAnim) {
-                mFolmeState.to(mNormalState, getActivateExitConfig());
+        if (this.mActivated) {
+            this.mActivated = false;
+            this.mCurrentState = this.mNormalState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mNormalState, getActivateExitConfig());
             } else {
                 setToNormal();
             }
             return true;
         }
+        if (this.mChecked) {
+            this.mChecked = false;
+            this.mCurrentState = this.mNormalState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mNormalState, getActivateExitConfig());
+            } else {
+                setToNormal();
+            }
+            return true;
+        }
+        this.mCurrentState = this.mNormalState;
         return false;
+    }
+
+    public boolean toDisableState() {
+        this.mDisabled = true;
+        if (this.mPressed) {
+            this.mPressed = false;
+            this.mHovered = false;
+            this.mFocused = false;
+            this.mActivated = false;
+            this.mChecked = false;
+            this.mCurrentState = this.mDisabledState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mDisabledState, getPressExitConfig());
+            } else {
+                setToDisable();
+            }
+            return true;
+        }
+        if (this.mHovered) {
+            this.mHovered = false;
+            this.mActivated = false;
+            this.mChecked = false;
+            this.mCurrentState = this.mDisabledState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mDisabledState, getHoverExitConfig());
+            } else {
+                setToDisable();
+            }
+            return true;
+        }
+        if (this.mFocused) {
+            this.mFocused = false;
+            this.mActivated = false;
+            this.mChecked = false;
+            this.mCurrentState = this.mDisabledState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mDisabledState, getHoverExitConfig());
+            } else {
+                setToDisable();
+            }
+            return true;
+        }
+        if (this.mActivated) {
+            this.mActivated = false;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mDisabledState, getActivateExitConfig());
+            } else {
+                setToDisable();
+            }
+            return true;
+        }
+        if (this.mChecked) {
+            this.mChecked = false;
+            this.mCurrentState = this.mDisabledState;
+            if (isAnimEnabled()) {
+                this.mFolmeAnimator.to(this.mDisabledState, getActivateExitConfig());
+            } else {
+                setToDisable();
+            }
+            return true;
+        }
+        this.mCurrentState = this.mDisabledState;
+        if (isAnimEnabled()) {
+            this.mFolmeAnimator.to(this.mDisabledState, getNormalExitConfig());
+        } else {
+            setToDisable();
+        }
+        return true;
     }
 }

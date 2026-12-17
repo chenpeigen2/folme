@@ -4,134 +4,138 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.util.Log;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import java.util.Map;
-
+import java.util.HashMap;
 import org.miui.animation.Folme;
 import org.miui.animation.physics.AnimationHandler;
 import org.miui.animation.utils.BoostHelper;
-import org.miui.animation.utils.CommonUtils;
 
-/**
- * @hide
- */
+/* loaded from: classes2.dex */
 public class AndroidEngine extends FolmeEngine implements AnimationHandler.AnimationFrameCallback {
-
-    private static final int MSG_START = 0;
     private static final int MSG_END = 1;
+    private static final int MSG_START = 0;
+    static volatile EngineHandler sMainHandler;
+    static volatile AndroidEngine sMainInstance;
+    private Handler mHandler;
+    static final ThreadLocal<Boolean> sWtfLogged = new ThreadLocal<>();
+    static final ThreadLocal<AndroidEngine> sThreadInstance = new ThreadLocal<AndroidEngine>() { // from class: org.miui.animation.internal.AndroidEngine.1
+        @Override // java.lang.ThreadLocal
+        @Nullable
+        public AndroidEngine initialValue() {
+            Looper looperMyLooper = Looper.myLooper();
+            if (looperMyLooper == null) {
+                return null;
+            }
+            if (looperMyLooper == Folme.getLooper() || Folme.getUiLooperByTid(looperMyLooper.getThread().getId()) != null) {
+                return new AndroidEngine();
+            }
+            return null;
+        }
+    };
 
-    private static class EngineHandler extends Handler {
+    public static class EngineHandler extends Handler {
         public EngineHandler(@NonNull Looper looper) {
             super(looper);
         }
 
-        public EngineHandler(@NonNull Looper looper, @Nullable Callback callback) {
+        public EngineHandler(@NonNull Looper looper, @Nullable Handler.Callback callback) {
             super(looper, callback);
         }
 
-        @Override
-        public void handleMessage(@NonNull Message msg) {
-            switch (msg.what) {
-                case MSG_START:
-                    AndroidEngine.getInst().startAnim();
-                    break;
-                case MSG_END:
-                    AndroidEngine.getInst().endAnim();
-                    break;
-                default:
-                    break;
+        @Override // android.os.Handler
+        public void handleMessage(@NonNull Message message) {
+            AndroidEngine inst = AndroidEngine.getInst();
+            if (inst == null) {
+                return;
+            }
+            int i = message.what;
+            if (i == 0) {
+                inst.startAnim();
+            } else {
+                if (i != 1) {
+                    return;
+                }
+                inst.endAnim();
             }
         }
     }
-
-    volatile static AndroidEngine sMainInstance;
-    volatile static EngineHandler sMainHandler;
-
-    static final ThreadLocal<AndroidEngine> sThreadInstance = new ThreadLocal<AndroidEngine>() {
-        @Nullable
-        @Override
-        protected AndroidEngine initialValue() {
-            Looper looper = Looper.myLooper();
-            if (looper == null) {
-                return null;
-            }
-            AndroidEngine engine = null;
-            if (looper == Folme.getLooper() || Folme.getUiLooperByTid(looper.getThread().getId()) != null) {
-                engine = new AndroidEngine();
-            }
-            return engine;
-        }
-    };
 
     public static AndroidEngine getInst() {
-        AndroidEngine inst = sThreadInstance.get();
-        if (inst == null) {
-            inst = sMainInstance;
+        Looper looperMyLooper;
+        ThreadLocal<AndroidEngine> threadLocal = sThreadInstance;
+        AndroidEngine androidEngine = threadLocal.get();
+        if (androidEngine == null) {
+            androidEngine = sMainInstance;
         }
-        return inst;
-    }
-
-    static void turboThreadIfNeed(int tid) {
-        Map<Integer, Boolean> schedMap = getInst().mScheduler.mAnimTaskSchedMap;
-        if (!schedMap.containsKey(tid)
-                && !BoostHelper.getInstance().isTurboSchedDisabled
-                && Folme.appContext != null) {
-            try {
-                BoostHelper.getInstance().setTurboSchedActionWithPriority(new int[]{tid}, 1000, Folme.appContext);
-                schedMap.put(tid, true);
-            } catch (Exception e) {
-
+        if (androidEngine == null && (looperMyLooper = Looper.myLooper()) != null) {
+            if (Folme.getUiLooperByTid(looperMyLooper.getThread().getId()) == null) {
+                Folme.registerUiLooper(looperMyLooper);
+            }
+            androidEngine = new AndroidEngine();
+            threadLocal.set(androidEngine);
+        }
+        if (androidEngine == null) {
+            ThreadLocal<Boolean> threadLocal2 = sWtfLogged;
+            if (threadLocal2.get() == null) {
+                threadLocal2.set(Boolean.TRUE);
+                Log.wtf("miuix_anim", "AndroidEngine.getInst returns null! looper: " + Looper.myLooper() + " thread: " + Thread.currentThread());
             }
         }
+        return androidEngine;
     }
 
-    private Handler mHandler;
-
-    public AndroidEngine() {
-        super();
-        Looper looper = Looper.myLooper();
-        if (looper == null) {
+    public static void turboThreadIfNeed(int i) {
+        AndroidEngine inst = getInst();
+        if (inst == null) {
             return;
         }
-        EngineHandler uiHandler = new EngineHandler(looper);
-        setHandler(uiHandler);
-        if (looper == Looper.getMainLooper()) {
+        HashMap<Integer, Boolean> map = inst.mScheduler.mAnimTaskSchedMap;
+        if (map.containsKey(Integer.valueOf(i)) || BoostHelper.getInstance().isTurboSchedDisabled || Folme.appContext == null) {
+            return;
+        }
+        try {
+            BoostHelper.getInstance().setTurboSchedActionWithPriority(new int[]{i}, 1000L, Folme.appContext);
+            map.put(Integer.valueOf(i), Boolean.TRUE);
+        } catch (Exception unused) {
+        }
+    }
+
+    public AndroidEngine() {
+        Looper looperMyLooper = Looper.myLooper();
+        if (looperMyLooper == null) {
+            return;
+        }
+        EngineHandler engineHandler = new EngineHandler(looperMyLooper);
+        setHandler(engineHandler);
+        if (looperMyLooper == Looper.getMainLooper()) {
             sMainInstance = this;
-            sMainHandler = uiHandler;
+            sMainHandler = engineHandler;
         }
     }
 
     public void setHandler(Handler handler) {
         this.mHandler = handler;
-        mScheduler.handler = handler;
+        this.mScheduler.handler = handler;
     }
 
-
-    /*
-    private AnimScheduler getSecondaryScheduler() {
-        if (mSecondaryScheduler == null) {
-            mSecondaryScheduler = new AsyncAnimScheduler();
-        }
-        return mSecondaryScheduler;
+    public Handler getHandler() {
+        return this.mHandler;
     }
-     */
 
-    @Override
-    protected void stopNextFrame() {
+    @Override // org.miui.animation.internal.FolmeEngine
+    public void stopNextFrame() {
         AnimationHandler.getInstance().removeCallback(this);
     }
 
-    @Override
-    protected void scheduleNextFrame(long delay) {
-        AnimationHandler.getInstance().addAnimationFrameCallback(this, delay);
+    @Override // org.miui.animation.internal.FolmeEngine
+    public void scheduleNextFrame(long j) {
+        AnimationHandler.getInstance().addAnimationFrameCallback(this, j);
     }
 
-    @Override
+    @Override // org.miui.animation.internal.FolmeEngine
     public void start() {
-        Handler handler = mHandler;
+        Handler handler = this.mHandler;
         if (handler != null && handler.getLooper() == Looper.myLooper()) {
             startAnim();
             return;
@@ -140,15 +144,15 @@ public class AndroidEngine extends FolmeEngine implements AnimationHandler.Anima
             handler = sMainHandler;
         }
         if (handler != null) {
-            handler.sendEmptyMessage(MSG_START);
-        } else {
-            Log.w(CommonUtils.TAG, "AndroidEngine.start handler is null! looper: " + Looper.myLooper());
+            handler.sendEmptyMessage(0);
+            return;
         }
+        Log.w("miuix_anim", "AndroidEngine.start handler is null! looper: " + Looper.myLooper());
     }
 
-    @Override
+    @Override // org.miui.animation.internal.FolmeEngine
     public void end() {
-        Handler handler = mHandler;
+        Handler handler = this.mHandler;
         if (handler != null && handler.getLooper() == Looper.myLooper()) {
             endAnim();
             return;
@@ -157,10 +161,9 @@ public class AndroidEngine extends FolmeEngine implements AnimationHandler.Anima
             handler = sMainHandler;
         }
         if (handler != null) {
-            handler.sendEmptyMessage(MSG_END);
-        } else {
-            Log.w(CommonUtils.TAG, "AndroidEngine.end handler is null! looper: " + Looper.myLooper());
+            handler.sendEmptyMessage(1);
+            return;
         }
+        Log.w("miuix_anim", "AndroidEngine.end handler is null! looper: " + Looper.myLooper());
     }
-
 }

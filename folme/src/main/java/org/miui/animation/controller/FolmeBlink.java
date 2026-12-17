@@ -1,14 +1,13 @@
 package org.miui.animation.controller;
 
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.view.View;
-
+import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-
 import org.miui.animation.FolmeEase;
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.IBlinkStyle;
@@ -17,313 +16,326 @@ import org.miui.animation.base.AnimConfig;
 import org.miui.animation.internal.BlinkStateObserver;
 import org.miui.animation.internal.BlinkStateSubject;
 import org.miui.animation.listener.TransitionListener;
-import org.miui.animation.property.FloatProperty;
 import org.miui.animation.property.ViewPropertyExt;
-import org.miui.animation.styles.ForegroundColorStyle;
-import org.miui.animation.utils.EaseManager;
 import org.miui.animation.utils.LogUtils;
 import org.miui.folme.R;
 
-
+/* loaded from: classes2.dex */
 public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubject {
-
     private static final String ALIAS_BLINK_HIGHLIGHT = "blinkHighLight";
     private static final String ALIAS_BLINK_NORMAL = "blinkNormal";
-    private long mInterval = 0;
-    private int mLimitCount = 1;
-    int mFlashCount = 0;
-
-    private List<BlinkStateObserver> mBlinkStateObserverList = new CopyOnWriteArrayList<>();
-
+    private boolean mBlinkEnabled;
+    private List<BlinkStateObserver> mBlinkStateObserverList;
+    private Runnable mBlinkTask;
+    int mFlashCount;
+    private long mInterval;
+    private int mLimitCount;
     private Drawable[] mOriginFgs;
+    private AnimConfig mStopConfig;
     private IAnimTarget[] mTargets;
-    private boolean mBlinkEnabled = true;
+    private AnimConfig mToHighlightConfig;
+    private AnimConfig mToNormalConfig;
 
-    private AnimConfig mToHighlightConfig = new AnimConfig()
-            .setEase(FolmeEase.cubicOut(600));
-    private AnimConfig mToNormalConfig = new AnimConfig()
-            .setEase(FolmeEase.sinInOut(400));
-    private AnimConfig mStopConfig = new AnimConfig()
-            .setEase(FolmeEase.cubicOut(100));
-
-    private Runnable mBlinkTask = new Runnable() {
-        @Override
-        public void run() {
-            if (mBlinkEnabled) {
-                mState.to(mState.getState(BlinkType.HIGHLIGHT), mToHighlightConfig);
-            }
-        }
-    };
-
-
-    @Override
+    @Override // org.miui.animation.IBlinkStyle
     public IBlinkStyle resetConfig() {
-        this.mToHighlightConfig.setEase(FolmeEase.cubicOut(600))
-                .addListeners(new TransitionListener() {
-                    @Override
-                    public void onComplete(Object toTag) {
-                        super.onComplete(toTag);
-                        if (LogUtils.isLogMainEnabled()) {
-                            LogUtils.debug("blink.reset: onComplete " + toTag);
-                        }
-                        mState.to(mState.getState(BlinkType.NORMAL), mToNormalConfig);
-                    }
-                });
-        this.mToNormalConfig.setEase(FolmeEase.sinInOut(400))
-                .addListeners(new TransitionListener() {
-                    @Override
-                    public void onComplete(Object toTag) {
-                        super.onComplete(toTag);
-                        mFlashCount++;
-                        Object target = mState.getTarget().getTargetObject();
-                        if (mFlashCount == mLimitCount || target == null) {
-                            mFlashCount = 0;
-                            restoreOriginFgs(mTargets);
-                            notifyState(true);
-                            return;
-                        }
-                        doStartBlink();
-                    }
-                });
+        this.mToHighlightConfig.setEase(FolmeEase.cubicOut(600L)).addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.2
+            @Override // org.miui.animation.listener.TransitionListener
+            public void onComplete(Object obj) {
+                super.onComplete(obj);
+                if (LogUtils.isLogMainEnabled()) {
+                    LogUtils.debug("blink.reset: onComplete " + obj, new Object[0]);
+                }
+                IFolmeStateStyle iFolmeStateStyle = FolmeBlink.this.mState;
+                iFolmeStateStyle.to(iFolmeStateStyle.getState(IBlinkStyle.BlinkType.NORMAL), FolmeBlink.this.mToNormalConfig);
+            }
+        });
+        this.mToNormalConfig.setEase(FolmeEase.sinInOut(400L)).addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.3
+            @Override // org.miui.animation.listener.TransitionListener
+            public void onComplete(Object obj) {
+                super.onComplete(obj);
+                FolmeBlink folmeBlink = FolmeBlink.this;
+                folmeBlink.mFlashCount++;
+                Object targetObject = folmeBlink.mState.getTarget().getTargetObject();
+                FolmeBlink folmeBlink2 = FolmeBlink.this;
+                if (folmeBlink2.mFlashCount != folmeBlink2.mLimitCount && targetObject != null) {
+                    FolmeBlink.this.doStartBlink();
+                    return;
+                }
+                FolmeBlink folmeBlink3 = FolmeBlink.this;
+                folmeBlink3.mFlashCount = 0;
+                folmeBlink3.restoreOriginFgs(folmeBlink3.mTargets);
+                FolmeBlink.this.notifyState(true);
+            }
+        });
         this.mFlashCount = 0;
-        this.mInterval = 0;
+        this.mInterval = 0L;
         this.mLimitCount = 1;
         return this;
     }
 
-
-    @Override
+    @Override // org.miui.animation.IBlinkStyle
     public IBlinkStyle setToHighlightConfig(AnimConfig animConfig) {
         this.mToHighlightConfig = animConfig;
-        this.mToHighlightConfig.addListeners(new TransitionListener() {
-            @Override
-            public void onComplete(Object toTag) {
-                super.onComplete(toTag);
-                mState.to(mState.getState(BlinkType.NORMAL), mToNormalConfig);
+        animConfig.addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.4
+            @Override // org.miui.animation.listener.TransitionListener
+            public void onComplete(Object obj) {
+                super.onComplete(obj);
+                IFolmeStateStyle iFolmeStateStyle = FolmeBlink.this.mState;
+                iFolmeStateStyle.to(iFolmeStateStyle.getState(IBlinkStyle.BlinkType.NORMAL), FolmeBlink.this.mToNormalConfig);
             }
         });
         return this;
     }
 
-    @Override
+    @Override // org.miui.animation.IBlinkStyle
     public IBlinkStyle setToNormalConfig(AnimConfig animConfig) {
         this.mToNormalConfig = animConfig;
-        this.mToNormalConfig.addListeners(new TransitionListener() {
-            @Override
-            public void onComplete(Object toTag) {
-                super.onComplete(toTag);
-                mFlashCount++;
-                Object target = mState.getTarget().getTargetObject();
-                if (mFlashCount == mLimitCount || target == null) {
-                    mFlashCount = 0;
-                    restoreOriginFgs(mTargets);
-                    notifyState(true);
+        animConfig.addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.5
+            @Override // org.miui.animation.listener.TransitionListener
+            public void onComplete(Object obj) {
+                super.onComplete(obj);
+                FolmeBlink folmeBlink = FolmeBlink.this;
+                folmeBlink.mFlashCount++;
+                Object targetObject = folmeBlink.mState.getTarget().getTargetObject();
+                FolmeBlink folmeBlink2 = FolmeBlink.this;
+                if (folmeBlink2.mFlashCount != folmeBlink2.mLimitCount && targetObject != null) {
+                    FolmeBlink.this.doStartBlink();
                     return;
                 }
-                doStartBlink();
+                FolmeBlink folmeBlink3 = FolmeBlink.this;
+                folmeBlink3.mFlashCount = 0;
+                folmeBlink3.restoreOriginFgs(folmeBlink3.mTargets);
+                FolmeBlink.this.notifyState(true);
             }
         });
         return this;
     }
 
-    @Override
-    public IBlinkStyle setInterval(long interval) {
-        this.mInterval = interval;
+    @Override // org.miui.animation.IBlinkStyle
+    public IBlinkStyle setInterval(long j) {
+        this.mInterval = j;
         return this;
     }
 
-    @Override
-    public IBlinkStyle setLimitCount(int limitCount) {
-        this.mLimitCount = limitCount;
+    @Override // org.miui.animation.IBlinkStyle
+    public IBlinkStyle setLimitCount(int i) {
+        this.mLimitCount = i;
         return this;
     }
 
-    public FolmeBlink(IAnimTarget... targets) {
-        super(targets);
-        mTargets = targets;
-        saveOriginFgs(mTargets);
-        mState.addState(new AnimState(BlinkType.HIGHLIGHT, ALIAS_BLINK_HIGHLIGHT));
-        mState.addState(new AnimState(BlinkType.NORMAL, ALIAS_BLINK_NORMAL));
+    public FolmeBlink(IAnimTarget... iAnimTargetArr) throws Resources.NotFoundException {
+        super(iAnimTargetArr);
+        this.mInterval = 0L;
+        this.mLimitCount = 1;
+        this.mFlashCount = 0;
+        this.mBlinkStateObserverList = new CopyOnWriteArrayList();
+        this.mBlinkEnabled = true;
+        this.mToHighlightConfig = new AnimConfig().setEase(FolmeEase.cubicOut(600L));
+        this.mToNormalConfig = new AnimConfig().setEase(FolmeEase.sinInOut(400L));
+        this.mStopConfig = new AnimConfig().setEase(FolmeEase.cubicOut(100L));
+        this.mBlinkTask = new Runnable() { // from class: org.miui.animation.controller.FolmeBlink.1
+            @Override // java.lang.Runnable
+            public void run() {
+                if (FolmeBlink.this.mBlinkEnabled) {
+                    IFolmeStateStyle iFolmeStateStyle = FolmeBlink.this.mState;
+                    iFolmeStateStyle.to(iFolmeStateStyle.getState(IBlinkStyle.BlinkType.HIGHLIGHT), FolmeBlink.this.mToHighlightConfig);
+                }
+            }
+        };
+        this.mTargets = iAnimTargetArr;
+        saveOriginFgs(iAnimTargetArr);
+        this.mState.addState(new AnimState(IBlinkStyle.BlinkType.HIGHLIGHT, "blinkHighLight"));
+        this.mState.addState(new AnimState(IBlinkStyle.BlinkType.NORMAL, "blinkNormal"));
         setTintColor();
-        mToNormalConfig.addListeners(new TransitionListener() {
-            @Override
-            public void onComplete(Object toTag) {
-                super.onComplete(toTag);
-                mFlashCount++;
+        this.mToNormalConfig.addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.6
+            @Override // org.miui.animation.listener.TransitionListener
+            public void onComplete(Object obj) {
+                super.onComplete(obj);
+                FolmeBlink.this.mFlashCount++;
                 if (LogUtils.isLogMainEnabled()) {
-                    LogUtils.debug("blink: onComplete " + toTag + " flashcount=" + mFlashCount);
+                    LogUtils.debug("blink: onComplete " + obj + " flashcount=" + FolmeBlink.this.mFlashCount, new Object[0]);
                 }
-                Object target = mState.getTarget().getTargetObject();
-                if (mFlashCount == mLimitCount || target == null) {
-                    mFlashCount = 0;
-                    restoreOriginFgs(mTargets);
-                    notifyState(true);
+                Object targetObject = FolmeBlink.this.mState.getTarget().getTargetObject();
+                FolmeBlink folmeBlink = FolmeBlink.this;
+                if (folmeBlink.mFlashCount != folmeBlink.mLimitCount && targetObject != null) {
+                    FolmeBlink.this.doStartBlink();
                     return;
                 }
-                doStartBlink();
+                FolmeBlink folmeBlink2 = FolmeBlink.this;
+                folmeBlink2.mFlashCount = 0;
+                folmeBlink2.restoreOriginFgs(folmeBlink2.mTargets);
+                FolmeBlink.this.notifyState(true);
             }
         });
-        mToHighlightConfig.addListeners(new TransitionListener() {
-            @Override
-            public void onComplete(Object toTag) {
-                super.onComplete(toTag);
+        this.mToHighlightConfig.addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.7
+            @Override // org.miui.animation.listener.TransitionListener
+            public void onComplete(Object obj) {
+                super.onComplete(obj);
                 if (LogUtils.isLogMainEnabled()) {
-                    LogUtils.debug("blink: onComplete " + toTag);
+                    LogUtils.debug("blink: onComplete " + obj, new Object[0]);
                 }
-                mState.to(mState.getState(BlinkType.NORMAL), mToNormalConfig);
+                IFolmeStateStyle iFolmeStateStyle = FolmeBlink.this.mState;
+                iFolmeStateStyle.to(iFolmeStateStyle.getState(IBlinkStyle.BlinkType.NORMAL), FolmeBlink.this.mToNormalConfig);
             }
         });
-        mStopConfig.addListeners(new TransitionListener() {
-            @Override
-            public void onComplete(Object toTag) {
-                super.onComplete(toTag);
-                mState.cancel(ViewPropertyExt.FOREGROUND);
-                mFlashCount = 0;
-                mBlinkEnabled = false;
-                restoreOriginFgs(mTargets);
+        this.mStopConfig.addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.8
+            @Override // org.miui.animation.listener.TransitionListener
+            public void onComplete(Object obj) {
+                super.onComplete(obj);
+                FolmeBlink.this.mState.cancel(ViewPropertyExt.FOREGROUND);
+                FolmeBlink folmeBlink = FolmeBlink.this;
+                folmeBlink.mFlashCount = 0;
+                folmeBlink.mBlinkEnabled = false;
+                FolmeBlink folmeBlink2 = FolmeBlink.this;
+                folmeBlink2.restoreOriginFgs(folmeBlink2.mTargets);
             }
 
-            @Override
-            public void onCancel(Object toTag) {
-                super.onCancel(toTag);
-                mState.cancel(ViewPropertyExt.FOREGROUND);
-                mFlashCount = 0;
-                mBlinkEnabled = false;
-                restoreOriginFgs(mTargets);
+            @Override // org.miui.animation.listener.TransitionListener
+            public void onCancel(Object obj) {
+                super.onCancel(obj);
+                FolmeBlink.this.mState.cancel(ViewPropertyExt.FOREGROUND);
+                FolmeBlink folmeBlink = FolmeBlink.this;
+                folmeBlink.mFlashCount = 0;
+                folmeBlink.mBlinkEnabled = false;
+                FolmeBlink folmeBlink2 = FolmeBlink.this;
+                folmeBlink2.restoreOriginFgs(folmeBlink2.mTargets);
             }
         });
     }
 
-    private void setTintColor() {
-        int tintColor = Color.argb((int) (255 * 0.08f), 0, 0, 0);
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            View view = (View) target;
-            int colorRes = R.color.miuix_folme_color_blink_tint;
-            tintColor = view.getResources().getColor(colorRes);
+    private void setTintColor() throws Resources.NotFoundException {
+        int iArgb = Color.argb(30, 0, 0, 0);
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            iArgb = ((View) targetObject).getResources().getColor(R.color.miuix_folme_color_blink_tint);
         }
-        FloatProperty propFg = ViewPropertyExt.FOREGROUND;
-        mState.getState(BlinkType.HIGHLIGHT).add(propFg, tintColor);
-        mState.getState(BlinkType.NORMAL).add(propFg, 0);
+        ViewPropertyExt.ForegroundProperty foregroundProperty = ViewPropertyExt.FOREGROUND;
+        this.mState.getState(IBlinkStyle.BlinkType.HIGHLIGHT).add(foregroundProperty, iArgb);
+        this.mState.getState(IBlinkStyle.BlinkType.NORMAL).add(foregroundProperty, 0.0d);
     }
 
-    @Override
-    public IBlinkStyle setBlinkRect(RectF blinkRect, ITouchStyle.TouchRectGravity rectGravity) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect, blinkRect);
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_gravity, rectGravity);
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_location_mode,
-                ForegroundColorStyle.MIUIX_TOUCH_RECT_LOCATION_MODE_RELATIVE);
+    @Override // org.miui.animation.IBlinkStyle
+    public IBlinkStyle setBlinkRect(RectF rectF, ITouchStyle.TouchRectGravity touchRectGravity) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect, rectF);
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_gravity, touchRectGravity);
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_location_mode, 4104);
         return this;
     }
 
-    @Override
-    public IBlinkStyle setBlinkPadding(float left, float top, float right, float bottom) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_padding_rect, new RectF(left, top, right, bottom));
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_location_mode,
-                ForegroundColorStyle.MIUIX_TOUCH_RECT_LOCATION_MODE_PADDING);
+    @Override // org.miui.animation.IBlinkStyle
+    public IBlinkStyle setBlinkPadding(float f, float f2, float f3, float f4) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_padding_rect, new RectF(f, f2, f3, f4));
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_location_mode, 4);
         return this;
     }
 
-    @Override
-    public IBlinkStyle setBlinkRadius(float Radius) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, Radius);
+    @Override // org.miui.animation.IBlinkStyle
+    public IBlinkStyle setBlinkRadius(float f) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, Float.valueOf(f));
         return this;
     }
 
-    @Override
-    public IBlinkStyle setBlinkRadius(float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, new RectF(topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius));
+    @Override // org.miui.animation.IBlinkStyle
+    public IBlinkStyle setBlinkRadius(float f, float f2, float f3, float f4) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, new RectF(f, f2, f3, f4));
         return this;
     }
 
-    @Override
-    public IBlinkStyle setTintMode(int tintMode) {
-        mToHighlightConfig.setTintMode(tintMode);
-        mToNormalConfig.setTintMode(tintMode);
+    @Override // org.miui.animation.IBlinkStyle
+    public IBlinkStyle setTintMode(int i) {
+        this.mToHighlightConfig.setTintMode(i);
+        this.mToNormalConfig.setTintMode(i);
         return this;
     }
 
-    private void setTargetValue(int animationId, Object obj) {
-        Object target = mState.getTarget().getTargetObject();
-        if (target instanceof View) {
-            ((View) target).setTag(animationId, obj);
+    private void setTargetValue(int i, Object obj) {
+        Object targetObject = this.mState.getTarget().getTargetObject();
+        if (targetObject instanceof View) {
+            ((View) targetObject).setTag(i, obj);
         }
     }
 
-    @Override
-    public void startBlink(AnimConfig... config) {
-        if (config.length > 0) {
-            setToHighlightConfig(config[0]);
-            if (config.length > 1 && config[0] != config[1]) {
-                setToNormalConfig(config[1]);
+    @Override // org.miui.animation.IBlinkStyle
+    public void startBlink(AnimConfig... animConfigArr) {
+        if (animConfigArr.length > 0) {
+            setToHighlightConfig(animConfigArr[0]);
+            if (animConfigArr.length > 1) {
+                AnimConfig animConfig = animConfigArr[0];
+                AnimConfig animConfig2 = animConfigArr[1];
+                if (animConfig != animConfig2) {
+                    setToNormalConfig(animConfig2);
+                }
             }
         }
-        mBlinkEnabled = true;
+        this.mBlinkEnabled = true;
         doStartBlink();
     }
 
-    @Override
-    public void startBlink(int limitCount, AnimConfig... config) {
-        this.mLimitCount = limitCount;
-        if (config.length > 0) {
-            setToHighlightConfig(config[0]);
-            if (config.length > 1 && config[0] != config[1]) {
-                setToNormalConfig(config[1]);
+    @Override // org.miui.animation.IBlinkStyle
+    public void startBlink(int i, AnimConfig... animConfigArr) {
+        this.mLimitCount = i;
+        if (animConfigArr.length > 0) {
+            setToHighlightConfig(animConfigArr[0]);
+            if (animConfigArr.length > 1) {
+                AnimConfig animConfig = animConfigArr[0];
+                AnimConfig animConfig2 = animConfigArr[1];
+                if (animConfig != animConfig2) {
+                    setToNormalConfig(animConfig2);
+                }
             }
         }
-        mBlinkEnabled = true;
+        this.mBlinkEnabled = true;
         doStartBlink();
     }
 
-
-    @Override
+    @Override // org.miui.animation.IBlinkStyle
     public void stopBlink() {
-        mState.getTarget().handler.removeCallbacks(mBlinkTask);
-        mState.to(mState.getState(BlinkType.NORMAL), mStopConfig);
+        this.mState.getTarget().removeTask(this.mBlinkTask);
+        IFolmeStateStyle iFolmeStateStyle = this.mState;
+        iFolmeStateStyle.to(iFolmeStateStyle.getState(IBlinkStyle.BlinkType.NORMAL), this.mStopConfig);
     }
 
-    @Override
+    @Override // org.miui.animation.internal.BlinkStateSubject
     public void attach(BlinkStateObserver blinkStateObserver) {
-        mBlinkStateObserverList.add(blinkStateObserver);
+        this.mBlinkStateObserverList.add(blinkStateObserver);
     }
 
-    @Override
+    @Override // org.miui.animation.internal.BlinkStateSubject
     public void detach(BlinkStateObserver blinkStateObserver) {
-        mBlinkStateObserverList.remove(blinkStateObserver);
+        this.mBlinkStateObserverList.remove(blinkStateObserver);
     }
 
-    @Override
-    public void notifyState(boolean isFinished) {
-        for (BlinkStateObserver blinkStateObserver : mBlinkStateObserverList) {
-            blinkStateObserver.updateBlinkState(isFinished);
+    @Override // org.miui.animation.internal.BlinkStateSubject
+    public void notifyState(boolean z) {
+        Iterator<BlinkStateObserver> it = this.mBlinkStateObserverList.iterator();
+        while (it.hasNext()) {
+            it.next().updateBlinkState(z);
         }
     }
 
-    private void doStartBlink() {
-        if (mBlinkTask != null) {
-            mState.getTarget().handler.postDelayed(mBlinkTask, mFlashCount == 0 ? 0 : mInterval);
+    /* JADX INFO: Access modifiers changed from: private */
+    public void doStartBlink() {
+        if (this.mBlinkTask != null) {
+            this.mState.getTarget().postDelayed(this.mBlinkTask, this.mFlashCount == 0 ? 0L : this.mInterval);
         }
     }
 
-    private void saveOriginFgs(IAnimTarget[] targets) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            mOriginFgs = new Drawable[targets.length];
-            for (int i = 0; i < targets.length; i++) {
-                IAnimTarget target = targets[i];
-                if (target.getTargetObject() instanceof View) {
-                    mOriginFgs[i] = ((View) target.getTargetObject()).getForeground();
-                }
+    private void saveOriginFgs(IAnimTarget[] iAnimTargetArr) {
+        this.mOriginFgs = new Drawable[iAnimTargetArr.length];
+        for (int i = 0; i < iAnimTargetArr.length; i++) {
+            IAnimTarget iAnimTarget = iAnimTargetArr[i];
+            if (iAnimTarget.getTargetObject() instanceof View) {
+                this.mOriginFgs[i] = ((View) iAnimTarget.getTargetObject()).getForeground();
             }
         }
     }
 
-    private void restoreOriginFgs(IAnimTarget[] targets) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            for (int i = 0; i < targets.length; i++) {
-                IAnimTarget target = targets[i];
-                if (target.getTargetObject() instanceof View) {
-                    ((View) target.getTargetObject()).setForeground(mOriginFgs[i]);
-                }
+    /* JADX INFO: Access modifiers changed from: private */
+    public void restoreOriginFgs(IAnimTarget[] iAnimTargetArr) {
+        for (int i = 0; i < iAnimTargetArr.length; i++) {
+            IAnimTarget iAnimTarget = iAnimTargetArr[i];
+            if (iAnimTarget.getTargetObject() instanceof View) {
+                ((View) iAnimTarget.getTargetObject()).setForeground(this.mOriginFgs[i]);
             }
         }
     }

@@ -1,161 +1,142 @@
 package org.miui.animation.internal;
 
-import java.util.ArrayList;
+import android.util.Log;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.util.List;
-
 import org.miui.animation.listener.UpdateInfo;
-import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.LinkNode;
 import org.miui.animation.utils.LogUtils;
 
-/**
- * @hide
- */
+/* loaded from: C:\Users\peigen1.chen\.gemini\antigravity-cli\brain\10a6833f-7b0e-4b3c-b709-a2ee2ef15592\scratch\dex\classes2.dex */
 public class AnimTask extends LinkNode<AnimTask> implements Runnable {
-
-    // 单线程中最大任务数
-    public static final int MAX_SINGLE_TASK_SIZE = 100;
+    public static final int MAX_ANIM_COUNT_SINGLE_TASK = 100;
     public static final int MAX_MAIN_THREAD_TASK_SIZE = 4000;
-    public static final int MAX_SUB_THREAD_TASK_SIZE
-            = Math.round((60000 - MAX_MAIN_THREAD_TASK_SIZE) * 1.0f / (ThreadPoolUtil.MAX_SPLIT_COUNT - 1));
-
+    public static final int MAX_SUB_THREAD_TASK_SIZE = Math.round(56000.0f / (ThreadPoolUtil.MAX_SPLIT_COUNT - 1));
+    public static final byte OP_CANCEL = 4;
+    public static final byte OP_END = 3;
+    public static final byte OP_FAILED = 5;
     public static final byte OP_INVALID = 0;
+    public static final byte OP_REUSE = 6;
     public static final byte OP_START = 1;
     public static final byte OP_UPDATE = 2;
-    public static final byte OP_END = 3;
-    public static final byte OP_CANCEL = 4;
-    public static final byte OP_FAILED = 5;
-    public static final byte OP_REUSE = 6;
-
-    // 只有AnimTaskStack的头节点有scheduler和runInMainThread
-    public AnimScheduler scheduler;
-    public boolean runInMainThread;
     public final AnimStats animStats = new AnimStats();
-
-    public int startPos;
-
-    public TransitionInfo info;
-
-    public long totalTNanos;
+    public double delta;
     public long deltaTNanos;
     public int frameCount;
-    public double delta;
+    public TransitionInfo info;
+    public boolean runInMainThread;
 
-    public static boolean isRunning(byte op) {
-        return op == OP_START || op == OP_UPDATE;
+    @Nullable
+    public AnimScheduler scheduler;
+    public int startPos;
+    public long totalTNanos;
+
+    public static boolean isRunning(byte b) {
+        return b == 1 || b == 2;
     }
 
-    // work in Scheduler thread
-    // trace: Scheduler.runAnimTaskOnFrame
-    // delta 单位:秒
-    static void start(AnimTask stackHead, AnimScheduler scheduler,
-                      long totalTNanos, long deltaTNanos, int frameCount, double delta) {
-        stackHead.totalTNanos = totalTNanos;
-        stackHead.deltaTNanos = deltaTNanos;
-        stackHead.runInMainThread = true;
-        stackHead.scheduler = scheduler;
-        stackHead.frameCount = frameCount;
-        stackHead.delta = delta;
-        stackHead.run();
+    public static void start(AnimTask animTask, AnimScheduler animScheduler, long j, long j2, int i, double d) {
+        animTask.totalTNanos = j;
+        animTask.deltaTNanos = j2;
+        animTask.runInMainThread = true;
+        animTask.scheduler = animScheduler;
+        animTask.frameCount = i;
+        animTask.delta = d;
+        animTask.run();
     }
 
-    // work in Scheduler thread
-    // trace: Scheduler.runAnimTaskOnFrame
-    // delta 单位:秒
-    static void asyncStart(AnimTask stackHead, AnimScheduler scheduler,
-                           long totalTNanos, long deltaTNanos, int frameCount, double delta) {
-        stackHead.totalTNanos = totalTNanos;
-        stackHead.deltaTNanos = deltaTNanos;
-        stackHead.runInMainThread = false;
-        stackHead.scheduler = scheduler;
-        stackHead.frameCount = frameCount;
-        stackHead.delta = delta;
-        ThreadPoolUtil.post(stackHead);
+    public static void asyncStart(AnimTask animTask, AnimScheduler animScheduler, long j, long j2, int i, double d) {
+        animTask.totalTNanos = j;
+        animTask.deltaTNanos = j2;
+        animTask.runInMainThread = false;
+        animTask.scheduler = animScheduler;
+        animTask.frameCount = i;
+        animTask.delta = d;
+        ThreadPoolUtil.post(animTask);
     }
 
-    public static int getAnimCountOfTaskStack(AnimTask task) {
-        int count = 0;
-        //int taskCount = 0;
-        while (task != null) {
-            //taskCount++;
-            count += task.animStats.animCount;
-            task = task.next;
+    public static int getAnimCountOfTaskStack(AnimTask animTask) {
+        int i = 0;
+        while (animTask != null) {
+            i += animTask.animStats.animCount;
+            animTask = (AnimTask) animTask.next;
         }
-        return count;
+        return i;
     }
 
-    // new AnimTask in TransitionInfo.setupTasks
-    public AnimTask() {
-        // do init
+    public void setup(int i, int i2, int i3) {
+        this.animStats.clear();
+        AnimStats animStats = this.animStats;
+        animStats.animCount = i2;
+        animStats.focusCount = i3;
+        this.startPos = i;
     }
 
-    void setup(int pos, int amount) {
-        animStats.clear();
-        animStats.animCount = amount;
-        startPos = pos;
-    }
-
-    @Override
+    /* JADX WARN: Removed duplicated region for block: B:29:0x007b  */
+    /* JADX WARN: Removed duplicated region for block: B:31:0x00b3  */
+    /* JADX WARN: Removed duplicated region for block: B:43:? A[RETURN, SYNTHETIC] */
+    @Override // java.lang.Runnable
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+    */
     public void run() {
-        long startTime = System.currentTimeMillis();
-        long tid = Thread.currentThread().getId();
-        boolean enableFullLog = LogUtils.isLogDetailEnable();
-        if (enableFullLog) {
-            LogUtils.logThread(CommonUtils.TAG,"++++ AnimTask run stack onFrame start " +
-                    "belong to Scheduler@" + scheduler.hashCode() + "-" + tid);
+        long j;
+        String str;
+        int iDecrementAndGet;
+        long jCurrentTimeMillis = System.currentTimeMillis();
+        long id = Thread.currentThread().getId();
+        boolean zIsLogDetailEnable = LogUtils.isLogDetailEnable();
+        if (zIsLogDetailEnable) {
+            LogUtils.logThread("miuix_anim", "++++ AnimTask run stack onFrame start belong to Scheduler@" + this.scheduler.hashCode() + "-" + id);
         }
-        /*
-        if (!runInMainThread) {
-            AndroidEngine.turboThreadIfNeed((int) tid);
-        }
-         */
+        j = jCurrentTimeMillis;
+        str = "miuix_anim";
         try {
-            AnimTaskStackRunner.doAnimationFrame(this, totalTNanos, deltaTNanos, frameCount, delta,true);
+            AnimTaskStackRunner.doAnimationFrame(this, this.totalTNanos, this.deltaTNanos, this.frameCount, this.delta, true);
         } catch (Exception e) {
-            LogUtils.logThread(CommonUtils.TAG, "---- AnimTaskRunner.doAnimationFrame failed", e);
+            LogUtils.logThread(str, "---- AnimTaskRunner.doAnimationFrame failed", Log.getStackTraceString(e));
         }
-        int runStackCount = scheduler.runningStackCount.decrementAndGet();
-        if (enableFullLog) {
-            long costTime = System.currentTimeMillis() - startTime;
-            LogUtils.logThread(CommonUtils.TAG,"---- AnimTask run stack onFrame end cost "+ costTime
-                    + " runStackCount " + runStackCount + " belong to Scheduler@" + scheduler.hashCode() + "-" + tid);
+        iDecrementAndGet = this.scheduler.runningStackCount.decrementAndGet();
+        if (zIsLogDetailEnable) {
+            LogUtils.logThread(str, "---- AnimTask run stack onFrame end cost " + (System.currentTimeMillis() - j) + " runStackCount " + iDecrementAndGet + " belong to Scheduler@" + this.scheduler.hashCode() + "-" + id);
         }
-        if (runStackCount == 0) {
-            // main thread or anim-task thread
-            scheduler.executeUpdate();
+        if (iDecrementAndGet != 0) {
+            this.scheduler.executeUpdate();
         }
     }
 
     public int getAnimCount() {
-        return animStats.animCount;
+        return this.animStats.animCount;
     }
 
-    void updateAnimStats() {
-        List<UpdateInfo> updateList = info.updateList;
-        for (int i = startPos, n = startPos + animStats.animCount; i < n; i++) {
-            UpdateInfo update = updateList.get(i);
-            if (update == null) {
-                continue;
-            }
-            if (update.animInfo.op == AnimTask.OP_INVALID || update.animInfo.op == AnimTask.OP_START) {
-                animStats.prepareCount++;
-            } else {
-                animStats.startedCount++;
-                switch (update.animInfo.op) {
-                    case AnimTask.OP_FAILED:
-                    case AnimTask.OP_REUSE:
-                        animStats.failCount++;
-                        break;
-                    case AnimTask.OP_CANCEL:
-                        animStats.cancelCount++;
-                        break;
-                    case AnimTask.OP_END:
-                        animStats.endCount++;
-                        break;
-                    default:
-                        break;
+    public void updateAnimStats() {
+        List<UpdateInfo> list = this.info.updateList;
+        int i = this.startPos;
+        int i2 = this.animStats.animCount + i;
+        while (i < i2) {
+            UpdateInfo updateInfo = list.get(i);
+            if (updateInfo != null) {
+                if (updateInfo.animInfo.op == 0 || updateInfo.animInfo.op == 1) {
+                    this.animStats.prepareCount++;
+                } else {
+                    this.animStats.startedCount++;
+                    byte b = updateInfo.animInfo.op;
+                    if (b == 3) {
+                        this.animStats.endCount++;
+                    } else if (b == 4) {
+                        this.animStats.cancelCount++;
+                    } else if (b == 5 || b == 6) {
+                        this.animStats.failCount++;
+                    }
                 }
             }
+            i++;
         }
+    }
+
+    @NonNull
+    public String toString() {
+        return "AnimTask@" + hashCode() + "{info.id=" + this.info.id + " start=" + this.startPos + " animStats=" + this.animStats + "}";
     }
 }

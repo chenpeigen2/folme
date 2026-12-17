@@ -1,13 +1,14 @@
-/**
- * Copyright (C) 2019, Xiaomi Inc. All rights reserved.
- */
-
 package org.miui.animation;
 
-public interface IFolme {
-    IHoverStyle hover();
-    ITouchStyle touch();
-    IVisibleStyle visible();
-    IStateStyle state();
+/* loaded from: classes2.dex */
+public interface IFolme extends FolmeStyle {
     IBlinkStyle blink();
+
+    IHoverStyle hover();
+
+    IStateStyle state();
+
+    ITouchStyle touch();
+
+    IVisibleStyle visible();
 }

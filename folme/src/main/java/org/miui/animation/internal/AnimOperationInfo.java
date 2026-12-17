@@ -3,48 +3,53 @@ package org.miui.animation.internal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.ValueTarget;
 import org.miui.animation.property.FloatProperty;
 
+/* loaded from: classes2.dex */
 class AnimOperationInfo {
-
-    public final IAnimTarget target;
     public final byte op;
     public final List<FloatProperty> propList;
-
     public volatile long sendTime;
-
+    public final IAnimTarget target;
     public int usedCount = 0;
 
-    AnimOperationInfo(IAnimTarget target, byte op, String[] names, FloatProperty[] properties) {
-        this.op = op;
-        this.target = target;
-        if (names != null && target instanceof ValueTarget) {
-            propList = new ArrayList<>();
-            for (String name : names) {
-                // 只要名字一样，ValueProperty的hashCode就一样
-                propList.add(ValueTarget.getFloatProperty(name));
+    public AnimOperationInfo(IAnimTarget iAnimTarget, byte b, String[] strArr, FloatProperty[] floatPropertyArr) {
+        this.op = b;
+        this.target = iAnimTarget;
+        if (strArr == null || !(iAnimTarget instanceof ValueTarget)) {
+            if (floatPropertyArr != null) {
+                this.propList = Arrays.asList(floatPropertyArr);
+                return;
+            } else {
+                this.propList = null;
+                return;
             }
-        } else if (properties != null) {
-            propList = Arrays.asList(properties);
-        } else {
-            propList = null;
+        }
+        this.propList = new ArrayList();
+        for (String str : strArr) {
+            this.propList.add(ValueTarget.getFloatProperty(str));
         }
     }
 
-    boolean isUsed() {
-        int size = propList == null ? 0 : propList.size();
-        return size == 0 ? usedCount > 0 : usedCount == size;
+    public boolean isUsed() {
+        List<FloatProperty> list = this.propList;
+        int size = list == null ? 0 : list.size();
+        int i = this.usedCount;
+        return size == 0 ? i > 0 : i == size;
     }
 
-    @Override
     public String toString() {
-        return "AnimOperationInfo{" +
-                "op=" + op +
-                ", propList=" + (propList != null ? Arrays.toString(propList.toArray()) : null) +
-                ", " + target +
-                '}';
+        StringBuilder sb = new StringBuilder();
+        sb.append("AnimOperationInfo{op=");
+        sb.append((int) this.op);
+        sb.append(", propList=");
+        List<FloatProperty> list = this.propList;
+        sb.append(list != null ? Arrays.toString(list.toArray()) : null);
+        sb.append(", ");
+        sb.append(this.target);
+        sb.append('}');
+        return sb.toString();
     }
 }
