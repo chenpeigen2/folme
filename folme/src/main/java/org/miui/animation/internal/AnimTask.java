@@ -8,7 +8,6 @@ import org.miui.animation.listener.UpdateInfo;
 import org.miui.animation.utils.LinkNode;
 import org.miui.animation.utils.LogUtils;
 
-/* loaded from: C:\Users\peigen1.chen\.gemini\antigravity-cli\brain\10a6833f-7b0e-4b3c-b709-a2ee2ef15592\scratch\dex\classes2.dex */
 public class AnimTask extends LinkNode<AnimTask> implements Runnable {
     public static final int MAX_ANIM_COUNT_SINGLE_TASK = 100;
     public static final int MAX_MAIN_THREAD_TASK_SIZE = 4000;

@@ -17,7 +17,6 @@ import org.miui.animation.styles.ForegroundColorStyle;
 import org.miui.animation.utils.CommonUtils;
 import org.miui.animation.utils.LogUtils;
 
-/* loaded from: C:\Users\peigen1.chen\.gemini\antigravity-cli\brain\10a6833f-7b0e-4b3c-b709-a2ee2ef15592\scratch\dex\classes2.dex */
 class AnimTaskStackRunner {
     static int INIT_RESULT_CODE_FAILED = 1;
     static int INIT_RESULT_CODE_SUCCESS = 0;

@@ -24,7 +24,6 @@ import org.miui.animation.property.IIntValueProperty;
 import org.miui.animation.utils.LinkNode;
 import org.miui.animation.utils.LogUtils;
 
-/* loaded from: C:\Users\peigen1.chen\.gemini\antigravity-cli\brain\10a6833f-7b0e-4b3c-b709-a2ee2ef15592\scratch\dex\classes2.dex */
 class AnimScheduler {
 
     @Deprecated
@@ -45,7 +44,7 @@ class AnimScheduler {
     private volatile boolean mEngineStart;
     protected boolean mHasTaskStackRunning;
     private volatile boolean mStart;
-    protected HashMap<Integer, Boolean> mAnimTaskSchedMap = null;
+    protected final Map<Integer, Boolean> mAnimTaskSchedMap = new ConcurrentHashMap<>();
     private final Set<IAnimTarget> mOneShotTargets = new HashSet();
     protected final Set<IAnimTarget> mRunningTarget = new HashSet();
     protected final Map<IAnimTarget, AnimOperationInfo> mOpMap = new ConcurrentHashMap();

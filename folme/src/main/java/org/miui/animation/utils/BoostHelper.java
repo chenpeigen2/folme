@@ -4,7 +4,7 @@ import android.content.Context;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-//import miuix.reflect.ReflectionHelper;
+//import org.miui.reflect.ReflectionHelper;
 
 @Deprecated
 public class BoostHelper {

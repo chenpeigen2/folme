@@ -63,8 +63,7 @@ public class VarFontUtils {
     }
 
     static {
-        IS_USING_VAR_FONT = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && !isFontAnimDisabled()
+        IS_USING_VAR_FONT = !isFontAnimDisabled()
                 && !isUsingThemeFont()
                 && DeviceUtils.getTotalRam() > 6
                 && DeviceUtils.getDeviceLevel() > DeviceUtils.DEVICE_PRIMARY;

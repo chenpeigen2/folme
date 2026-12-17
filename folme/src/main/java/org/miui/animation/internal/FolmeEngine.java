@@ -3,9 +3,8 @@ package org.miui.animation.internal;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 import org.miui.animation.Folme;
 import org.miui.animation.IAnimTarget;
 import org.miui.animation.base.AnimConfigLink;
@@ -24,18 +23,13 @@ public abstract class FolmeEngine {
     protected volatile boolean mIsRunning;
     protected long mLastFrameTimeNanos;
 
-    @Nullable
-    private Set<EngineListener> mPendingAddEngineListener;
-
-    @Nullable
-    private Set<EngineListener> mPendingRemoveEngineListener;
-    protected float mRatio;
+    protected float mRatio = 1.0f;
     protected volatile long mAverageDeltaNanos = 16666666;
     protected final long[] mDeltaRecord = {0, 0, 0, 0, 0};
     protected int mRecordCount = 0;
 
     @NonNull
-    private final Set<EngineListener> mEngineListener = new HashSet();
+    private final CopyOnWriteArraySet<EngineListener> mEngineListener = new CopyOnWriteArraySet<>();
     protected final AnimScheduler mScheduler = new AnimScheduler(this);
     protected final ObjectPool mObjPool = new ObjectPool(this);
 
@@ -91,11 +85,13 @@ public abstract class FolmeEngine {
                 LogUtils.debug("+ FolmeEngine.startAnim but isRunning, return", new Object[0]);
             }
         } else {
-            this.mRatio = Folme.getTimeRatio();
+            float ratio = Folme.getTimeRatio();
+            this.mRatio = ratio > 0.0f ? ratio : 1.0f;
             this.mIsRunning = true;
-            Iterator<EngineListener> it = new HashSet<>(this.mEngineListener).iterator();
-            while (it.hasNext()) {
-                it.next().onBegin();
+            if (!this.mEngineListener.isEmpty()) {
+                for (EngineListener listener : this.mEngineListener) {
+                    listener.onBegin();
+                }
             }
             scheduleNextFrame(0L);
         }
@@ -125,15 +121,10 @@ public abstract class FolmeEngine {
             LogUtils.debug("- FolmeEngine.endAnim called when runner is not running", new Object[0]);
         }
         stopNextFrame();
-        for (EngineListener listener : new HashSet<>(this.mEngineListener)) {
-            listener.onComplete();
-        }
-        if (this.mPendingRemoveEngineListener != null) {
-            for (EngineListener listener : this.mPendingRemoveEngineListener) {
-                this.mEngineListener.remove(listener);
+        if (!this.mEngineListener.isEmpty()) {
+            for (EngineListener listener : this.mEngineListener) {
+                listener.onComplete();
             }
-            this.mPendingRemoveEngineListener.clear();
-            this.mPendingRemoveEngineListener = null;
         }
         if (zIsLogMainEnabled) {
             LogUtils.debug("- FolmeEngine.endAnim finish", new Object[0]);
@@ -150,30 +141,24 @@ public abstract class FolmeEngine {
     }
 
     public void doAnimOnFrame(long frameTime, long deltaTNanos) {
-        Iterator<EngineListener> it = new HashSet<>(this.mEngineListener).iterator();
-        while (it.hasNext()) {
-            it.next().onDoFrame(frameTime, deltaTNanos);
+        if (!this.mEngineListener.isEmpty()) {
+            for (EngineListener listener : this.mEngineListener) {
+                listener.onDoFrame(frameTime, deltaTNanos);
+            }
         }
         this.mScheduler.executeDoAnimOnFrame(frameTime, deltaTNanos);
-        Iterator<EngineListener> it2 = this.mEngineListener.iterator();
-        while (it2.hasNext()) {
-            it2.next().onPostDoFrame(frameTime, deltaTNanos);
+        if (!this.mEngineListener.isEmpty()) {
+            for (EngineListener listener : this.mEngineListener) {
+                listener.onPostDoFrame(frameTime, deltaTNanos);
+            }
         }
         if (this.mIsRunning) {
             return;
         }
-        Iterator<EngineListener> it3 = this.mEngineListener.iterator();
-        while (it3.hasNext()) {
-            it3.next().onComplete();
-        }
-        Set<EngineListener> set = this.mPendingRemoveEngineListener;
-        if (set != null) {
-            Iterator<EngineListener> it4 = set.iterator();
-            while (it4.hasNext()) {
-                this.mEngineListener.remove(it4.next());
+        if (!this.mEngineListener.isEmpty()) {
+            for (EngineListener listener : this.mEngineListener) {
+                listener.onComplete();
             }
-            this.mPendingRemoveEngineListener.clear();
-            this.mPendingRemoveEngineListener = null;
         }
     }
 
@@ -263,28 +248,23 @@ public abstract class FolmeEngine {
         }
     }
 
-    public synchronized void addEngineListener(final EngineListener engineListener) {
+    public void addEngineListener(final EngineListener engineListener) {
+        if (engineListener == null) {
+            return;
+        }
         this.mScheduler.execute(() -> {
-            if (this.mIsRunning && !this.mEngineListener.contains(engineListener)) {
+            boolean added = this.mEngineListener.add(engineListener);
+            if (added && this.mIsRunning) {
                 engineListener.onBegin();
             }
-            this.mEngineListener.add(engineListener);
         });
     }
 
-    public synchronized void removeEngineListener(final EngineListener engineListener) {
-        this.mScheduler.execute(() -> {
-            if (this.mEngineListener.contains(engineListener)) {
-                if (this.mIsRunning) {
-                    if (this.mPendingRemoveEngineListener == null) {
-                        this.mPendingRemoveEngineListener = new HashSet<>();
-                    }
-                    this.mPendingRemoveEngineListener.add(engineListener);
-                    return;
-                }
-                this.mEngineListener.remove(engineListener);
-            }
-        });
+    public void removeEngineListener(final EngineListener engineListener) {
+        if (engineListener == null) {
+            return;
+        }
+        this.mScheduler.execute(() -> this.mEngineListener.remove(engineListener));
     }
 
     public long getAverageDeltaNanos() {
@@ -299,7 +279,8 @@ public abstract class FolmeEngine {
         if (deltaTNanos == 0 || deltaTNanos > 16666666) {
             deltaTNanos = 16666666;
         }
-        return (long) Math.ceil(deltaTNanos / this.mRatio);
+        float ratio = this.mRatio > 0.0f ? this.mRatio : 1.0f;
+        return (long) Math.ceil(deltaTNanos / ratio);
     }
 
     public long updateRunningTime(long frameTimeNanos) {

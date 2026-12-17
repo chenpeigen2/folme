@@ -6,7 +6,7 @@ import android.os.Message;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import java.util.HashMap;
+import java.util.Map;
 import org.miui.animation.Folme;
 import org.miui.animation.physics.AnimationHandler;
 import org.miui.animation.utils.BoostHelper;
@@ -90,7 +90,7 @@ public class AndroidEngine extends FolmeEngine implements AnimationHandler.Anima
         if (inst == null) {
             return;
         }
-        HashMap<Integer, Boolean> map = inst.mScheduler.mAnimTaskSchedMap;
+        Map<Integer, Boolean> map = inst.mScheduler.mAnimTaskSchedMap;
         if (map.containsKey(Integer.valueOf(tid)) || BoostHelper.getInstance().isTurboSchedDisabled || Folme.appContext == null) {
             return;
         }

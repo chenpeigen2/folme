@@ -3,7 +3,8 @@ package org.miui.animation.utils;
 import android.os.SystemClock;
 
 import java.util.Arrays;
-import java.util.LinkedList;
+import java.util.ArrayList;
+import java.util.List;
 
 public class VelocityMonitor {
 
@@ -20,7 +21,7 @@ public class VelocityMonitor {
         long timeStamp;
     }
 
-    private LinkedList<MoveRecord> mHistory = new LinkedList<>();
+    private final List<MoveRecord> mHistory = new ArrayList<>(MAX_RECORD_COUNT + 1);
 
     private float[] mVelocity;
 
@@ -69,7 +70,7 @@ public class VelocityMonitor {
 
     public float getVelocity(int idx) {
         long now = SystemClock.uptimeMillis();
-        if (mHistory.size() > 0 && Math.abs(now - mHistory.getLast().timeStamp) > TIME_THRESHOLD) {
+        if (!mHistory.isEmpty() && Math.abs(now - mHistory.get(mHistory.size() - 1).timeStamp) > TIME_THRESHOLD) {
             return 0f;
         } else if (mVelocity != null && mVelocity.length > idx) {
             return mVelocity[idx];
@@ -91,7 +92,7 @@ public class VelocityMonitor {
     private void updateVelocity() {
         int size = mHistory.size();
         if (size >= 2) {
-            MoveRecord lastRecord = mHistory.getLast();
+            MoveRecord lastRecord = mHistory.get(size - 1);
             MoveRecord lastRecord1 = mHistory.get(size - 2);
 
             if (mVelocity == null || mVelocity.length < lastRecord.values.length) {
@@ -106,6 +107,9 @@ public class VelocityMonitor {
     }
 
     private float calVelocity(int idx, MoveRecord lastRecord, MoveRecord lastRecord1) {
+        if (idx >= lastRecord.values.length || idx >= lastRecord1.values.length) {
+            return 0f;
+        }
         double lastValue = lastRecord.values[idx];
         long lastTime = lastRecord.timeStamp;
         double lastValue1 = lastRecord1.values[idx];
@@ -115,7 +119,11 @@ public class VelocityMonitor {
         long deltaT;
         MoveRecord record = null;
         for (int i = mHistory.size() - 2; i >= 0; i--) {
-            record = mHistory.get(i);
+            MoveRecord candidate = mHistory.get(i);
+            if (idx >= candidate.values.length) {
+                continue;
+            }
+            record = candidate;
             deltaT = lastTime - record.timeStamp;
             if (deltaT > mMinDeltaTime && deltaT < mMaxDeltaTime) {
                 float v2 = getVelocity(lastValue, record.values[idx], deltaT);

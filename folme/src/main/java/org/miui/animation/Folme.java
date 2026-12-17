@@ -64,8 +64,8 @@ public class Folme {
     private static volatile Looper sMainUiLooper;
     private static final ConcurrentHashMap<IAnimTarget, FolmeImpl> sSleepImplMap;
     private static AtomicReference<Float> sTimeRatio;
-    private static volatile Map<Long, Looper> sUiLooperMap = new ConcurrentHashMap();
-    private static volatile Map<Long, Handler> sUiHandlerMap = new ConcurrentHashMap();
+    private static final Map<Long, Looper> sUiLooperMap = new ConcurrentHashMap<>();
+    private static final Map<Long, Handler> sUiHandlerMap = new ConcurrentHashMap<>();
 
     public interface FontType {
         public static final int MITYPE = 1;
@@ -1029,7 +1029,9 @@ public class Folme {
 
     private static void cleanAnimTarget(IAnimTarget iAnimTarget) {
         if (iAnimTarget != null) {
-            final FolmeImpl folmeImplRemove = sImplMap.remove(iAnimTarget);
+            FolmeImpl removed = sImplMap.remove(iAnimTarget);
+            FolmeImpl sleepRemoved = sSleepImplMap.remove(iAnimTarget);
+            final FolmeImpl folmeImplRemove = removed != null ? removed : sleepRemoved;
             Runnable runnable = new Runnable() { // from class: org.miui.animation.Folme.4
                 @Override // java.lang.Runnable
                 public void run() {

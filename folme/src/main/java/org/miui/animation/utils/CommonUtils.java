@@ -5,7 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.RectF;
 import android.text.TextUtils;
-import android.util.ArrayMap;
+import java.util.concurrent.ConcurrentHashMap;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -35,7 +35,7 @@ public class CommonUtils {
     public static final int UNIT_SECOND = 1000;
     public static final ArgbEvaluator sArgbEvaluator = new ArgbEvaluator();
     private static Method sGetPropMethod;
-    private static ArrayMap<String, Long> sTimeStatArray;
+    private static final ConcurrentHashMap<String, Long> sTimeStatArray = new ConcurrentHashMap<>();
     private static float sTouchSlop;
 
     public static boolean hasFlags(long flags, long mask) {
@@ -48,7 +48,6 @@ public class CommonUtils {
         } catch (Exception unused) {
         }
         BUILT_IN = new Class[]{String.class, Integer.TYPE, Integer.class, Long.TYPE, Long.class, Short.TYPE, Short.class, Float.TYPE, Float.class, Double.TYPE, Double.class};
-        sTimeStatArray = new ArrayMap<>();
     }
 
     private CommonUtils() {
@@ -328,12 +327,13 @@ public class CommonUtils {
     }
 
     public static long timeStatEnd(String tag) {
-        long jCurrentTimeMillis = System.currentTimeMillis();
-        long j = jCurrentTimeMillis - (sTimeStatArray.get(tag) != null ? jCurrentTimeMillis : 0L);
+        long now = System.currentTimeMillis();
+        Long start = sTimeStatArray.remove(tag);
+        long cost = start != null ? now - start : 0L;
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("打印当前用时： TAG=" + tag + " 用时为 " + j, new Object[0]);
+            LogUtils.debug("打印当前用时： TAG=" + tag + " 用时为 " + cost, new Object[0]);
         }
-        return j;
+        return cost;
     }
 
     public static void timeStatClear() {

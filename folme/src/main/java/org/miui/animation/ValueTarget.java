@@ -13,7 +13,6 @@ import org.miui.animation.property.ValueProperty;
 import org.miui.animation.property.ValueTargetObject;
 import org.miui.animation.property.ViewProperty;
 
-/* loaded from: C:\Users\peigen1.chen\.gemini\antigravity-cli\brain\10a6833f-7b0e-4b3c-b709-a2ee2ef15592\scratch\dex\classes2.dex */
 public class ValueTarget extends IAnimTarget implements FolmeObject {
     private static final float DEFAULT_MIN_VALUE = 0.002f;
     static ITargetCreator sCreator = new ITargetCreator() { // from class: org.miui.animation.ValueTarget.1

@@ -13,10 +13,8 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.LifecycleObserver;
+import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
-import androidx.lifecycle.OnLifecycleEvent;
 import java.lang.ref.WeakReference;
 import java.util.HashSet;
 import java.util.Set;
@@ -106,11 +104,14 @@ public class ViewTarget extends IAnimTarget<View> {
                 ViewTarget.this.mHandlerInitTask = null;
             }
         };
-        this.mRegisterRunnable = new Runnable() { // from class: org.miui.animation.ViewTarget.4
-            @Override // java.lang.Runnable
+        this.mRegisterRunnable = new Runnable() {
+            @Override
             public void run() {
-                ViewTarget.this.mHandlerInitTask.run();
-                View view2 = (View) ViewTarget.this.mViewRef.get();
+                Runnable initTask = ViewTarget.this.mHandlerInitTask;
+                if (initTask != null) {
+                    initTask.run();
+                }
+                View view2 = ViewTarget.this.mViewRef.get();
                 if (view2 != null) {
                     ViewTarget.this.registerLifecycle(view2.getContext());
                 }
@@ -137,11 +138,14 @@ public class ViewTarget extends IAnimTarget<View> {
                 ViewTarget.this.mHandlerInitTask = null;
             }
         };
-        this.mRegisterRunnable = new Runnable() { // from class: org.miui.animation.ViewTarget.4
-            @Override // java.lang.Runnable
+        this.mRegisterRunnable = new Runnable() {
+            @Override
             public void run() {
-                ViewTarget.this.mHandlerInitTask.run();
-                View view2 = (View) ViewTarget.this.mViewRef.get();
+                Runnable initTask = ViewTarget.this.mHandlerInitTask;
+                if (initTask != null) {
+                    initTask.run();
+                }
+                View view2 = ViewTarget.this.mViewRef.get();
                 if (view2 != null) {
                     ViewTarget.this.registerLifecycle(view2.getContext());
                 }
@@ -415,24 +419,24 @@ public class ViewTarget extends IAnimTarget<View> {
         }
     }
 
-    public class ViewLifecycleObserver implements LifecycleObserver {
+    public class ViewLifecycleObserver implements DefaultLifecycleObserver {
         public ViewLifecycleObserver() {
         }
 
-        @OnLifecycleEvent(Lifecycle.Event.ON_RESUME)
-        public void onResume() {
+        @Override
+        public void onResume(@NonNull LifecycleOwner owner) {
             ViewTarget.this.awakeSelf();
         }
 
-        @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
-        public void onStop() {
+        @Override
+        public void onStop(@NonNull LifecycleOwner owner) {
             if (Folme.enableSleep()) {
                 ViewTarget.this.sleepSelf();
             }
         }
 
-        @OnLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-        public void onDestroy() {
+        @Override
+        public void onDestroy(@NonNull LifecycleOwner owner) {
             ViewTarget.this.cleanSelf();
         }
     }
@@ -490,6 +494,17 @@ public class ViewTarget extends IAnimTarget<View> {
     public void cleanSelf() {
         if (LogUtils.isLogMainEnabled()) {
             LogUtils.debug("ViewTarget.cleanSelf isSimple:" + this.mIsSimple + " " + this + LogUtils.getStackTrace(4), new Object[0]);
+        }
+        View view = this.mViewRef != null ? this.mViewRef.get() : null;
+        if (view != null) {
+            if (this.mRegisterRunnable != null) {
+                view.removeCallbacks(this.mRegisterRunnable);
+                this.mRegisterRunnable = null;
+            }
+            if (this.mHandlerInitTask != null) {
+                view.removeCallbacks(this.mHandlerInitTask);
+                this.mHandlerInitTask = null;
+            }
         }
         WeakReference<Context> weakReference = this.mContextRef;
         if (weakReference != null) {

@@ -97,23 +97,32 @@ public class ListenerNotifier {
     public void removeListeners() {
         FolmeEngine engine = FolmeFactory.getEngine();
         if (engine != null) {
-            ObjectPool.release(engine.getObjPool(), this.mListenerMap.values());
+            ObjectPool pool = engine.getObjPool();
+            for (List<TransitionListener> list : this.mListenerMap.values()) {
+                ObjectPool.release(pool, list);
+            }
         }
         this.mListenerMap.clear();
     }
 
+    @SuppressWarnings("unchecked")
     private List<TransitionListener> getListenerSet(Object key) {
-        List<TransitionListener> arrayList = this.mListenerMap.get(key);
-        if (arrayList == null) {
-            FolmeEngine engine = FolmeFactory.getEngine();
-            if (engine != null) {
-                arrayList = (List) ObjectPool.acquire(engine.getObjPool(), ArrayList.class, new Object[0]);
-            } else {
-                arrayList = new ArrayList<>();
-            }
-            this.mListenerMap.put(key, arrayList);
+        List<TransitionListener> existing = this.mListenerMap.get(key);
+        if (existing != null) {
+            return existing;
         }
-        return arrayList;
+        FolmeEngine engine = FolmeFactory.getEngine();
+        List<TransitionListener> created = engine != null
+                ? (List<TransitionListener>) ObjectPool.acquire(engine.getObjPool(), ArrayList.class)
+                : new ArrayList<>();
+        List<TransitionListener> prev = this.mListenerMap.putIfAbsent(key, created);
+        if (prev != null) {
+            if (engine != null) {
+                ObjectPool.release(engine.getObjPool(), created);
+            }
+            return prev;
+        }
+        return created;
     }
 
     public void notifyBegin(Object obj, Object obj2, Collection<UpdateInfo> collection, Set<TransitionListener> set) {
