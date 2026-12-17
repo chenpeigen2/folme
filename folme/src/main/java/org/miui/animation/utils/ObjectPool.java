@@ -43,10 +43,10 @@ public class ObjectPool {
             };
         }
 
-        public <T> T acquireObject(Class<T> cls, Object... objArr) {
+        public <T> T acquireObject(Class<T> clz, Object... args) {
             T t = (T) this.pool.poll();
             if (t == null) {
-                return cls != null ? (T) ObjectPool.createObject(cls, objArr) : t;
+                return clz != null ? (T) ObjectPool.createObject(clz, args) : t;
             }
             this.mCacheRecord.remove(Integer.valueOf(System.identityHashCode(t)));
             return t;
@@ -120,12 +120,12 @@ public class ObjectPool {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public static Object createObject(Class<?> cls, Object... objArr) throws SecurityException {
+    public static Object createObject(Class<?> cls, Object... args) throws SecurityException {
         try {
             for (Constructor<?> constructor : cls.getDeclaredConstructors()) {
-                if (constructor.getParameterTypes().length == objArr.length) {
+                if (constructor.getParameterTypes().length == args.length) {
                     constructor.setAccessible(true);
-                    return constructor.newInstance(objArr);
+                    return constructor.newInstance(args);
                 }
             }
             return null;

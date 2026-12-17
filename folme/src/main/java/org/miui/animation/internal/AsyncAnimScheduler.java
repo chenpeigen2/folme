@@ -55,12 +55,12 @@ class AsyncAnimScheduler extends AnimScheduler {
     }
 
     @Override // org.miui.animation.internal.AnimScheduler
-    public void executeDoAnimOnFrame(long j, long j2) {
+    public void executeDoAnimOnFrame(long frameTimeNanos, long deltaTNanos) {
         Message messageObtainMessage = this.mScheduleHandler.obtainMessage();
         messageObtainMessage.what = 3;
         TimeInfo timeInfo = new TimeInfo();
-        timeInfo.frameTime = j;
-        timeInfo.deltaT = j2;
+        timeInfo.frameTime = frameTimeNanos;
+        timeInfo.deltaT = deltaTNanos;
         messageObtainMessage.obj = timeInfo;
         this.mScheduleHandler.sendMessage(messageObtainMessage);
     }
@@ -73,7 +73,7 @@ class AsyncAnimScheduler extends AnimScheduler {
     }
 
     @Override // org.miui.animation.internal.AnimScheduler
-    public void runAnimTaskOnFrame(long j, long j2, long j3) {
+    public void runAnimTaskOnFrame(long nowNanos, long deltaTNanos, long averageDeltaNanos) {
         if (!BoostHelper.hasBindBigCpu.get() && !BoostHelper.getInstance().isTurboSchedDisabled && Folme.appContext != null) {
             try {
                 BoostHelper.getInstance().setTurboSchedActionWithoutBlock(new int[]{this.mThread.getThreadId()}, 3000L, Folme.appContext);
@@ -81,7 +81,7 @@ class AsyncAnimScheduler extends AnimScheduler {
             } catch (Exception unused) {
             }
         }
-        super.runAnimTaskOnFrame(j, j2, j3);
+        super.runAnimTaskOnFrame(nowNanos, deltaTNanos, averageDeltaNanos);
     }
 
     public class ScheduleHandler extends Handler {

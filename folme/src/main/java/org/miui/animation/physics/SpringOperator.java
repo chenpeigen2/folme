@@ -7,33 +7,33 @@ public class SpringOperator implements PhysicsOperator {
     double[] params;
 
     @Deprecated
-    public double updateVelocity(double d, float f, float... fArr) {
+    public double updateVelocity(double velocity, float deltaT, float... factors) {
         if (this.params == null) {
-            return d;
+            return velocity;
         }
-        double[] dArr = new double[fArr.length];
-        for (int i = 0; i < fArr.length; i++) {
-            dArr[i] = fArr[i];
+        double[] dArr = new double[factors.length];
+        for (int i = 0; i < factors.length; i++) {
+            dArr[i] = factors[i];
         }
         double[] dArr2 = this.params;
-        return updateVelocity(d, dArr2[0], dArr2[1], f, dArr);
+        return updateVelocity(velocity, dArr2[0], dArr2[1], deltaT, dArr);
     }
 
     @Override // org.miui.animation.physics.PhysicsOperator
-    public void getParameters(double[] dArr, double[] dArr2) {
-        double d = dArr[0];
-        double d2 = 6.283185307179586d / dArr[1];
-        double d3 = dArr.length >= 3 ? dArr[2] : 1.0d;
-        dArr2[0] = Math.pow(d2, 2.0d) * d3;
-        dArr2[1] = 2.0d * d2 * d * d3;
-        if (dArr2.length >= 3) {
+    public void getParameters(double[] factors, double[] params) {
+        double d = factors[0];
+        double d2 = 6.283185307179586d / factors[1];
+        double d3 = factors.length >= 3 ? factors[2] : 1.0d;
+        params[0] = Math.pow(d2, 2.0d) * d3;
+        params[1] = 2.0d * d2 * d * d3;
+        if (params.length >= 3) {
             if (d > 1.0d) {
-                dArr2[2] = d2 * Math.sqrt((d * d) - 1.0d);
+                params[2] = d2 * Math.sqrt((d * d) - 1.0d);
             } else {
                 if (d < 0.0d || d >= 1.0d) {
                     return;
                 }
-                dArr2[2] = d2 * Math.sqrt(1.0d - (d * d));
+                params[2] = d2 * Math.sqrt(1.0d - (d * d));
             }
         }
     }
@@ -73,7 +73,7 @@ public class SpringOperator implements PhysicsOperator {
 
     @Override // org.miui.animation.physics.PhysicsOperator
     @Deprecated
-    public double updateVelocity(double d, double d2, double d3, double d4, double... dArr) {
-        return (d * (1.0d - (Math.max(d3, 60.0d) * d4))) + ((float) (d2 * (dArr[0] - dArr[1]) * d4));
+    public double updateVelocity(double velocity, double p1, double p2, double deltaT, double... factors) {
+        return (velocity * (1.0d - (Math.max(p2, 60.0d) * deltaT))) + ((float) (p1 * (factors[0] - factors[1]) * deltaT));
     }
 }

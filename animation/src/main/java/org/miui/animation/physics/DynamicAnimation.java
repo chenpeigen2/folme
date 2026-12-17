@@ -38,24 +38,24 @@ public abstract class DynamicAnimation<T extends DynamicAnimation<T>> implements
     }
 
     public interface OnAnimationEndListener {
-        void onAnimationEnd(DynamicAnimation dynamicAnimation, boolean z, float f, float f2);
+        void onAnimationEnd(DynamicAnimation dynamicAnimation, boolean canceled, float value, float velocity);
     }
 
     public interface OnAnimationStartListener {
-        void onAnimationStart(DynamicAnimation dynamicAnimation, float f, float f2);
+        void onAnimationStart(DynamicAnimation dynamicAnimation, float value, float value2);
     }
 
     public interface OnAnimationUpdateListener {
-        void onAnimationUpdate(DynamicAnimation dynamicAnimation, float f, float f2);
+        void onAnimationUpdate(DynamicAnimation dynamicAnimation, float value, float velocity);
     }
 
-    public abstract float getAcceleration(float f, float f2);
+    public abstract float getAcceleration(float value, float velocity);
 
-    public abstract boolean isAtEquilibrium(float f, float f2);
+    public abstract boolean isAtEquilibrium(float value, float velocity);
 
-    public abstract void setValueThreshold(float f);
+    public abstract void setValueThreshold(float threshold);
 
-    public abstract boolean updateValueAndVelocity(long j);
+    public abstract boolean updateValueAndVelocity(long deltaT);
 
     public DynamicAnimation(final FloatValueHolder floatValueHolder) {
         this.mVelocity = 0.0f;
@@ -73,13 +73,13 @@ public abstract class DynamicAnimation<T extends DynamicAnimation<T>> implements
         this.mTarget = null;
         this.mProperty = new FloatProperty("FloatValueHolder") { // from class: org.miui.animation.physics.DynamicAnimation.1
             @Override // org.miui.animation.property.FloatProperty
-            public float getValue(Object obj) {
+            public float getValue(Object object) {
                 return floatValueHolder.getValue();
             }
 
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(Object obj, float f) {
-                floatValueHolder.setValue(f);
+            public void setValue(Object object, float value) {
+                floatValueHolder.setValue(value);
             }
         };
         this.mMinVisibleChange = 1.0f;
@@ -113,32 +113,32 @@ public abstract class DynamicAnimation<T extends DynamicAnimation<T>> implements
         }
     }
 
-    public T setStartValue(float f) {
-        this.mValue = f;
+    public T setStartValue(float startValue) {
+        this.mValue = startValue;
         this.mStartValueIsSet = true;
         return (T) this;
     }
 
-    public T setStartVelocity(float f) {
-        this.mVelocity = f;
+    public T setStartVelocity(float startVelocity) {
+        this.mVelocity = startVelocity;
         return (T) this;
     }
 
-    public T setMaxValue(float f) {
-        this.mMaxValue = f;
+    public T setMaxValue(float max) {
+        this.mMaxValue = max;
         return (T) this;
     }
 
-    public T setMinValue(float f) {
-        this.mMinValue = f;
+    public T setMinValue(float min) {
+        this.mMinValue = min;
         return (T) this;
     }
 
-    public void setStartDelay(long j) {
-        if (j < 0) {
-            j = 0;
+    public void setStartDelay(long startDelay) {
+        if (startDelay < 0) {
+            startDelay = 0;
         }
-        this.mStartDelay = j;
+        this.mStartDelay = startDelay;
     }
 
     public T addStartListener(OnAnimationStartListener onAnimationStartListener) {
@@ -177,12 +177,12 @@ public abstract class DynamicAnimation<T extends DynamicAnimation<T>> implements
         removeEntry(this.mUpdateListeners, onAnimationUpdateListener);
     }
 
-    public T setMinimumVisibleChange(float f) {
-        if (f <= 0.0f) {
+    public T setMinimumVisibleChange(float minimumVisibleChange) {
+        if (minimumVisibleChange <= 0.0f) {
             throw new IllegalArgumentException("Minimum visible change must be positive.");
         }
-        this.mMinVisibleChange = f;
-        setValueThreshold(f * 0.75f);
+        this.mMinVisibleChange = minimumVisibleChange;
+        setValueThreshold(minimumVisibleChange * 0.75f);
         return (T) this;
     }
 
@@ -248,7 +248,7 @@ public abstract class DynamicAnimation<T extends DynamicAnimation<T>> implements
     }
 
     @Override // org.miui.animation.physics.AnimationHandler.AnimationFrameCallback
-    public boolean doAnimationFrame(long j) {
+    public boolean doAnimationFrame(long frameTimeNanos) {
         long frameDeltaNanos = AnimationHandler.getInstance().getFrameDeltaNanos();
         long j2 = this.mLastFrameTimeNanos;
         if (j2 == 0 && !this.mStartImmediately) {
@@ -258,14 +258,14 @@ public abstract class DynamicAnimation<T extends DynamicAnimation<T>> implements
                 }
             }
             removeNullEntries(this.mStartListeners);
-            this.mLastFrameTimeNanos = j;
+            this.mLastFrameTimeNanos = frameTimeNanos;
             setPropertyValue(this.mValue);
             return false;
         }
         if (frameDeltaNanos == 0) {
-            frameDeltaNanos = j - j2;
+            frameDeltaNanos = frameTimeNanos - j2;
         }
-        this.mLastFrameTimeNanos = j;
+        this.mLastFrameTimeNanos = frameTimeNanos;
         boolean zUpdateValueAndVelocity = updateValueAndVelocity(frameDeltaNanos);
         float fMin = Math.min(this.mValue, this.mMaxValue);
         this.mValue = fMin;
@@ -278,21 +278,21 @@ public abstract class DynamicAnimation<T extends DynamicAnimation<T>> implements
         return zUpdateValueAndVelocity;
     }
 
-    private void endAnimationInternal(boolean z) {
+    private void endAnimationInternal(boolean canceled) {
         this.mRunning = false;
         AnimationHandler.getInstance().removeCallback(this);
         this.mLastFrameTimeNanos = 0L;
         this.mStartValueIsSet = false;
         for (int i = 0; i < this.mEndListeners.size(); i++) {
             if (this.mEndListeners.get(i) != null) {
-                this.mEndListeners.get(i).onAnimationEnd(this, z, this.mValue, this.mVelocity);
+                this.mEndListeners.get(i).onAnimationEnd(this, canceled, this.mValue, this.mVelocity);
             }
         }
         removeNullEntries(this.mEndListeners);
     }
 
-    public void setPropertyValue(float f) {
-        this.mProperty.setValue(this.mTarget, f);
+    public void setPropertyValue(float value) {
+        this.mProperty.setValue(this.mTarget, value);
         for (int i = 0; i < this.mUpdateListeners.size(); i++) {
             if (this.mUpdateListeners.get(i) != null) {
                 this.mUpdateListeners.get(i).onAnimationUpdate(this, this.mValue, this.mVelocity);

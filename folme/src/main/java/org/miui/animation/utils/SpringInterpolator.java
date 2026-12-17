@@ -27,15 +27,15 @@ public class SpringInterpolator implements Interpolator {
         this(0.85f, 0.3f);
     }
 
-    public SpringInterpolator(float f, float f2) {
-        this(f, f2, 1.0f);
+    public SpringInterpolator(float damping, float response) {
+        this(damping, response, 1.0f);
     }
 
-    public SpringInterpolator(float f, float f2, float f3) {
-        this(f, f2, f3, 0.0f);
+    public SpringInterpolator(float damping, float response, float mass) {
+        this(damping, response, mass, 0.0f);
     }
 
-    public SpringInterpolator(float f, float f2, float f3, float f4) {
+    public SpringInterpolator(float damping, float factor, float factor2, float factor3) {
         this.underDampThreshold = 1.0E-4d;
         this.overDampThreshold = 0.001d;
         this.velocityThreshold = 5.0E-4d;
@@ -43,19 +43,19 @@ public class SpringInterpolator implements Interpolator {
         this.duration = 1000L;
         this.inputScale = 1.0f;
         this.velocity = 0.0f;
-        this.dampingRatio = f;
-        this.response = f2;
-        this.mass = f3;
-        this.acceleration = f4;
+        this.dampingRatio = damping;
+        this.response = factor;
+        this.mass = factor2;
+        this.acceleration = factor3;
         updateParameters();
     }
 
     @Override // android.animation.TimeInterpolator
-    public float getInterpolation(float f) {
-        if (f == 1.0f) {
+    public float getInterpolation(float input) {
+        if (input == 1.0f) {
             return 1.0f;
         }
-        float f2 = f * this.inputScale;
+        float f2 = input * this.inputScale;
         float fX = (float) this.solution.x(f2);
         this.velocity = (float) this.solution.dX(f2);
         return fX;
@@ -69,39 +69,39 @@ public class SpringInterpolator implements Interpolator {
         return this.response;
     }
 
-    public SpringInterpolator setDampingAndResponse(float f, float f2) {
-        this.dampingRatio = f;
-        this.response = f2;
+    public SpringInterpolator setDampingAndResponse(float damping, float damping2) {
+        this.dampingRatio = damping;
+        this.response = damping2;
         updateParameters();
         return this;
     }
 
-    public SpringInterpolator setResponse(float f) {
-        this.response = f;
+    public SpringInterpolator setResponse(float response2) {
+        this.response = response2;
         updateParameters();
         return this;
     }
 
-    public SpringInterpolator setDamping(float f) {
-        this.dampingRatio = f;
+    public SpringInterpolator setDamping(float damping) {
+        this.dampingRatio = damping;
         updateParameters();
         return this;
     }
 
-    public SpringInterpolator setMass(float f) {
-        this.mass = f;
+    public SpringInterpolator setMass(float value) {
+        this.mass = value;
         updateParameters();
         return this;
     }
 
-    public SpringInterpolator setAcceleration(float f) {
-        this.acceleration = f;
+    public SpringInterpolator setAcceleration(float ratio) {
+        this.acceleration = ratio;
         updateParameters();
         return this;
     }
 
-    public SpringInterpolator setFakeDuration(long j) {
-        this.fakeDuration = j;
+    public SpringInterpolator setFakeDuration(long duration) {
+        this.fakeDuration = duration;
         updateParameters();
         this.inputScale = this.fakeDuration / 1000.0f;
         return this;
@@ -188,15 +188,15 @@ public class SpringInterpolator implements Interpolator {
     }
 
     public static abstract class SpringSolution {
-        public abstract double dX(float f);
+        public abstract double dX(float time);
 
-        public abstract double x(float f);
+        public abstract double x(float time);
 
-        public double solve(double d, double d2, double d3, double d4) {
-            float f = (float) d;
+        public double solve(double time, double q, double g, double xStar) {
+            float f = (float) time;
             double dX = x(f);
             double dDX = dX(f);
-            return (((d2 * dX) * dX) + (dDX * dDX)) - ((d3 * 2.0d) * (dX - d4));
+            return (((q * dX) * dX) + (dDX * dDX)) - ((g * 2.0d) * (dX - xStar));
         }
     }
 
@@ -207,28 +207,28 @@ public class SpringInterpolator implements Interpolator {
         private final double r2;
         private final double xStar;
 
-        public OverDampingSolution(double d, double d2, double d3, double d4, double d5) {
-            double dSqrt = Math.sqrt(d);
-            double d6 = (dSqrt - d3) / 2.0d;
+        public OverDampingSolution(double delta, double deltaX, double p, double velocity, double damping) {
+            double dSqrt = Math.sqrt(delta);
+            double d6 = (dSqrt - p) / 2.0d;
             this.r1 = d6;
-            double d7 = ((-dSqrt) - d3) / 2.0d;
+            double d7 = ((-dSqrt) - p) / 2.0d;
             this.r2 = d7;
-            this.c1 = (d4 - (d7 * d2)) / dSqrt;
-            this.c2 = (-(d4 - (d2 * d6))) / dSqrt;
-            this.xStar = d5;
+            this.c1 = (velocity - (d7 * deltaX)) / dSqrt;
+            this.c2 = (-(velocity - (deltaX * d6))) / dSqrt;
+            this.xStar = damping;
         }
 
         @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
-        public double x(float f) {
-            double d = f;
+        public double x(float time) {
+            double d = time;
             return (this.c1 * Math.exp(this.r1 * d)) + (this.c2 * Math.exp(this.r2 * d)) + this.xStar;
         }
 
         @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
-        public double dX(float f) {
+        public double dX(float time) {
             double d = this.c1;
             double d2 = this.r1;
-            double d3 = f;
+            double d3 = time;
             double dExp = d * d2 * Math.exp(d2 * d3);
             double d4 = this.c2;
             double d5 = this.r2;
@@ -242,26 +242,26 @@ public class SpringInterpolator implements Interpolator {
         private final double r;
         private final double xStar;
 
-        public CriticalDampingSolution(double d, double d2, double d3, double d4, double d5) {
-            double d6 = (-d3) / 2.0d;
+        public CriticalDampingSolution(double delta, double deltaX, double p, double velocity, double damping) {
+            double d6 = (-p) / 2.0d;
             this.r = d6;
-            this.c1 = d2;
-            this.c2 = d4 - (d2 * d6);
-            this.xStar = d5;
+            this.c1 = deltaX;
+            this.c2 = velocity - (deltaX * d6);
+            this.xStar = damping;
         }
 
         @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
-        public double x(float f) {
-            double d = f;
+        public double x(float time) {
+            double d = time;
             return ((this.c1 + (this.c2 * d)) * Math.exp(this.r * d)) + this.xStar;
         }
 
         @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
-        public double dX(float f) {
+        public double dX(float time) {
             double d = this.c1;
             double d2 = this.r;
             double d3 = this.c2;
-            double d4 = f;
+            double d4 = time;
             return ((d * d2) + (d3 * ((d2 * d4) + 1.0d))) * Math.exp(d2 * d4);
         }
     }
@@ -273,25 +273,25 @@ public class SpringInterpolator implements Interpolator {
         private final double c2;
         private final double xStar;
 
-        public UnderDampingSolution(double d, double d2, double d3, double d4, double d5) {
-            double d6 = (-d3) / 2.0d;
+        public UnderDampingSolution(double delta, double deltaX, double p, double velocity, double damping) {
+            double d6 = (-p) / 2.0d;
             this.alpha = d6;
-            double dSqrt = Math.sqrt(-d) / 2.0d;
+            double dSqrt = Math.sqrt(-delta) / 2.0d;
             this.beta = dSqrt;
-            this.c1 = d2;
-            this.c2 = (d4 - (d2 * d6)) / dSqrt;
-            this.xStar = d5;
+            this.c1 = deltaX;
+            this.c2 = (velocity - (deltaX * d6)) / dSqrt;
+            this.xStar = damping;
         }
 
         @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
-        public double x(float f) {
-            double d = f;
+        public double x(float time) {
+            double d = time;
             return (Math.exp(this.alpha * d) * ((this.c1 * Math.cos(this.beta * d)) + (this.c2 * Math.sin(this.beta * d)))) + this.xStar;
         }
 
         @Override // org.miui.animation.utils.SpringInterpolator.SpringSolution
-        public double dX(float f) {
-            double d = f;
+        public double dX(float time) {
+            double d = time;
             double dExp = Math.exp(this.alpha * d);
             double d2 = this.c1 * this.alpha;
             double d3 = this.c2;

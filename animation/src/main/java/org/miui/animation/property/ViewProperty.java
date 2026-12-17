@@ -32,12 +32,12 @@ public abstract class ViewProperty extends FloatProperty<View> {
     public static final ViewProperty Y;
     public static final ViewProperty Z;
 
-    public ViewProperty(String str) {
-        super(str, 1.0f);
+    public ViewProperty(String name) {
+        super(name, 1.0f);
     }
 
-    public ViewProperty(String str, float f) {
-        super(str, f);
+    public ViewProperty(String name, float minVisibleChange) {
+        super(name, minVisibleChange);
     }
 
     @Override // org.miui.animation.property.FloatProperty
@@ -49,8 +49,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         float f = 1.0f;
         TRANSLATION_X = new ViewProperty("translationX", f) { // from class: org.miui.animation.property.ViewProperty.1
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f2) {
-                view.setTranslationX(f2);
+            public void setValue(View view, float value) {
+                view.setTranslationX(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -60,8 +60,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         TRANSLATION_Y = new ViewProperty("translationY", f) { // from class: org.miui.animation.property.ViewProperty.2
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f2) {
-                view.setTranslationY(f2);
+            public void setValue(View view, float value) {
+                view.setTranslationY(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -71,8 +71,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         TRANSLATION_Z = new ViewProperty("translationZ", f) { // from class: org.miui.animation.property.ViewProperty.3
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f2) {
-                view.setTranslationZ(f2);
+            public void setValue(View view, float value) {
+                view.setTranslationZ(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -83,8 +83,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         float f2 = 0.004f;
         SCALE_X = new ViewProperty("scaleX", f2) { // from class: org.miui.animation.property.ViewProperty.4
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f3) {
-                view.setScaleX(f3);
+            public void setValue(View view, float value) {
+                view.setScaleX(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -94,8 +94,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         SCALE_Y = new ViewProperty("scaleY", f2) { // from class: org.miui.animation.property.ViewProperty.5
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f3) {
-                view.setScaleY(f3);
+            public void setValue(View view, float value) {
+                view.setScaleY(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -106,8 +106,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         float f3 = 0.1f;
         ROTATION = new ViewProperty("rotation", f3) { // from class: org.miui.animation.property.ViewProperty.6
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f4) {
-                view.setRotation(f4);
+            public void setValue(View view, float value) {
+                view.setRotation(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -117,8 +117,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         ROTATION_X = new ViewProperty("rotationX", f3) { // from class: org.miui.animation.property.ViewProperty.7
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f4) {
-                view.setRotationX(f4);
+            public void setValue(View view, float value) {
+                view.setRotationX(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -128,8 +128,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         ROTATION_Y = new ViewProperty("rotationY", f3) { // from class: org.miui.animation.property.ViewProperty.8
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f4) {
-                view.setRotationY(f4);
+            public void setValue(View view, float value) {
+                view.setRotationY(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -139,8 +139,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         X = new ViewProperty("x", f) { // from class: org.miui.animation.property.ViewProperty.9
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f4) {
-                view.setX(f4);
+            public void setValue(View view, float value) {
+                view.setX(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -150,8 +150,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         Y = new ViewProperty("y", f) { // from class: org.miui.animation.property.ViewProperty.10
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f4) {
-                view.setY(f4);
+            public void setValue(View view, float value) {
+                view.setY(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -161,8 +161,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         Z = new ViewProperty("z", f) { // from class: org.miui.animation.property.ViewProperty.11
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f4) {
-                view.setZ(f4);
+            public void setValue(View view, float value) {
+                view.setZ(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -172,9 +172,9 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         HEIGHT = new ViewProperty("height", f) { // from class: org.miui.animation.property.ViewProperty.12
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f4) {
-                view.getLayoutParams().height = (int) f4;
-                view.setTag(R.id.miuix_animation_tag_set_height, Float.valueOf(f4));
+            public void setValue(View view, float value) {
+                view.getLayoutParams().height = (int) value;
+                view.setTag(R.id.miuix_animation_tag_set_height, Float.valueOf(value));
                 view.requestLayout();
             }
 
@@ -193,9 +193,9 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         WIDTH = new ViewProperty("width", f) { // from class: org.miui.animation.property.ViewProperty.13
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f4) {
-                view.getLayoutParams().width = (int) f4;
-                view.setTag(R.id.miuix_animation_tag_set_width, Float.valueOf(f4));
+            public void setValue(View view, float value) {
+                view.getLayoutParams().width = (int) value;
+                view.setTag(R.id.miuix_animation_tag_set_width, Float.valueOf(value));
                 view.requestLayout();
             }
 
@@ -215,8 +215,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         float f4 = 0.00390625f;
         ALPHA = new ViewProperty("alpha", f4) { // from class: org.miui.animation.property.ViewProperty.14
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f5) {
-                view.setAlpha(f5);
+            public void setValue(View view, float value) {
+                view.setAlpha(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -226,8 +226,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         TRANSITION_ALPHA = new ViewProperty("transitionAlpha", f4) { // from class: org.miui.animation.property.ViewProperty.15
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f5) {
-                view.setTransitionAlpha(f5);
+            public void setValue(View view, float value) {
+                view.setTransitionAlpha(value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -237,10 +237,10 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         AUTO_ALPHA = new ViewProperty("autoAlpha", f4) { // from class: org.miui.animation.property.ViewProperty.16
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f5) {
-                view.setAlpha(f5);
-                boolean z = Math.abs(f5) <= 0.00390625f;
-                if (view.getVisibility() != 0 && f5 > 0.0f && !z) {
+            public void setValue(View view, float value) {
+                view.setAlpha(value);
+                boolean z = Math.abs(value) <= 0.00390625f;
+                if (view.getVisibility() != 0 && value > 0.0f && !z) {
                     view.setVisibility(0);
                 } else if (z) {
                     view.setVisibility(8);
@@ -254,8 +254,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         SCROLL_X = new ViewProperty("scrollX", f) { // from class: org.miui.animation.property.ViewProperty.17
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f5) {
-                view.setScrollX((int) f5);
+            public void setValue(View view, float value) {
+                view.setScrollX((int) value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -265,8 +265,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
         };
         SCROLL_Y = new ViewProperty("scrollY", f) { // from class: org.miui.animation.property.ViewProperty.18
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f5) {
-                view.setScrollY((int) f5);
+            public void setValue(View view, float value) {
+                view.setScrollY((int) value);
             }
 
             @Override // org.miui.animation.property.FloatProperty
@@ -281,7 +281,7 @@ public abstract class ViewProperty extends FloatProperty<View> {
             }
 
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f5) {
+            public void setValue(View view, float value) {
             }
         };
         BACKGROUND = new ViewProperty("deprecated_background", f4) { // from class: org.miui.animation.property.ViewProperty.20
@@ -291,7 +291,7 @@ public abstract class ViewProperty extends FloatProperty<View> {
             }
 
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f5) {
+            public void setValue(View view, float value) {
             }
         };
         ELEVATION = new ViewProperty("elevation", f3) { // from class: org.miui.animation.property.ViewProperty.21
@@ -301,8 +301,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
             }
 
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f5) {
-                view.setElevation(f5);
+            public void setValue(View view, float value) {
+                view.setElevation(value);
             }
         };
         float f5 = 3.3333333E-4f;
@@ -313,8 +313,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
             }
 
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f6) {
-                view.setScaleX(f6);
+            public void setValue(View view, float value) {
+                view.setScaleX(value);
             }
         };
         BIG_VIEW_SCALE_Y = new ViewProperty("bigViewScaleY", f5) { // from class: org.miui.animation.property.ViewProperty.23
@@ -324,8 +324,8 @@ public abstract class ViewProperty extends FloatProperty<View> {
             }
 
             @Override // org.miui.animation.property.FloatProperty
-            public void setValue(View view, float f6) {
-                view.setScaleY(f6);
+            public void setValue(View view, float value) {
+                view.setScaleY(value);
             }
         };
     }

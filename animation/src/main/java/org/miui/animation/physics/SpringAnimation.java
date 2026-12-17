@@ -13,7 +13,7 @@ public final class SpringAnimation extends DynamicAnimation<SpringAnimation> {
     private SpringForce mSpring;
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public void setValueThreshold(float f) {
+    public void setValueThreshold(float threshold) {
     }
 
     public SpringAnimation(FloatValueHolder floatValueHolder) {
@@ -30,12 +30,12 @@ public final class SpringAnimation extends DynamicAnimation<SpringAnimation> {
         this.mEndRequested = false;
     }
 
-    public <K> SpringAnimation(K k, FloatProperty<K> floatProperty, float f) {
+    public <K> SpringAnimation(K k, FloatProperty<K> floatProperty, float finalPosition) {
         super(k, floatProperty);
         this.mSpring = null;
         this.mPendingPosition = Float.MAX_VALUE;
         this.mEndRequested = false;
-        this.mSpring = new SpringForce(f);
+        this.mSpring = new SpringForce(finalPosition);
     }
 
     public SpringForce getSpring() {
@@ -54,15 +54,15 @@ public final class SpringAnimation extends DynamicAnimation<SpringAnimation> {
         super.start();
     }
 
-    public void animateToFinalPosition(float f) {
+    public void animateToFinalPosition(float finalPosition) {
         if (isRunning()) {
-            this.mPendingPosition = f;
+            this.mPendingPosition = finalPosition;
             return;
         }
         if (this.mSpring == null) {
-            this.mSpring = new SpringForce(f);
+            this.mSpring = new SpringForce(finalPosition);
         }
-        this.mSpring.setFinalPosition(f);
+        this.mSpring.setFinalPosition(finalPosition);
         start();
     }
 
@@ -97,7 +97,7 @@ public final class SpringAnimation extends DynamicAnimation<SpringAnimation> {
     }
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public boolean updateValueAndVelocity(long j) {
+    public boolean updateValueAndVelocity(long deltaT) {
         if (this.mEndRequested) {
             float f = this.mPendingPosition;
             if (f != Float.MAX_VALUE) {
@@ -111,7 +111,7 @@ public final class SpringAnimation extends DynamicAnimation<SpringAnimation> {
         }
         if (this.mPendingPosition != Float.MAX_VALUE) {
             this.mSpring.getFinalPosition();
-            long j2 = j / 2;
+            long j2 = deltaT / 2;
             DynamicAnimation.MassState massStateUpdateValues = this.mSpring.updateValues(this.mValue, this.mVelocity, j2);
             this.mSpring.setFinalPosition(this.mPendingPosition);
             this.mPendingPosition = Float.MAX_VALUE;
@@ -119,7 +119,7 @@ public final class SpringAnimation extends DynamicAnimation<SpringAnimation> {
             this.mValue = massStateUpdateValues2.mValue;
             this.mVelocity = massStateUpdateValues2.mVelocity;
         } else {
-            DynamicAnimation.MassState massStateUpdateValues3 = this.mSpring.updateValues(this.mValue, this.mVelocity, j);
+            DynamicAnimation.MassState massStateUpdateValues3 = this.mSpring.updateValues(this.mValue, this.mVelocity, deltaT);
             this.mValue = massStateUpdateValues3.mValue;
             this.mVelocity = massStateUpdateValues3.mVelocity;
         }
@@ -136,12 +136,12 @@ public final class SpringAnimation extends DynamicAnimation<SpringAnimation> {
     }
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public float getAcceleration(float f, float f2) {
-        return this.mSpring.getAcceleration(f, f2);
+    public float getAcceleration(float value, float velocity) {
+        return this.mSpring.getAcceleration(value, velocity);
     }
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public boolean isAtEquilibrium(float f, float f2) {
-        return this.mSpring.isAtEquilibrium(f, f2);
+    public boolean isAtEquilibrium(float value, float velocity) {
+        return this.mSpring.isAtEquilibrium(value, velocity);
     }
 }

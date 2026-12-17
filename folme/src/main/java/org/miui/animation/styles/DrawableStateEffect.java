@@ -95,41 +95,41 @@ public abstract class DrawableStateEffect implements FolmeObject {
 
     public abstract void setToPressed();
 
-    public void setEnableAnim(boolean z) {
-        this.mEnableAnim = z;
+    public void setEnableAnim(boolean enableAnim) {
+        this.mEnableAnim = enableAnim;
     }
 
     public boolean isAnimEnabled() {
         return this.mEnableAnim && this.mFolmeAnimator != null;
     }
 
-    public boolean onStateChange(@NonNull int[] iArr) {
-        boolean zStateSetMatches = StateSet.stateSetMatches(STATE_ENABLED, iArr);
-        if (zStateSetMatches && (StateSet.stateSetMatches(STATE_ACTIVATED_PRESSED, iArr) || StateSet.stateSetMatches(STATE_SELECTED_PRESSED, iArr))) {
+    public boolean onStateChange(@NonNull int[] state) {
+        boolean zStateSetMatches = StateSet.stateSetMatches(STATE_ENABLED, state);
+        if (zStateSetMatches && (StateSet.stateSetMatches(STATE_ACTIVATED_PRESSED, state) || StateSet.stateSetMatches(STATE_SELECTED_PRESSED, state))) {
             return toActivatedPressedState();
         }
-        if (zStateSetMatches && (StateSet.stateSetMatches(STATE_PRESSED, iArr) || StateSet.stateSetMatches(STATE_DRAG_HOVERED, iArr) || StateSet.stateSetMatches(STATE_SELECTED, iArr))) {
+        if (zStateSetMatches && (StateSet.stateSetMatches(STATE_PRESSED, state) || StateSet.stateSetMatches(STATE_DRAG_HOVERED, state) || StateSet.stateSetMatches(STATE_SELECTED, state))) {
             return toPressedState();
         }
-        if (zStateSetMatches && StateSet.stateSetMatches(STATE_FOCUSED, iArr)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_FOCUSED, state)) {
             return toFocusedState();
         }
-        if (zStateSetMatches && (StateSet.stateSetMatches(STATE_HOVERED_ACTIVATED, iArr) || StateSet.stateSetMatches(STATE_HOVERED_SELECTED, iArr))) {
+        if (zStateSetMatches && (StateSet.stateSetMatches(STATE_HOVERED_ACTIVATED, state) || StateSet.stateSetMatches(STATE_HOVERED_SELECTED, state))) {
             return toHoveredActivatedState();
         }
-        if (zStateSetMatches && StateSet.stateSetMatches(STATE_HOVERED_PRESSED, iArr)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_HOVERED_PRESSED, state)) {
             return toHoveredPressedState();
         }
-        if (zStateSetMatches && StateSet.stateSetMatches(STATE_HOVERED_CHECKED, iArr)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_HOVERED_CHECKED, state)) {
             return toHoveredCheckedState();
         }
-        if (zStateSetMatches && StateSet.stateSetMatches(STATE_HOVERED, iArr)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_HOVERED, state)) {
             return toHoveredState();
         }
-        if (zStateSetMatches && StateSet.stateSetMatches(STATE_ACTIVATED, iArr)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_ACTIVATED, state)) {
             return toActivatedState();
         }
-        if (zStateSetMatches && StateSet.stateSetMatches(STATE_CHECKED, iArr)) {
+        if (zStateSetMatches && StateSet.stateSetMatches(STATE_CHECKED, state)) {
             return toCheckedState();
         }
         if (zStateSetMatches) {

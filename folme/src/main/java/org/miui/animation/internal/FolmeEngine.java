@@ -39,7 +39,7 @@ public abstract class FolmeEngine {
     protected final AnimScheduler mScheduler = new AnimScheduler(this);
     protected final ObjectPool mObjPool = new ObjectPool(this);
 
-    public abstract void scheduleNextFrame(long j);
+    public abstract void scheduleNextFrame(long delay);
 
     public abstract void stopNextFrame();
 
@@ -71,10 +71,10 @@ public abstract class FolmeEngine {
         endAnim();
     }
 
-    public boolean doAnimationFrame(long j) {
-        long jUpdateRunningTime = updateRunningTime(j);
+    public boolean doAnimationFrame(long currentTimeNanos) {
+        long jUpdateRunningTime = updateRunningTime(currentTimeNanos);
         if (this.mIsRunning) {
-            doAnimOnFrame(j, jUpdateRunningTime);
+            doAnimOnFrame(currentTimeNanos, jUpdateRunningTime);
         } else {
             this.mLastFrameTimeNanos = 0L;
         }
@@ -149,15 +149,15 @@ public abstract class FolmeEngine {
         this.mScheduler.executeTo(transitionInfo);
     }
 
-    public void doAnimOnFrame(long j, long j2) {
+    public void doAnimOnFrame(long frameTime, long deltaTNanos) {
         Iterator<EngineListener> it = new HashSet<>(this.mEngineListener).iterator();
         while (it.hasNext()) {
-            it.next().onDoFrame(j, j2);
+            it.next().onDoFrame(frameTime, deltaTNanos);
         }
-        this.mScheduler.executeDoAnimOnFrame(j, j2);
+        this.mScheduler.executeDoAnimOnFrame(frameTime, deltaTNanos);
         Iterator<EngineListener> it2 = this.mEngineListener.iterator();
         while (it2.hasNext()) {
-            it2.next().onPostDoFrame(j, j2);
+            it2.next().onPostDoFrame(frameTime, deltaTNanos);
         }
         if (this.mIsRunning) {
             return;
@@ -291,26 +291,26 @@ public abstract class FolmeEngine {
         return this.mAverageDeltaNanos;
     }
 
-    private long calculateAverageDelta(long j) {
+    private long calculateAverageDelta(long deltaTNanos) {
         long jAverage = average(this.mDeltaRecord);
         if (jAverage > 0) {
-            j = jAverage;
+            deltaTNanos = jAverage;
         }
-        if (j == 0 || j > 16666666) {
-            j = 16666666;
+        if (deltaTNanos == 0 || deltaTNanos > 16666666) {
+            deltaTNanos = 16666666;
         }
-        return (long) Math.ceil(j / this.mRatio);
+        return (long) Math.ceil(deltaTNanos / this.mRatio);
     }
 
-    public long updateRunningTime(long j) {
+    public long updateRunningTime(long frameTimeNanos) {
         long j2;
         long j3 = this.mLastFrameTimeNanos;
         if (j3 == 0) {
-            this.mLastFrameTimeNanos = j;
+            this.mLastFrameTimeNanos = frameTimeNanos;
             j2 = 0;
         } else {
-            j2 = j - j3;
-            this.mLastFrameTimeNanos = j;
+            j2 = frameTimeNanos - j3;
+            this.mLastFrameTimeNanos = frameTimeNanos;
         }
         int i = this.mRecordCount;
         this.mDeltaRecord[i % 5] = j2;
@@ -323,10 +323,10 @@ public abstract class FolmeEngine {
         return j2;
     }
 
-    private long average(long[] jArr) {
+    private long average(long[] array) {
         long j = 0;
         int i = 0;
-        for (long j2 : jArr) {
+        for (long j2 : array) {
             j += j2;
             if (j2 > 0) {
                 i++;

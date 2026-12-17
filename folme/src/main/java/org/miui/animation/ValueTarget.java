@@ -18,8 +18,8 @@ public class ValueTarget extends IAnimTarget implements FolmeObject {
     private static final float DEFAULT_MIN_VALUE = 0.002f;
     static ITargetCreator sCreator = new ITargetCreator() { // from class: org.miui.animation.ValueTarget.1
         @Override // org.miui.animation.ITargetCreator
-        public IAnimTarget createTarget(Object obj) {
-            return new ValueTarget(Looper.myLooper(), obj);
+        public IAnimTarget createTarget(Object targetObject) {
+            return new ValueTarget(Looper.myLooper(), targetObject);
         }
     };
 
@@ -34,23 +34,23 @@ public class ValueTarget extends IAnimTarget implements FolmeObject {
         return 0.002f;
     }
 
-    public static FloatProperty createProperty(String str, Class<?> cls) {
-        if (cls == Integer.TYPE || cls == Integer.class) {
-            return new IntValueProperty(str);
+    public static FloatProperty createProperty(String name, Class<?> valueClass) {
+        if (valueClass == Integer.TYPE || valueClass == Integer.class) {
+            return new IntValueProperty(name);
         }
-        return new ValueProperty(str);
+        return new ValueProperty(name);
     }
 
-    private static boolean isPredefinedProperty(Object obj) {
-        return (obj instanceof ValueProperty) || (obj instanceof ViewProperty) || (obj instanceof ColorProperty);
+    private static boolean isPredefinedProperty(Object property) {
+        return (property instanceof ValueProperty) || (property instanceof ViewProperty) || (property instanceof ColorProperty);
     }
 
-    public static FloatProperty getFloatProperty(String str) {
-        return createProperty(str, Float.TYPE);
+    public static FloatProperty getFloatProperty(String propertyName) {
+        return createProperty(propertyName, Float.TYPE);
     }
 
-    public static IIntValueProperty getIntValueProperty(String str) {
-        return (IIntValueProperty) createProperty(str, Integer.TYPE);
+    public static IIntValueProperty getIntValueProperty(String propertyName) {
+        return (IIntValueProperty) createProperty(propertyName, Integer.TYPE);
     }
 
     public ValueTarget(Looper looper) {
@@ -61,81 +61,81 @@ public class ValueTarget extends IAnimTarget implements FolmeObject {
         this(Looper.myLooper(), null);
     }
 
-    private ValueTarget(Looper looper, Object obj) {
+    private ValueTarget(Looper looper, Object targetObj) {
         super(looper);
         this.mMaxType = new AtomicInteger(1000);
-        this.mWithoutRealObj = obj == null;
-        this.mTargetObj = new ValueTargetObject(obj == null ? Integer.valueOf(getId()) : obj);
+        this.mWithoutRealObj = targetObj == null;
+        this.mTargetObj = new ValueTargetObject(targetObj == null ? Integer.valueOf(getId()) : targetObj);
     }
 
-    public float getValue(String str) {
-        if (this.mTargetObj.containProperty(str)) {
-            return (float) this.mTargetObj.getPropertyValue(str);
+    public float getValue(String propertyName) {
+        if (this.mTargetObj.containProperty(propertyName)) {
+            return (float) this.mTargetObj.getPropertyValue(propertyName);
         }
-        return getValue(getFloatProperty(str));
+        return getValue(getFloatProperty(propertyName));
     }
 
-    public void setValue(String str, float f) {
-        if (this.mTargetObj.containProperty(str)) {
-            this.mTargetObj.setPropertyValue(str, Float.TYPE, Float.valueOf(f));
+    public void setValue(String propertyName, float value) {
+        if (this.mTargetObj.containProperty(propertyName)) {
+            this.mTargetObj.setPropertyValue(propertyName, Float.TYPE, Float.valueOf(value));
             return;
         }
-        setValue(getFloatProperty(str), f);
+        setValue(getFloatProperty(propertyName), value);
     }
 
-    public int getIntValue(String str) {
-        if (this.mTargetObj.containProperty(str)) {
-            return (int) this.mTargetObj.getPropertyValue(str);
+    public int getIntValue(String propertyName) {
+        if (this.mTargetObj.containProperty(propertyName)) {
+            return (int) this.mTargetObj.getPropertyValue(propertyName);
         }
-        return getIntValue(getIntValueProperty(str));
+        return getIntValue(getIntValueProperty(propertyName));
     }
 
-    public void setIntValue(String str, int i) {
-        if (this.mTargetObj.containProperty(str)) {
-            this.mTargetObj.setPropertyValue(str, Integer.TYPE, Integer.valueOf(i));
+    public void setIntValue(String propertyName, int value) {
+        if (this.mTargetObj.containProperty(propertyName)) {
+            this.mTargetObj.setPropertyValue(propertyName, Integer.TYPE, Integer.valueOf(value));
             return;
         }
-        setIntValue(getIntValueProperty(str), i);
+        setIntValue(getIntValueProperty(propertyName), value);
     }
 
     @Override // org.miui.animation.IAnimTarget
-    public void doSetValue(FloatProperty floatProperty, float f) {
+    public void doSetValue(FloatProperty floatProperty, float value) {
         boolean z = this.mWithoutRealObj;
         Class cls = Float.TYPE;
         if (z) {
-            this.mTargetObj.setField(this, floatProperty.getName(), cls, Float.valueOf(f));
+            this.mTargetObj.setField(this, floatProperty.getName(), cls, Float.valueOf(value));
         }
         if (isPredefinedProperty(floatProperty)) {
-            this.mTargetObj.setPropertyValue(floatProperty.getName(), cls, Float.valueOf(f));
+            this.mTargetObj.setPropertyValue(floatProperty.getName(), cls, Float.valueOf(value));
         }
         Object realObject = this.mTargetObj.getRealObject();
         Class<?> genericClass = this.mTargetObj.getGenericClass(floatProperty);
         if (realObject != null && realObject.getClass() == genericClass) {
-            floatProperty.setValue(realObject, f);
+            floatProperty.setValue(realObject, value);
             return;
         }
         if (getTargetObject().getClass() == genericClass) {
-            floatProperty.setValue(getTargetObject(), f);
+            floatProperty.setValue(getTargetObject(), value);
             return;
         }
         if (getClass() == genericClass) {
-            floatProperty.setValue(this, f);
+            floatProperty.setValue(this, value);
             return;
         }
         if (realObject != null) {
             try {
-                floatProperty.setValue(realObject, f);
+                floatProperty.setValue(realObject, value);
                 return;
             } catch (Exception unused) {
             }
         }
         try {
             try {
-                floatProperty.setValue(getTargetObject(), f);
+                floatProperty.setValue(getTargetObject(), value);
             } catch (Exception unused2) {
             }
         } catch (Exception unused3) {
-            floatProperty.setValue(this, f);
+            floatProperty.setValue(this, value);
         }
     }
 
@@ -186,40 +186,40 @@ public class ValueTarget extends IAnimTarget implements FolmeObject {
     }
 
     @Override // org.miui.animation.IAnimTarget
-    public void doSetIntValue(IIntValueProperty iIntValueProperty, int i) {
+    public void doSetIntValue(IIntValueProperty iIntValueProperty, int value) {
         boolean z = this.mWithoutRealObj;
         Class cls = Integer.TYPE;
         if (z) {
-            this.mTargetObj.setField(this, iIntValueProperty.getName(), cls, Integer.valueOf(i));
+            this.mTargetObj.setField(this, iIntValueProperty.getName(), cls, Integer.valueOf(value));
         }
         if (isPredefinedProperty(iIntValueProperty)) {
-            this.mTargetObj.setPropertyValue(iIntValueProperty.getName(), cls, Integer.valueOf(i));
+            this.mTargetObj.setPropertyValue(iIntValueProperty.getName(), cls, Integer.valueOf(value));
         }
         Class<?> genericClass = this.mTargetObj.getGenericClass(iIntValueProperty);
         Object realObject = this.mTargetObj.getRealObject();
         if (realObject != null && realObject.getClass() == genericClass) {
-            iIntValueProperty.setIntValue(realObject, i);
+            iIntValueProperty.setIntValue(realObject, value);
             return;
         }
         if (getTargetObject().getClass() == genericClass) {
-            iIntValueProperty.setIntValue(getTargetObject(), i);
+            iIntValueProperty.setIntValue(getTargetObject(), value);
             return;
         }
         if (getClass() == genericClass) {
-            iIntValueProperty.setIntValue(this, i);
+            iIntValueProperty.setIntValue(this, value);
             return;
         }
         try {
             try {
                 try {
-                    iIntValueProperty.setIntValue(realObject, i);
+                    iIntValueProperty.setIntValue(realObject, value);
                 } catch (Exception unused) {
-                    iIntValueProperty.setIntValue(getTargetObject(), i);
+                    iIntValueProperty.setIntValue(getTargetObject(), value);
                 }
             } catch (Exception unused2) {
             }
         } catch (Exception unused3) {
-            iIntValueProperty.setIntValue(this, i);
+            iIntValueProperty.setIntValue(this, value);
         }
     }
 
@@ -298,20 +298,20 @@ public class ValueTarget extends IAnimTarget implements FolmeObject {
 
     @Override // org.miui.animation.IAnimTarget
     @Deprecated
-    public double getVelocity(String str) {
-        return getVelocity(getFloatProperty(str));
+    public double getVelocity(String propertyName) {
+        return getVelocity(getFloatProperty(propertyName));
     }
 
     @Override // org.miui.animation.IAnimTarget
     @Deprecated
-    public void setVelocity(String str, double d) {
-        setVelocity(getFloatProperty(str), d);
+    public void setVelocity(String propertyName, double velocity) {
+        setVelocity(getFloatProperty(propertyName), velocity);
     }
 
     @Override // org.miui.animation.IAnimTarget
-    public float getMinVisibleChange(Object obj) {
-        if (!(obj instanceof IIntValueProperty) || (obj instanceof ColorProperty)) {
-            return super.getMinVisibleChange(obj);
+    public float getMinVisibleChange(Object key) {
+        if (!(key instanceof IIntValueProperty) || (key instanceof ColorProperty)) {
+            return super.getMinVisibleChange(key);
         }
         return 1.0f;
     }

@@ -30,7 +30,7 @@ public class FolmeState implements IFolmeStateStyle {
     private boolean mEnableAnim = true;
 
     @Override // org.miui.animation.FolmeStyle
-    public IStateStyle autoSetTo(Object... objArr) {
+    public IStateStyle autoSetTo(Object... propertyAndValues) {
         return this;
     }
 
@@ -100,8 +100,8 @@ public class FolmeState implements IFolmeStateStyle {
     }
 
     @Override // org.miui.animation.FolmeStyle
-    public IStateStyle setTo(Object obj) {
-        return setTo(obj, new AnimConfig[0]);
+    public IStateStyle setTo(Object tag) {
+        return setTo(tag, new AnimConfig[0]);
     }
 
     @Override // org.miui.animation.FolmeStyle
@@ -382,23 +382,23 @@ public class FolmeState implements IFolmeStateStyle {
     }
 
     @Override // org.miui.animation.FolmeStyle
-    public IStateStyle fromTo(final Object obj, final Object obj2, final AnimConfig... animConfigArr) {
+    public IStateStyle fromTo(final Object fromTag, final Object toTag, final AnimConfig... animConfigArr) {
         boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
         if (zIsLogMainEnabled) {
-            LogUtils.debug("FolmeState.fromTo enter from " + obj, "to " + obj2, "target " + this.mTarget);
+            LogUtils.debug("FolmeState.fromTo enter from " + fromTag, "to " + toTag, "target " + this.mTarget);
             if (LogUtils.isLogMoreEnable()) {
                 LogUtils.debug("-> fromTo by" + LogUtils.getStackTrace(5), new Object[0]);
             }
         }
         if (LogUtils.isLogDesignEnable()) {
-            Log.i("folme_design", String.format("setTo propertyAndValues from=\"%s\", to=\"%s\"%s", obj, obj2, LogUtils.getStackTrace(5)));
+            Log.i("folme_design", String.format("setTo propertyAndValues from=\"%s\", to=\"%s\"%s", fromTag, toTag, LogUtils.getStackTrace(5)));
         }
         IAnimTarget iAnimTarget = this.mTarget;
         if (iAnimTarget != null) {
             iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.10
                 @Override // java.lang.Runnable
                 public void run() {
-                    FolmeState.this.doFromTo(obj, obj2, animConfigArr);
+                    FolmeState.this.doFromTo(fromTag, toTag, animConfigArr);
                 }
             });
             return this;
@@ -410,8 +410,8 @@ public class FolmeState implements IFolmeStateStyle {
     }
 
     @Override // org.miui.animation.IStateContainer
-    public void enableDefaultAnim(boolean z) {
-        this.mEnableAnim = z;
+    public void enableDefaultAnim(boolean enable) {
+        this.mEnableAnim = enable;
     }
 
     @Override // org.miui.animation.FolmeStyle
@@ -491,14 +491,14 @@ public class FolmeState implements IFolmeStateStyle {
     }
 
     @Override // org.miui.animation.ICancelableStyle
-    public void cancel(final String... strArr) {
+    public void cancel(final String... propertyNames) {
         if (LogUtils.isLogMainEnabled()) {
             LogUtils.debug("FolmeState.cancel PropertyNames target " + this.mTarget, new Object[0]);
             if (LogUtils.isLogMoreEnable()) {
                 LogUtils.debug("-> cancel by" + LogUtils.getStackTrace(5), new Object[0]);
             }
         }
-        if (CommonUtils.isArrayEmpty(strArr)) {
+        if (CommonUtils.isArrayEmpty(propertyNames)) {
             cancel();
         } else {
             this.mTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState.15
@@ -508,7 +508,7 @@ public class FolmeState implements IFolmeStateStyle {
                     if (FolmeState.this.mTarget.isIdle() || (inst = AndroidEngine.getInst()) == null) {
                         return;
                     }
-                    inst.cancel(FolmeState.this.mTarget, strArr);
+                    inst.cancel(FolmeState.this.mTarget, propertyNames);
                 }
             });
         }
@@ -572,7 +572,7 @@ public class FolmeState implements IFolmeStateStyle {
     }
 
     @Override // org.miui.animation.FolmeStyle
-    public long predictDuration(Object... objArr) {
+    public long predictDuration(Object... propertyAndValues) {
         if (LogUtils.isLogMainEnabled()) {
             LogUtils.debug("FolmeState.predictDuration target:" + this.mTarget, new Object[0]);
             if (LogUtils.isLogMoreEnable()) {
@@ -580,7 +580,7 @@ public class FolmeState implements IFolmeStateStyle {
             }
         }
         AnimConfigLink animConfigLink = new AnimConfigLink();
-        AnimState toState = this.mStateMgr.getToState(this.mTarget, animConfigLink, objArr);
+        AnimState toState = this.mStateMgr.getToState(this.mTarget, animConfigLink, propertyAndValues);
         long jPredictDuration = PredictTask.predictDuration(this.mTarget, null, toState, animConfigLink);
         this.mStateMgr.clearTempState(toState);
         animConfigLink.clear();
@@ -612,7 +612,7 @@ public class FolmeState implements IFolmeStateStyle {
     }
 
     @Override // org.miui.animation.FolmeStyle
-    public IStateStyle setFlags(final long j) {
+    public IStateStyle setFlags(final long flag) {
         IAnimTarget iAnimTarget = this.mTarget;
         if (iAnimTarget == null) {
             return this;
@@ -620,15 +620,15 @@ public class FolmeState implements IFolmeStateStyle {
         iAnimTarget.post(new Runnable() { // from class: org.miui.animation.controller.FolmeState$$ExternalSyntheticLambda0
             @Override // java.lang.Runnable
             public final void run() {
-                FolmeState.this.mTarget.setFlags(j);
+                FolmeState.this.mTarget.setFlags(flag);
             }
         });
         return this;
     }
 
     @Override // org.miui.animation.controller.IFolmeStateStyle
-    public AnimState getState(Object obj) {
-        return this.mStateMgr.getState(obj);
+    public AnimState getState(Object tag) {
+        return this.mStateMgr.getState(tag);
     }
 
     @Override // org.miui.animation.controller.IFolmeStateStyle
@@ -652,8 +652,8 @@ public class FolmeState implements IFolmeStateStyle {
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle set(Object obj) {
-        this.mStateMgr.setup(obj);
+    public IStateStyle set(Object tag) {
+        this.mStateMgr.setup(tag);
         return this;
     }
 
@@ -670,136 +670,136 @@ public class FolmeState implements IFolmeStateStyle {
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle addInitProperty(FloatProperty floatProperty, int i) {
-        this.mStateMgr.addInitProperty(floatProperty, i);
+    public IStateStyle addInitProperty(FloatProperty floatProperty, int value) {
+        this.mStateMgr.addInitProperty(floatProperty, value);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle addInitProperty(FloatProperty floatProperty, float f) {
-        this.mStateMgr.addInitProperty(floatProperty, f);
+    public IStateStyle addInitProperty(FloatProperty floatProperty, float value) {
+        this.mStateMgr.addInitProperty(floatProperty, value);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle addInitProperty(String str, int i) {
+    public IStateStyle addInitProperty(String propertyName, int value) {
         FloatProperty floatProperty;
-        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(propertyName)) != null) {
             if (floatProperty instanceof IIntValueProperty) {
-                this.mStateMgr.addInitProperty(floatProperty, i);
+                this.mStateMgr.addInitProperty(floatProperty, value);
                 return this;
             }
-            this.mStateMgr.addInitProperty(floatProperty, i);
+            this.mStateMgr.addInitProperty(floatProperty, value);
             return this;
         }
-        this.mStateMgr.addInitProperty(str, i);
+        this.mStateMgr.addInitProperty(propertyName, value);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle addInitProperty(String str, float f) {
+    public IStateStyle addInitProperty(String propertyName, float value) {
         FloatProperty floatProperty;
-        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(propertyName)) != null) {
             if (floatProperty instanceof IIntValueProperty) {
-                this.mStateMgr.add(floatProperty, (int) f);
+                this.mStateMgr.add(floatProperty, (int) value);
                 return this;
             }
-            this.mStateMgr.add(floatProperty, f);
+            this.mStateMgr.add(floatProperty, value);
             return this;
         }
-        this.mStateMgr.addInitProperty(str, f);
+        this.mStateMgr.addInitProperty(propertyName, value);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle add(FloatProperty floatProperty, int i, long j) {
-        this.mStateMgr.add(floatProperty, i, j);
+    public IStateStyle add(FloatProperty floatProperty, int value, long flag) {
+        this.mStateMgr.add(floatProperty, value, flag);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle add(String str, int i, long j) {
+    public IStateStyle add(String propertyName, int value, long flag) {
         FloatProperty floatProperty;
-        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(propertyName)) != null) {
             if (floatProperty instanceof IIntValueProperty) {
-                this.mStateMgr.add(floatProperty, i, j);
+                this.mStateMgr.add(floatProperty, value, flag);
                 return this;
             }
-            if (j == 4) {
-                this.mStateMgr.add(floatProperty, i);
+            if (flag == 4) {
+                this.mStateMgr.add(floatProperty, value);
                 return this;
             }
-            this.mStateMgr.add(floatProperty, i, j);
+            this.mStateMgr.add(floatProperty, value, flag);
             return this;
         }
-        this.mStateMgr.add(str, i, j);
+        this.mStateMgr.add(propertyName, value, flag);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle add(FloatProperty floatProperty, int i) {
-        this.mStateMgr.add(floatProperty, i);
+    public IStateStyle add(FloatProperty floatProperty, int value) {
+        this.mStateMgr.add(floatProperty, value);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle add(FloatProperty floatProperty, float f) {
-        this.mStateMgr.add(floatProperty, f);
+    public IStateStyle add(FloatProperty floatProperty, float value) {
+        this.mStateMgr.add(floatProperty, value);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle add(FloatProperty floatProperty, float f, long j) {
-        this.mStateMgr.add(floatProperty, f, j);
+    public IStateStyle add(FloatProperty floatProperty, float value, long flag) {
+        this.mStateMgr.add(floatProperty, value, flag);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle add(String str, int i) {
+    public IStateStyle add(String propertyName, int value) {
         FloatProperty floatProperty;
-        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(propertyName)) != null) {
             if (floatProperty instanceof IIntValueProperty) {
-                this.mStateMgr.add(floatProperty, i);
+                this.mStateMgr.add(floatProperty, value);
                 return this;
             }
-            this.mStateMgr.add(floatProperty, i);
+            this.mStateMgr.add(floatProperty, value);
             return this;
         }
-        this.mStateMgr.add(str, i);
+        this.mStateMgr.add(propertyName, value);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle add(String str, float f) {
+    public IStateStyle add(String propertyName, float value) {
         FloatProperty floatProperty;
-        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(propertyName)) != null) {
             if (floatProperty instanceof IIntValueProperty) {
-                this.mStateMgr.add(floatProperty, (int) f);
+                this.mStateMgr.add(floatProperty, (int) value);
                 return this;
             }
-            this.mStateMgr.add(floatProperty, f);
+            this.mStateMgr.add(floatProperty, value);
             return this;
         }
-        this.mStateMgr.add(str, f);
+        this.mStateMgr.add(propertyName, value);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle add(String str, float f, long j) {
+    public IStateStyle add(String propertyName, float value, long flag) {
         FloatProperty floatProperty;
-        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(str)) != null) {
+        if ((this.mTarget instanceof ViewTarget) && (floatProperty = ViewTarget.getFloatProperty(propertyName)) != null) {
             if (floatProperty instanceof IIntValueProperty) {
-                this.mStateMgr.add(floatProperty, (int) f, j);
+                this.mStateMgr.add(floatProperty, (int) value, flag);
                 return this;
             }
-            if (j == 4) {
-                this.mStateMgr.add(floatProperty, f);
+            if (flag == 4) {
+                this.mStateMgr.add(floatProperty, value);
                 return this;
             }
-            this.mStateMgr.add(floatProperty, f, j);
+            this.mStateMgr.add(floatProperty, value, flag);
             return this;
         }
-        this.mStateMgr.add(str, f, j);
+        this.mStateMgr.add(propertyName, value, flag);
         return this;
     }
 
@@ -811,20 +811,20 @@ public class FolmeState implements IFolmeStateStyle {
 
     @Override // org.miui.animation.IStateStyle
     @Deprecated
-    public IStateStyle setEase(int i, float... fArr) {
-        this.mStateMgr.setEase(i, fArr);
+    public IStateStyle setEase(int style, float... factors) {
+        this.mStateMgr.setEase(style, factors);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle setEase(FloatProperty floatProperty, int i, float... fArr) {
-        this.mStateMgr.setEase(floatProperty, i, fArr);
+    public IStateStyle setEase(FloatProperty floatProperty, int style, float... factors) {
+        this.mStateMgr.setEase(floatProperty, style, factors);
         return this;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle setEase(int i, FactorOperator... factorOperatorArr) {
-        this.mStateMgr.setEase(i, factorOperatorArr);
+    public IStateStyle setEase(int style, FactorOperator... factorOperatorArr) {
+        this.mStateMgr.setEase(style, factorOperatorArr);
         return this;
     }
 
@@ -834,7 +834,7 @@ public class FolmeState implements IFolmeStateStyle {
     }
 
     @Override // org.miui.animation.IStateStyle
-    public float getPredictValue(FloatProperty floatProperty, float... fArr) {
+    public float getPredictValue(FloatProperty floatProperty, float... friction) {
         float predictDistance;
         float velocity = (float) this.mTarget.getVelocity(floatProperty);
         float value = this.mTarget.getValue(floatProperty);
@@ -842,33 +842,33 @@ public class FolmeState implements IFolmeStateStyle {
         if (velocity != 0.0f) {
             thresholdVelocity = Math.abs(thresholdVelocity) * Math.signum(velocity);
         }
-        if (fArr == null || fArr.length == 0) {
+        if (friction == null || friction.length == 0) {
             predictDistance = Folme.getPredictDistance(velocity, thresholdVelocity);
         } else {
-            predictDistance = Folme.getPredictDistanceWithFriction(velocity, fArr[0], thresholdVelocity);
+            predictDistance = Folme.getPredictDistanceWithFriction(velocity, friction[0], thresholdVelocity);
         }
         return value + predictDistance;
     }
 
     @Override // org.miui.animation.IStateStyle
-    public float getPredictFriction(FloatProperty floatProperty, float f) {
+    public float getPredictFriction(FloatProperty floatProperty, float targetValue) {
         float velocity = (float) this.mTarget.getVelocity(floatProperty);
         if (velocity == 0.0f) {
             return -1.0f;
         }
-        return Folme.getPredictFriction(this.mTarget.getValue(floatProperty), f, velocity, Math.signum(velocity) * ((float) Folme.getTarget(this.mTarget).getThresholdVelocity(floatProperty)));
+        return Folme.getPredictFriction(this.mTarget.getValue(floatProperty), targetValue, velocity, Math.signum(velocity) * ((float) Folme.getTarget(this.mTarget).getThresholdVelocity(floatProperty)));
     }
 
     @Override // org.miui.animation.IStateStyle
-    public IStateStyle setTransitionFlags(long j, FloatProperty... floatPropertyArr) {
+    public IStateStyle setTransitionFlags(long flags, FloatProperty... floatPropertyArr) {
         StateManager stateManager = this.mStateMgr;
-        stateManager.setTransitionFlags(stateManager.getCurrentState(), j, floatPropertyArr);
+        stateManager.setTransitionFlags(stateManager.getCurrentState(), flags, floatPropertyArr);
         return this;
     }
 
     @Override // org.miui.animation.IStateContainer
     @Deprecated
-    public void addConfig(Object obj, AnimConfig... animConfigArr) {
+    public void addConfig(Object tag, AnimConfig... animConfigArr) {
         if (LogUtils.isLogMainEnabled()) {
             LogUtils.debug("FolmeState.addConfig warning!! this interface can not work, target:" + this.mTarget, new Object[0]);
             if (LogUtils.isLogMoreEnable()) {

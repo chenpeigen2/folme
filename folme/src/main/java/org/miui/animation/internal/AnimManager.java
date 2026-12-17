@@ -107,8 +107,8 @@ public class AnimManager implements TransitionInfo.IUpdateInfoCreator {
         return getUpdateInfo(floatProperty).velocity;
     }
 
-    public synchronized void setVelocity(FloatProperty floatProperty, float f) {
-        getUpdateInfo(floatProperty).velocity = f;
+    public synchronized void setVelocity(FloatProperty floatProperty, float velocity2) {
+        getUpdateInfo(floatProperty).velocity = velocity2;
     }
 
     @Override // org.miui.animation.internal.TransitionInfo.IUpdateInfoCreator
@@ -130,11 +130,11 @@ public class AnimManager implements TransitionInfo.IUpdateInfoCreator {
         return prepareAnim(transitionInfo, false);
     }
 
-    public boolean prepareAnim(TransitionInfo transitionInfo, boolean z) {
+    public boolean prepareAnim(TransitionInfo transitionInfo, boolean enabled) {
         if (LogUtils.isLogMoreEnable()) {
-            LogUtils.debug("++ AnimManager.prepareAnim isQueue " + z + " of " + this.mTarget, new Object[0]);
+            LogUtils.debug("++ AnimManager.prepareAnim isQueue " + enabled + " of " + this.mTarget, new Object[0]);
         }
-        if (!z && pendState(transitionInfo)) {
+        if (!enabled && pendState(transitionInfo)) {
             if (LogUtils.isLogMoreEnable()) {
                 LogUtils.debug("++ AnimManager.startAnim, pendState info.id=" + transitionInfo.id, new Object[0]);
             }
@@ -162,7 +162,7 @@ public class AnimManager implements TransitionInfo.IUpdateInfoCreator {
     }
 
     /* JADX WARN: Multi-variable type inference failed */
-    public boolean setTo(AnimState animState, @Nullable AnimConfigLink animConfigLink, boolean z) {
+    public boolean setTo(AnimState animState, @Nullable AnimConfigLink animConfigLink, boolean enabled) {
         boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
         if (zIsLogMainEnabled) {
             LogUtils.debug("setTo start target=" + this.mTarget, "\nto=\t" + animState + "\nconfig=" + animConfigLink);
@@ -187,7 +187,7 @@ public class AnimManager implements TransitionInfo.IUpdateInfoCreator {
                 }
                 this.mTarget.doSetValue(tempProperty, (float) d);
             }
-            if (z) {
+            if (enabled) {
                 this.mTarget.setVelocity(tempProperty, 0.0d);
             } else {
                 this.mTarget.trackVelocity(tempProperty, d);
@@ -366,32 +366,32 @@ public class AnimManager implements TransitionInfo.IUpdateInfoCreator {
         }
     }
 
-    public void notifyTransitionBegin(TransitionInfo transitionInfo, @Nullable List<UpdateInfo> list, boolean z) {
+    public void notifyTransitionBegin(TransitionInfo transitionInfo, @Nullable List<UpdateInfo> updateList, boolean notifyUpdate) {
         TargetHandler handler = this.mTarget.getHandler();
         transitionInfo.hasSendNotifyStart = true;
         transitionInfo.state = (byte) 2;
         if (transitionInfo.config.getObserverLooper() != null) {
-            ArrayList arrayList = list == null ? null : new ArrayList(list);
+            ArrayList arrayList = updateList == null ? null : new ArrayList(updateList);
             TargetHandler targetHandler = this.mObserverHandlerMap.get(Long.valueOf(transitionInfo.config.getObserverLooper().getThread().getId()));
             if (targetHandler != null) {
                 this.mTempTransMap.put(Integer.valueOf(transitionInfo.id), transitionInfo);
-                targetHandler.obtainMessage(0, transitionInfo.id, z ? 1 : 0, arrayList).sendToTarget();
+                targetHandler.obtainMessage(0, transitionInfo.id, notifyUpdate ? 1 : 0, arrayList).sendToTarget();
                 return;
             }
         }
         if (handler == null || handler.isInTargetThread()) {
-            onStart(transitionInfo, list, z);
+            onStart(transitionInfo, updateList, notifyUpdate);
             return;
         }
-        Object arrayList2 = list != null ? new ArrayList(list) : null;
+        Object arrayList2 = updateList != null ? new ArrayList(updateList) : null;
         this.mTempTransMap.put(Integer.valueOf(transitionInfo.id), transitionInfo);
-        handler.obtainMessage(0, transitionInfo.id, z ? 1 : 0, arrayList2).sendToTarget();
+        handler.obtainMessage(0, transitionInfo.id, notifyUpdate ? 1 : 0, arrayList2).sendToTarget();
     }
 
-    public void notifyTransitionUpdate(TransitionInfo transitionInfo, @Nullable List<UpdateInfo> list) {
+    public void notifyTransitionUpdate(TransitionInfo transitionInfo, @Nullable List<UpdateInfo> updateList) {
         TargetHandler handler = this.mTarget.getHandler();
         if (transitionInfo.config.getObserverLooper() != null) {
-            ArrayList arrayList = list == null ? null : new ArrayList(list);
+            ArrayList arrayList = updateList == null ? null : new ArrayList(updateList);
             TargetHandler targetHandler = this.mObserverHandlerMap.get(Long.valueOf(transitionInfo.config.getObserverLooper().getThread().getId()));
             if (targetHandler != null) {
                 this.mTempTransForUpdateMap.put(Integer.valueOf(transitionInfo.id), transitionInfo);
@@ -400,40 +400,40 @@ public class AnimManager implements TransitionInfo.IUpdateInfoCreator {
             }
         }
         if (handler == null || handler.isInTargetThread()) {
-            onUpdate(transitionInfo, list);
+            onUpdate(transitionInfo, updateList);
             return;
         }
-        ArrayList arrayList2 = list != null ? new ArrayList(list) : null;
+        ArrayList arrayList2 = updateList != null ? new ArrayList(updateList) : null;
         this.mTempTransForUpdateMap.put(Integer.valueOf(transitionInfo.id), transitionInfo);
         handler.obtainMessage(1, transitionInfo.id, 0, arrayList2).sendToTarget();
     }
 
-    public void notifyTransitionEndOrCancel(final TransitionInfo transitionInfo, int i, int i2) {
+    public void notifyTransitionEndOrCancel(final TransitionInfo transitionInfo, int value, int reason) {
         TargetHandler targetHandler;
         TargetHandler handler = this.mTarget.getHandler();
         if (transitionInfo.state >= 2) {
             if (LogUtils.isLogMainEnabled()) {
-                LogUtils.debug(String.format("------ do notifyTransEndOrCancel after start, msg=%d, op=%d, info=%s", Integer.valueOf(i), Integer.valueOf(i2), transitionInfo), new Object[0]);
+                LogUtils.debug(String.format("------ do notifyTransEndOrCancel after start, msg=%d, op=%d, info=%s", Integer.valueOf(value), Integer.valueOf(reason), transitionInfo), new Object[0]);
             }
             removeRunningInfo(transitionInfo);
             if (transitionInfo.config.getObserverLooper() != null && (targetHandler = this.mObserverHandlerMap.get(Long.valueOf(transitionInfo.config.getObserverLooper().getThread().getId()))) != null) {
                 this.mTempTransMap.put(Integer.valueOf(transitionInfo.id), transitionInfo);
-                targetHandler.obtainMessage(i, transitionInfo.id, i2, transitionInfo).sendToTarget();
+                targetHandler.obtainMessage(value, transitionInfo.id, reason, transitionInfo).sendToTarget();
                 return;
             } else if (handler != null && !handler.isInTargetThread()) {
                 this.mTempTransMap.put(Integer.valueOf(transitionInfo.id), transitionInfo);
-                handler.obtainMessage(i, transitionInfo.id, i2, transitionInfo).sendToTarget();
+                handler.obtainMessage(value, transitionInfo.id, reason, transitionInfo).sendToTarget();
                 return;
-            } else if (i == 5) {
+            } else if (value == 5) {
                 onReplaced(transitionInfo);
                 return;
             } else {
-                onEnd(transitionInfo, i2);
+                onEnd(transitionInfo, reason);
                 return;
             }
         }
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug(String.format("------ do notifyTransEndOrCancel before start, msg=%d, op=%d, info=%s", Integer.valueOf(i), Integer.valueOf(i2), transitionInfo), new Object[0]);
+            LogUtils.debug(String.format("------ do notifyTransEndOrCancel before start, msg=%d, op=%d, info=%s", Integer.valueOf(value), Integer.valueOf(reason), transitionInfo), new Object[0]);
         }
         removeRunningInfo(transitionInfo);
         this.mTarget.post(new Runnable() { // from class: org.miui.animation.internal.AnimManager.1
@@ -563,7 +563,7 @@ public class AnimManager implements TransitionInfo.IUpdateInfoCreator {
         this.mTarget.getNotifier().addListeners(Integer.valueOf(transitionInfo.id), transitionInfo.config);
     }
 
-    public void onStart(TransitionInfo transitionInfo, @Nullable List<UpdateInfo> list, boolean z) {
+    public void onStart(TransitionInfo transitionInfo, @Nullable List<UpdateInfo> list, boolean enabled) {
         boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
         if (transitionInfo.hasOnStart) {
             if (zIsLogMainEnabled) {
@@ -581,7 +581,7 @@ public class AnimManager implements TransitionInfo.IUpdateInfoCreator {
             list = new ArrayList<>(transitionInfo.updateList);
         }
         this.mTarget.getNotifier().notifyBegin(Integer.valueOf(transitionInfo.id), transitionInfo.tag, list, transitionInfo.listenerSetForNotify);
-        if (z) {
+        if (enabled) {
             onUpdate(transitionInfo, list);
         }
     }
@@ -611,15 +611,15 @@ public class AnimManager implements TransitionInfo.IUpdateInfoCreator {
         this.mTarget.animManager.mWaitState.clear();
     }
 
-    public void onEnd(final TransitionInfo transitionInfo, int i) {
+    public void onEnd(final TransitionInfo transitionInfo, int value) {
         boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
         if (zIsLogMainEnabled) {
-            LogUtils.debug(">>> " + (i == 4 ? "onCancel" : "onEnd") + " info.id=" + transitionInfo.id, "info.key=" + transitionInfo.key + "@" + transitionInfo.key.hashCode(), "info.startTime=" + transitionInfo.startTime);
+            LogUtils.debug(">>> " + (value == 4 ? "onCancel" : "onEnd") + " info.id=" + transitionInfo.id, "info.key=" + transitionInfo.key + "@" + transitionInfo.key.hashCode(), "info.startTime=" + transitionInfo.startTime);
         }
         if (zIsLogMainEnabled) {
-            LogUtils.debug(">>> " + (i == 4 ? "onCancel" : "onEnd") + " finish notify info.id=" + transitionInfo.id, "info.key=" + transitionInfo.key + "@" + transitionInfo.key.hashCode());
+            LogUtils.debug(">>> " + (value == 4 ? "onCancel" : "onEnd") + " finish notify info.id=" + transitionInfo.id, "info.key=" + transitionInfo.key + "@" + transitionInfo.key.hashCode());
         }
-        if (i == 4) {
+        if (value == 4) {
             transitionInfo.target.getNotifier().notifyCancelAll(Integer.valueOf(transitionInfo.id), transitionInfo.tag, transitionInfo.listenerSetForNotify);
         } else {
             transitionInfo.target.getNotifier().notifyEndAll(Integer.valueOf(transitionInfo.id), transitionInfo.tag, transitionInfo.listenerSetForNotify);

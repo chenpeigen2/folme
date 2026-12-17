@@ -35,7 +35,7 @@ public class AnimConfigUtils {
         return animConfig.fromSpeed;
     }
 
-    public static float chooseSpeed(float f, float f2) {
-        return AnimValueUtils.isInvalid((double) f) ? f2 : AnimValueUtils.isInvalid((double) f2) ? f : Math.max(f, f2);
+    public static float chooseSpeed(float speed1, float speed2) {
+        return AnimValueUtils.isInvalid((double) speed1) ? speed2 : AnimValueUtils.isInvalid((double) speed2) ? speed1 : Math.max(speed1, speed2);
     }
 }

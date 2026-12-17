@@ -47,289 +47,289 @@ public interface FolmeEase {
 
     Motion newMotion();
 
-    static EaseManager.EaseStyle friction(float f) {
-        return EaseManager.getStyle(-4, f);
+    static EaseManager.EaseStyle friction(float factor) {
+        return EaseManager.getStyle(-4, factor);
     }
 
     static EaseManager.EaseStyle friction(FactorOperator factorOperator) {
         return EaseManager.getStyle(-4, factorOperator);
     }
 
-    static EaseManager.EaseStyle accelerate(float f) {
-        return EaseManager.getStyle(-3, f);
+    static EaseManager.EaseStyle accelerate(float factor) {
+        return EaseManager.getStyle(-3, factor);
     }
 
     static EaseManager.EaseStyle accelerate(FactorOperator factorOperator) {
         return EaseManager.getStyle(-3, factorOperator);
     }
 
-    static EaseManager.EaseStyle spring(float f, float f2) {
-        return spring(f, f2, 1.0f);
+    static EaseManager.EaseStyle spring(float damping, float response) {
+        return spring(damping, response, 1.0f);
     }
 
-    static EaseManager.EaseStyle spring(float f, float f2, float f3) {
-        return EaseManager.getStyle(-2, f, f2, f3);
+    static EaseManager.EaseStyle spring(float damping, float response, float mass) {
+        return EaseManager.getStyle(-2, damping, response, mass);
     }
 
     static EaseManager.EaseStyle spring(FactorOperator factorOperator, FactorOperator factorOperator2, FactorOperator factorOperator3) {
         return EaseManager.getStyle(-2, factorOperator, factorOperator2, factorOperator3);
     }
 
-    static EaseManager.EaseStyle springLegacy(float f, float f2, float f3) {
-        return EaseManager.getStyle(0, f, f2, f3);
+    static EaseManager.EaseStyle springLegacy(float duration, float damping, float response) {
+        return EaseManager.getStyle(0, duration, damping, response);
     }
 
-    static EaseManager.EaseStyle springFunction(float f, float f2) {
-        return EaseManager.getStyle(102, f, f2);
+    static EaseManager.EaseStyle springFunction(float damping, float response) {
+        return EaseManager.getStyle(102, damping, response);
     }
 
-    static EaseManager.EaseStyle bezier(long j, float f, float f2, float f3, float f4) {
-        return EaseManager.getStyle(100, j, f, f2, f3, f4);
+    static EaseManager.EaseStyle bezier(long duration, float x1, float y1, float x2, float y2) {
+        return EaseManager.getStyle(100, duration, x1, y1, x2, y2);
     }
 
-    static EaseManager.EaseStyle bezier(float f, float f2, float f3, float f4, long j) {
-        return EaseManager.getStyle(100, j, f, f2, f3, f4);
+    static EaseManager.EaseStyle bezier(float x1, float y1, float x2, float y2, long duration) {
+        return EaseManager.getStyle(100, duration, x1, y1, x2, y2);
     }
 
-    static EaseManager.EaseStyle linear(long j) {
-        return EaseManager.getStyle(1, j);
+    static EaseManager.EaseStyle linear(long duration) {
+        return EaseManager.getStyle(1, duration);
     }
 
-    static EaseManager.EaseStyle quadIn(long j) {
-        return EaseManager.getStyle(2, j);
+    static EaseManager.EaseStyle quadIn(long duration) {
+        return EaseManager.getStyle(2, duration);
     }
 
-    static EaseManager.EaseStyle quadOut(long j) {
-        return EaseManager.getStyle(3, j);
+    static EaseManager.EaseStyle quadOut(long duration) {
+        return EaseManager.getStyle(3, duration);
     }
 
-    static EaseManager.EaseStyle quadInOut(long j) {
-        return EaseManager.getStyle(4, j);
+    static EaseManager.EaseStyle quadInOut(long duration) {
+        return EaseManager.getStyle(4, duration);
     }
 
-    static EaseManager.EaseStyle cubicIn(long j) {
-        return EaseManager.getStyle(5, j);
+    static EaseManager.EaseStyle cubicIn(long duration) {
+        return EaseManager.getStyle(5, duration);
     }
 
-    static EaseManager.EaseStyle cubicOut(long j) {
-        return EaseManager.getStyle(6, j);
+    static EaseManager.EaseStyle cubicOut(long duration) {
+        return EaseManager.getStyle(6, duration);
     }
 
-    static EaseManager.EaseStyle cubicInOut(long j) {
-        return EaseManager.getStyle(7, j);
+    static EaseManager.EaseStyle cubicInOut(long duration) {
+        return EaseManager.getStyle(7, duration);
     }
 
-    static EaseManager.EaseStyle quartIn(long j) {
-        return EaseManager.getStyle(8, j);
+    static EaseManager.EaseStyle quartIn(long duration) {
+        return EaseManager.getStyle(8, duration);
     }
 
-    static EaseManager.EaseStyle quartOut(long j) {
-        return EaseManager.getStyle(9, j);
+    static EaseManager.EaseStyle quartOut(long duration) {
+        return EaseManager.getStyle(9, duration);
     }
 
-    static EaseManager.EaseStyle quartInOut(long j) {
-        return EaseManager.getStyle(10, j);
+    static EaseManager.EaseStyle quartInOut(long duration) {
+        return EaseManager.getStyle(10, duration);
     }
 
-    static EaseManager.EaseStyle quintIn(long j) {
-        return EaseManager.getStyle(11, j);
+    static EaseManager.EaseStyle quintIn(long duration) {
+        return EaseManager.getStyle(11, duration);
     }
 
-    static EaseManager.EaseStyle quintOut(long j) {
-        return EaseManager.getStyle(12, j);
+    static EaseManager.EaseStyle quintOut(long duration) {
+        return EaseManager.getStyle(12, duration);
     }
 
-    static EaseManager.EaseStyle quintInOut(long j) {
-        return EaseManager.getStyle(13, j);
+    static EaseManager.EaseStyle quintInOut(long duration) {
+        return EaseManager.getStyle(13, duration);
     }
 
-    static EaseManager.EaseStyle sinIn(long j) {
-        return sineIn(j);
+    static EaseManager.EaseStyle sinIn(long duration) {
+        return sineIn(duration);
     }
 
-    static EaseManager.EaseStyle sineIn(long j) {
-        return EaseManager.getStyle(14, j);
+    static EaseManager.EaseStyle sineIn(long duration) {
+        return EaseManager.getStyle(14, duration);
     }
 
-    static EaseManager.EaseStyle sinOut(long j) {
-        return sineOut(j);
+    static EaseManager.EaseStyle sinOut(long duration) {
+        return sineOut(duration);
     }
 
-    static EaseManager.EaseStyle sineOut(long j) {
-        return EaseManager.getStyle(15, j);
+    static EaseManager.EaseStyle sineOut(long duration) {
+        return EaseManager.getStyle(15, duration);
     }
 
-    static EaseManager.EaseStyle sinInOut(long j) {
-        return sineInOut(j);
+    static EaseManager.EaseStyle sinInOut(long duration) {
+        return sineInOut(duration);
     }
 
-    static EaseManager.EaseStyle sineInOut(long j) {
-        return EaseManager.getStyle(16, j);
+    static EaseManager.EaseStyle sineInOut(long duration) {
+        return EaseManager.getStyle(16, duration);
     }
 
-    static EaseManager.EaseStyle expoIn(long j) {
-        return EaseManager.getStyle(17, j);
+    static EaseManager.EaseStyle expoIn(long duration) {
+        return EaseManager.getStyle(17, duration);
     }
 
-    static EaseManager.EaseStyle expoOut(long j) {
-        return EaseManager.getStyle(18, j);
+    static EaseManager.EaseStyle expoOut(long duration) {
+        return EaseManager.getStyle(18, duration);
     }
 
-    static EaseManager.EaseStyle expoInOut(long j) {
-        return EaseManager.getStyle(19, j);
+    static EaseManager.EaseStyle expoInOut(long duration) {
+        return EaseManager.getStyle(19, duration);
     }
 
     static EaseManager.EaseStyle decelerate(float f, long j) {
         return EaseManager.getStyle(20, j, f);
     }
 
-    static EaseManager.EaseStyle decelerate(long j) {
-        return EaseManager.getStyle(20, j);
+    static EaseManager.EaseStyle decelerate(long duration) {
+        return EaseManager.getStyle(20, duration);
     }
 
-    static EaseManager.EaseStyle accelerateDecelerate(long j) {
-        return EaseManager.getStyle(21, j);
+    static EaseManager.EaseStyle accelerateDecelerate(long duration) {
+        return EaseManager.getStyle(21, duration);
     }
 
     static EaseManager.EaseStyle accelerateInterpolator(float f, long j) {
         return EaseManager.getStyle(22, j, f);
     }
 
-    static EaseManager.EaseStyle accelerateInterpolator(long j) {
-        return EaseManager.getStyle(22, j);
+    static EaseManager.EaseStyle accelerateInterpolator(long duration) {
+        return EaseManager.getStyle(22, duration);
     }
 
-    static EaseManager.EaseStyle bounce(long j) {
-        return EaseManager.getStyle(23, j);
+    static EaseManager.EaseStyle bounce(long duration) {
+        return EaseManager.getStyle(23, duration);
     }
 
-    static EaseManager.EaseStyle bounceEaseIn(long j) {
-        return EaseManager.getStyle(24, j);
+    static EaseManager.EaseStyle bounceEaseIn(long duration) {
+        return EaseManager.getStyle(24, duration);
     }
 
-    static EaseManager.EaseStyle bounceEaseOut(long j) {
-        return EaseManager.getStyle(25, j);
+    static EaseManager.EaseStyle bounceEaseOut(long duration) {
+        return EaseManager.getStyle(25, duration);
     }
 
-    static EaseManager.EaseStyle bounceEaseInOut(long j) {
-        return EaseManager.getStyle(26, j);
+    static EaseManager.EaseStyle bounceEaseInOut(long duration) {
+        return EaseManager.getStyle(26, duration);
     }
 
-    static int getStyleDef(@NonNull String str) {
-        if (str.equals("spring")) {
+    static int getStyleDef(@NonNull String name) {
+        if (name.equals("spring")) {
             return -2;
         }
-        if (str.equals("springGravity")) {
+        if (name.equals("springGravity")) {
             return 101;
         }
-        if (str.equals("accelerate")) {
+        if (name.equals("accelerate")) {
             return -3;
         }
-        if (str.equals("friction")) {
+        if (name.equals("friction")) {
             return -4;
         }
-        if (str.equals("classicSpring")) {
+        if (name.equals("classicSpring")) {
             return 0;
         }
-        if (str.equals("functionSpring")) {
+        if (name.equals("functionSpring")) {
             return 102;
         }
-        if (str.equals("duration")) {
+        if (name.equals("duration")) {
             return -1;
         }
-        if (str.equals("linear")) {
+        if (name.equals("linear")) {
             return 1;
         }
-        if (str.equals("quadIn")) {
+        if (name.equals("quadIn")) {
             return 2;
         }
-        if (str.equals("quadOut")) {
+        if (name.equals("quadOut")) {
             return 3;
         }
-        if (str.equals("quadInOut")) {
+        if (name.equals("quadInOut")) {
             return 4;
         }
-        if (str.equals("cubicIn")) {
+        if (name.equals("cubicIn")) {
             return 5;
         }
-        if (str.equals("cubicOut")) {
+        if (name.equals("cubicOut")) {
             return 6;
         }
-        if (str.equals("cubicInOut")) {
+        if (name.equals("cubicInOut")) {
             return 7;
         }
-        if (str.equals("quartIn")) {
+        if (name.equals("quartIn")) {
             return 8;
         }
-        if (str.equals("quartOut")) {
+        if (name.equals("quartOut")) {
             return 9;
         }
-        if (str.equals("quartInOut")) {
+        if (name.equals("quartInOut")) {
             return 10;
         }
-        if (str.equals("quintIn")) {
+        if (name.equals("quintIn")) {
             return 11;
         }
-        if (str.equals("quintOut")) {
+        if (name.equals("quintOut")) {
             return 12;
         }
-        if (str.equals("quintInOut")) {
+        if (name.equals("quintInOut")) {
             return 13;
         }
-        if (str.equals("sineIn")) {
+        if (name.equals("sineIn")) {
             return 14;
         }
-        if (str.equals("sineOut")) {
+        if (name.equals("sineOut")) {
             return 15;
         }
-        if (str.equals("sineInOut")) {
+        if (name.equals("sineInOut")) {
             return 16;
         }
-        if (str.equals("expoIn")) {
+        if (name.equals("expoIn")) {
             return 17;
         }
-        if (str.equals("expoOut")) {
+        if (name.equals("expoOut")) {
             return 18;
         }
-        if (str.equals("expoInOut")) {
+        if (name.equals("expoInOut")) {
             return 19;
         }
-        if (str.equals("decelerate")) {
+        if (name.equals("decelerate")) {
             return 20;
         }
-        if (str.equals("accelerateInterpolator")) {
+        if (name.equals("accelerateInterpolator")) {
             return 22;
         }
-        if (str.equals("accelerateDecelerate")) {
+        if (name.equals("accelerateDecelerate")) {
             return 21;
         }
-        if (str.equals("bounce")) {
+        if (name.equals("bounce")) {
             return 23;
         }
-        if (str.equals("bounceEaseIn")) {
+        if (name.equals("bounceEaseIn")) {
             return 24;
         }
-        if (str.equals("bounceEaseOut")) {
+        if (name.equals("bounceEaseOut")) {
             return 25;
         }
-        return str.equals("bounceEaseInOut") ? 26 : 0;
+        return name.equals("bounceEaseInOut") ? 26 : 0;
     }
 
-    static String getStyleName(int i) {
-        if (i == 100) {
+    static String getStyleName(int style) {
+        if (style == 100) {
             return "bezier";
         }
-        if (i == 102) {
+        if (style == 102) {
             return "functionSpring";
         }
-        if (i == 103) {
+        if (style == 103) {
             return "damping";
         }
-        if (i == 200) {
+        if (style == 200) {
             return "perlin2";
         }
-        if (i != 201) {
-            switch (i) {
+        if (style != 201) {
+            switch (style) {
                 case -4:
                     return "friction";
                 case -3:
@@ -399,7 +399,7 @@ public interface FolmeEase {
         return "perlin";
     }
 
-    static FolmeEase get(int i, double... dArr) {
-        return EaseManager.getEasing(i, dArr);
+    static FolmeEase get(int style, double... params) {
+        return EaseManager.getEasing(style, params);
     }
 }

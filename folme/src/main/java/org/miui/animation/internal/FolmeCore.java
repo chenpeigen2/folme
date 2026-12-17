@@ -32,20 +32,20 @@ public class FolmeCore {
     static FloatEvaluator sFloatEvaluator = new FloatEvaluator();
     static final ThreadLocal<EquilibriumChecker> mCheckerLocal = new ThreadLocal<>();
 
-    private static float regulateProgress(float f) {
-        if (f > 1.0f) {
+    private static float regulateProgress(float progress) {
+        if (progress > 1.0f) {
             return 1.0f;
         }
-        if (f < 0.0f) {
+        if (progress < 0.0f) {
             return 0.0f;
         }
-        return f;
+        return progress;
     }
 
-    public static void doAnimationFrame(IAnimTarget iAnimTarget, boolean z, AnimData animData, long j, double d, int i) {
-        long j2 = j - animData.startTime;
+    public static void doAnimationFrame(IAnimTarget iAnimTarget, boolean isArgbTask, AnimData animData, long totalTNanos, double delta, int frameCount) {
+        long j2 = totalTNanos - animData.startTime;
         if (EaseManager.isPhysicsStyle(animData.ease.style)) {
-            updatePhysicsAnim(iAnimTarget, animData, z, j2, d, i);
+            updatePhysicsAnim(iAnimTarget, animData, isArgbTask, j2, delta, frameCount);
             return;
         }
         if (EaseManager.isPhysicsMotionStyle(animData.ease.style)) {
@@ -54,38 +54,38 @@ public class FolmeCore {
         }
         EaseManager.EaseStyle easeStyle = animData.ease;
         if (easeStyle instanceof EaseManager.InterpolateEaseStyle) {
-            updateInterpolatorAnim(animData, z, j2 / 1000000);
+            updateInterpolatorAnim(animData, isArgbTask, j2 / 1000000);
         } else if (EaseManager.isDurationMotionStyle(easeStyle.style)) {
-            updateDurationMotionAnim(animData, z, j2);
+            updateDurationMotionAnim(animData, isArgbTask, j2);
         }
     }
 
     @Deprecated
-    private static void updateInterpolatorAnim(AnimData animData, boolean z, long j) {
+    private static void updateInterpolatorAnim(AnimData animData, boolean isArgbTask, long totalTimeMs) {
         EaseManager.InterpolateEaseStyle interpolateEaseStyle = (EaseManager.InterpolateEaseStyle) animData.ease;
         TimeInterpolator interpolator = EaseManager.getInterpolator(interpolateEaseStyle);
-        if (j < interpolateEaseStyle.duration) {
-            animData.progress = interpolator.getInterpolation((float) j / (float) interpolateEaseStyle.duration);
+        if (totalTimeMs < interpolateEaseStyle.duration) {
+            animData.progress = interpolator.getInterpolation((float) totalTimeMs / (float) interpolateEaseStyle.duration);
         } else {
             animData.setOp((byte) 3);
             animData.progress = 1.0d;
         }
-        if (z) {
+        if (isArgbTask) {
             animData.value = ((Integer) CommonUtils.sArgbEvaluator.evaluate((float) animData.progress, Integer.valueOf((int) animData.startValue), Integer.valueOf((int) animData.targetValue))).doubleValue();
         } else {
             animData.value = evaluateValue(animData, (float) animData.progress);
         }
         if (Double.isInfinite(animData.value)) {
-            Log.e("miuix_anim", "updateInterpolatorAnim data.value isInfinite!  data.ease " + interpolateEaseStyle + " totalTime_ms " + j + " interpolator " + interpolator + " data.progress " + animData.progress);
+            Log.e("miuix_anim", "updateInterpolatorAnim data.value isInfinite!  data.ease " + interpolateEaseStyle + " totalTime_ms " + totalTimeMs + " interpolator " + interpolator + " data.progress " + animData.progress);
         }
     }
 
-    private static double evaluateValue(AnimData animData, float f) {
+    private static double evaluateValue(AnimData animData, float progress) {
         TypeEvaluator evaluator = getEvaluator(animData.property);
         if (evaluator instanceof IntEvaluator) {
-            return ((IntEvaluator) evaluator).evaluate(f, Integer.valueOf((int) animData.startValue), Integer.valueOf((int) animData.targetValue)).doubleValue();
+            return ((IntEvaluator) evaluator).evaluate(progress, Integer.valueOf((int) animData.startValue), Integer.valueOf((int) animData.targetValue)).doubleValue();
         }
-        return ((FloatEvaluator) evaluator).evaluate(f, (Number) Float.valueOf((float) animData.startValue), (Number) Float.valueOf((float) animData.targetValue)).doubleValue();
+        return ((FloatEvaluator) evaluator).evaluate(progress, (Number) Float.valueOf((float) animData.startValue), (Number) Float.valueOf((float) animData.targetValue)).doubleValue();
     }
 
     private static TypeEvaluator getEvaluator(FloatProperty floatProperty) {
@@ -95,7 +95,7 @@ public class FolmeCore {
         return sFloatEvaluator;
     }
 
-    private static void updatePhysicsAnim(IAnimTarget iAnimTarget, AnimData animData, boolean z, long j, double d, int i) {
+    private static void updatePhysicsAnim(IAnimTarget iAnimTarget, AnimData animData, boolean isArgbTask, long totalTimeNanos, double delta, int frameCount) {
         FolmeEngine engine = FolmeFactory.getEngine();
         if (engine == null) {
             return;
@@ -106,13 +106,13 @@ public class FolmeCore {
             floatProperty.setMinVisibleChange(iAnimTarget.getMinVisibleChange(floatProperty.getName()));
         }
         equilibriumChecker.init(animData.property, animData.targetValue);
-        for (int i2 = 0; i2 < i; i2++) {
-            if (z) {
-                doArgbPhysicsCalculation(animData, d);
+        for (int i2 = 0; i2 < frameCount; i2++) {
+            if (isArgbTask) {
+                doArgbPhysicsCalculation(animData, delta);
             } else {
-                doPhysicsCalculation(animData, d);
+                doPhysicsCalculation(animData, delta);
             }
-            if (!isAnimRunning(equilibriumChecker, animData.property, animData.ease.style, animData.value, animData.velocity, j)) {
+            if (!isAnimRunning(equilibriumChecker, animData.property, animData.ease.style, animData.value, animData.velocity, totalTimeNanos)) {
                 animData.setOp((byte) 3);
                 if (LogUtils.isLogMoreEnable()) {
                     LogUtils.debug("----- updatePhysicsAnim data.setOp(AnimTask.OP_END)", new Object[0]);
@@ -123,7 +123,7 @@ public class FolmeCore {
         }
     }
 
-    private static void updateDurationMotionAnim(AnimData animData, boolean z, long j) {
+    private static void updateDurationMotionAnim(AnimData animData, boolean isArgbTask, long j) {
         EaseManager.DurationMotionEaseStyle durationMotionEaseStyle = (EaseManager.DurationMotionEaseStyle) animData.ease;
         double d = j / (durationMotionEaseStyle.factors[0] * 1000000.0d);
         Motion durationMotion = EaseManager.getDurationMotion(durationMotionEaseStyle);
@@ -136,7 +136,7 @@ public class FolmeCore {
             Differentiable differentiableSolve = durationMotion.solve();
             double dApply = differentiableSolve.apply(d);
             animData.progress = dApply;
-            if (z) {
+            if (isArgbTask) {
                 animData.value = ((Integer) CommonUtils.sArgbEvaluator.evaluate((float) dApply, Integer.valueOf((int) animData.startValue), Integer.valueOf((int) animData.targetValue))).doubleValue();
             } else {
                 double d2 = animData.startValue;
@@ -149,7 +149,7 @@ public class FolmeCore {
         }
     }
 
-    private static void updatePhysicsMotionAnim(AnimData animData, long j) {
+    private static void updatePhysicsMotionAnim(AnimData animData, long totalTimeNanos) {
         Motion motion = ((EaseManager.PhysicsMotionEaseStyle) animData.ease).motion;
         double dFinishTime = motion.finishTime();
         double d = animData.duration;
@@ -234,7 +234,7 @@ public class FolmeCore {
         animData.velocity = dUpdateVelocity;
     }
 
-    private static void doArgbPhysicsCalculation(AnimData animData, double d) {
+    private static void doArgbPhysicsCalculation(AnimData animData, double delta) {
         AnimData animData2;
         int i;
         boolean z;
@@ -252,22 +252,22 @@ public class FolmeCore {
                 double d4 = animData.ease.factors[0];
                 double[] dArr = animData.ease.parameters;
                 i2 = 0;
-                SpringOperator.updateValues(animData, d4, dArr[1], dArr[2], d, true);
+                SpringOperator.updateValues(animData, d4, dArr[1], dArr[2], delta, true);
                 animData.progress = d3;
             } else {
                 i2 = 0;
             }
             double d5 = animData.ease.factors[i2];
             double[] dArr2 = animData.ease.parameters;
-            SpringOperator.updateValues(animData, d5, dArr2[1], dArr2[2], d, true);
+            SpringOperator.updateValues(animData, d5, dArr2[1], dArr2[2], delta, true);
             animData2 = animData;
             i = i2;
         } else {
             double[] dArr3 = animData.ease.parameters;
             i = 0;
             animData2 = animData;
-            double dUpdateVelocity = phyOperator.updateVelocity(d2, dArr3[0], dArr3[1], d, 1.0d, animData.progress);
-            double d6 = animData2.progress + ((animData2.velocity + dUpdateVelocity) * 0.5d * d);
+            double dUpdateVelocity = phyOperator.updateVelocity(d2, dArr3[0], dArr3[1], delta, 1.0d, animData.progress);
+            double d6 = animData2.progress + ((animData2.velocity + dUpdateVelocity) * 0.5d * delta);
             animData2.progress = d6;
             if (d6 > 1.0d) {
                 animData2.progress = 1.0d;
@@ -283,26 +283,26 @@ public class FolmeCore {
         animData2.value = num.doubleValue();
     }
 
-    public static boolean isAnimRunning(EquilibriumChecker equilibriumChecker, FloatProperty floatProperty, int i, double d, double d2, long j) {
-        boolean zIsAtEquilibrium = equilibriumChecker.isAtEquilibrium(i, d, d2);
+    public static boolean isAnimRunning(EquilibriumChecker equilibriumChecker, FloatProperty floatProperty, int easeStyle, double value, double velocity, long totalTimeNanos) {
+        boolean zIsAtEquilibrium = equilibriumChecker.isAtEquilibrium(easeStyle, value, velocity);
         boolean z = !zIsAtEquilibrium;
-        if (!zIsAtEquilibrium && j > 10000000000L) {
+        if (!zIsAtEquilibrium && totalTimeNanos > 10000000000L) {
             z = false;
             if (LogUtils.isLogMainEnabled()) {
-                LogUtils.debug("animation for " + floatProperty.getName() + " stopped for running time too long, totalTime_nanos = " + j, new Object[0]);
+                LogUtils.debug("animation for " + floatProperty.getName() + " stopped for running time too long, totalTime_nanos = " + totalTimeNanos, new Object[0]);
             }
         }
         return z;
     }
 
-    public static PhysicsOperator getPhyOperator(int i) {
-        if (i == -4) {
+    public static PhysicsOperator getPhyOperator(int style) {
+        if (style == -4) {
             return sFriction;
         }
-        if (i == -3) {
+        if (style == -3) {
             return sAccelerate;
         }
-        if (i != -2) {
+        if (style != -2) {
             return null;
         }
         return sSpring;

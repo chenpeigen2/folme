@@ -119,19 +119,19 @@ public class EaseManager {
         public static final int STOP = -5;
     }
 
-    public static boolean isDurationMotionStyle(int i) {
-        if (i != -1) {
-            return i > 0 && i <= 100;
+    public static boolean isDurationMotionStyle(int styleDef) {
+        if (styleDef != -1) {
+            return styleDef > 0 && styleDef <= 100;
         }
         return true;
     }
 
-    public static boolean isPhysicsMotionStyle(int i) {
-        return i > 100;
+    public static boolean isPhysicsMotionStyle(int styleDef) {
+        return styleDef > 100;
     }
 
-    public static boolean isPhysicsStyle(int i) {
-        return i <= -2;
+    public static boolean isPhysicsStyle(int styleDef) {
+        return styleDef <= -2;
     }
 
     public static class EaseStyle implements DesignReview {
@@ -143,12 +143,12 @@ public class EaseManager {
         public final int style;
 
         @Deprecated
-        public EaseStyle(int i, float... fArr) {
-            this.style = i;
-            if (fArr != null && fArr.length > 0) {
-                this.factors = new double[fArr.length];
-                for (int i2 = 0; i2 < fArr.length; i2++) {
-                    this.factors[i2] = fArr[i2];
+        public EaseStyle(int s, float... fa) {
+            this.style = s;
+            if (fa != null && fa.length > 0) {
+                this.factors = new double[fa.length];
+                for (int i2 = 0; i2 < fa.length; i2++) {
+                    this.factors[i2] = fa[i2];
                 }
             } else {
                 this.factors = new double[]{300.0d};
@@ -158,12 +158,12 @@ public class EaseManager {
             setParameters(this, dArr);
         }
 
-        public EaseStyle(int i, double... dArr) {
-            this.style = i;
-            if (dArr != null && dArr.length > 0) {
-                this.factors = new double[dArr.length];
-                for (int i2 = 0; i2 < dArr.length; i2++) {
-                    this.factors[i2] = dArr[i2];
+        public EaseStyle(int s, double... fa) {
+            this.style = s;
+            if (fa != null && fa.length > 0) {
+                this.factors = new double[fa.length];
+                for (int i2 = 0; i2 < fa.length; i2++) {
+                    this.factors[i2] = fa[i2];
                 }
             } else {
                 this.factors = new double[]{300.0d};
@@ -173,8 +173,8 @@ public class EaseManager {
             setParameters(this, dArr2);
         }
 
-        public EaseStyle(int i, FactorOperator... factorOperatorArr) {
-            this.style = i;
+        public EaseStyle(int s, FactorOperator... factorOperatorArr) {
+            this.style = s;
             this.factors = new double[factorOperatorArr.length];
             for (int i2 = 0; i2 < factorOperatorArr.length; i2++) {
                 this.factors[i2] = factorOperatorArr[i2].getFactor();
@@ -191,18 +191,18 @@ public class EaseManager {
             }
         }
 
-        public void setFactors(double... dArr) {
-            this.factors = dArr;
+        public void setFactors(double... fa) {
+            this.factors = fa;
         }
 
-        public boolean equals(Object obj) {
-            if (this == obj) {
+        public boolean equals(Object o) {
+            if (this == o) {
                 return true;
             }
-            if (!(obj instanceof EaseStyle)) {
+            if (!(o instanceof EaseStyle)) {
                 return false;
             }
-            EaseStyle easeStyle = (EaseStyle) obj;
+            EaseStyle easeStyle = (EaseStyle) o;
             return this.style == easeStyle.style && Arrays.equals(this.factors, easeStyle.factors);
         }
 
@@ -243,12 +243,12 @@ public class EaseManager {
     }
 
     public static class StepPhysicsEaseStyle extends EaseStyle {
-        public StepPhysicsEaseStyle(int i, double... dArr) {
-            super(i, dArr);
+        public StepPhysicsEaseStyle(int s, double... fa) {
+            super(s, fa);
         }
 
-        public StepPhysicsEaseStyle(int i, FactorOperator... factorOperatorArr) {
-            super(i, factorOperatorArr);
+        public StepPhysicsEaseStyle(int s, FactorOperator... factorOperatorArr) {
+            super(s, factorOperatorArr);
         }
 
         @Override // org.miui.animation.utils.EaseManager.EaseStyle
@@ -261,8 +261,8 @@ public class EaseManager {
         }
 
         @Override // org.miui.animation.utils.EaseManager.EaseStyle
-        public void setFactors(double... dArr) {
-            this.factors = dArr;
+        public void setFactors(double... fa) {
+            this.factors = fa;
             setParameters(this, this.parameters);
         }
 
@@ -289,11 +289,11 @@ public class EaseManager {
     public static class PhysicsMotionEaseStyle extends EaseStyle {
         public Motion motion;
 
-        public PhysicsMotionEaseStyle(int i, double... dArr) {
-            super(i, dArr);
-            FolmeEase folmeEase = FolmeEase.get(i, dArr);
+        public PhysicsMotionEaseStyle(int s, double... factors) {
+            super(s, factors);
+            FolmeEase folmeEase = FolmeEase.get(s, factors);
             if (folmeEase instanceof SpringEasing) {
-                Motion motionNewMotion = ((SpringEasing) FolmeEase.get(this.style, dArr)).newMotion(1.0d);
+                Motion motionNewMotion = ((SpringEasing) FolmeEase.get(this.style, factors)).newMotion(1.0d);
                 this.motion = motionNewMotion;
                 ((AndroidMotion) motionNewMotion).setThreshold(9.999999974752427E-7d);
                 return;
@@ -308,16 +308,16 @@ public class EaseManager {
     }
 
     public static class DurationMotionEaseStyle extends EaseStyle {
-        public DurationMotionEaseStyle(int i, double... dArr) {
-            super(i, dArr);
+        public DurationMotionEaseStyle(int s, double... factors) {
+            super(s, factors);
         }
 
         @Override // org.miui.animation.utils.EaseManager.EaseStyle
-        public void setFactors(double... dArr) {
-            if (dArr == null || dArr.length == 0) {
+        public void setFactors(double... fa) {
+            if (fa == null || fa.length == 0) {
                 this.factors = new double[]{300.0d};
             } else {
-                this.factors = dArr;
+                this.factors = fa;
             }
         }
 
@@ -332,28 +332,28 @@ public class EaseManager {
         public long duration;
 
         @Deprecated
-        public InterpolateEaseStyle(int i) {
-            super(i, 0.0d);
+        public InterpolateEaseStyle(int s) {
+            super(s, 0.0d);
             this.duration = 300L;
             this.parameters = null;
         }
 
         @Deprecated
-        public InterpolateEaseStyle(int i, float... fArr) {
-            super(i, fArr);
+        public InterpolateEaseStyle(int s, float... factors) {
+            super(s, factors);
             this.duration = 300L;
             this.parameters = null;
         }
 
         @Deprecated
-        public InterpolateEaseStyle(int i, double... dArr) {
-            super(i, dArr);
+        public InterpolateEaseStyle(int s, double... factors) {
+            super(s, factors);
             this.duration = 300L;
             this.parameters = null;
         }
 
-        public InterpolateEaseStyle setDuration(long j) {
-            this.duration = j;
+        public InterpolateEaseStyle setDuration(long d) {
+            this.duration = d;
             return this;
         }
 
@@ -365,61 +365,61 @@ public class EaseManager {
 
     @NonNull
     @Deprecated
-    public static EaseStyle getStyle(int i) {
-        return getStyle(i, 300.0d);
+    public static EaseStyle getStyle(int styleDef) {
+        return getStyle(styleDef, 300.0d);
     }
 
     @NonNull
-    public static EaseStyle getStyle(int i, FactorOperator... factorOperatorArr) {
+    public static EaseStyle getStyle(int styleDef, FactorOperator... factorOperatorArr) {
         double[] dArr = new double[factorOperatorArr.length];
         for (int i2 = 0; i2 < factorOperatorArr.length; i2++) {
             dArr[i2] = factorOperatorArr[i2].getFactor();
         }
-        return getStyle(i, dArr);
+        return getStyle(styleDef, dArr);
     }
 
     @NonNull
-    public static EaseStyle getStyle(int i, float... fArr) {
-        double[] dArr = new double[fArr.length];
-        for (int i2 = 0; i2 < fArr.length; i2++) {
-            dArr[i2] = fArr[i2];
+    public static EaseStyle getStyle(int styleDef, float... values) {
+        double[] dArr = new double[values.length];
+        for (int i2 = 0; i2 < values.length; i2++) {
+            dArr[i2] = values[i2];
         }
-        return getStyle(i, dArr);
+        return getStyle(styleDef, dArr);
     }
 
     @NonNull
-    public static EaseStyle getStyle(int i, double... dArr) {
-        if (i == 0) {
-            InterpolateEaseStyle interpolateEaseStyle = new InterpolateEaseStyle(i, dArr.length > 1 ? Arrays.copyOfRange(dArr, 1, dArr.length) : new double[0]);
-            if (dArr.length > 0) {
-                interpolateEaseStyle.setDuration((int) dArr[0]);
+    public static EaseStyle getStyle(int styleDef, double... values) {
+        if (styleDef == 0) {
+            InterpolateEaseStyle interpolateEaseStyle = new InterpolateEaseStyle(styleDef, values.length > 1 ? Arrays.copyOfRange(values, 1, values.length) : new double[0]);
+            if (values.length > 0) {
+                interpolateEaseStyle.setDuration((int) values[0]);
             }
             return interpolateEaseStyle;
         }
-        if (isDurationMotionStyle(i)) {
-            return new DurationMotionEaseStyle(i, dArr);
+        if (isDurationMotionStyle(styleDef)) {
+            return new DurationMotionEaseStyle(styleDef, values);
         }
-        if (isPhysicsMotionStyle(i)) {
-            return new PhysicsMotionEaseStyle(i, dArr);
+        if (isPhysicsMotionStyle(styleDef)) {
+            return new PhysicsMotionEaseStyle(styleDef, values);
         }
-        return new StepPhysicsEaseStyle(i, dArr);
+        return new StepPhysicsEaseStyle(styleDef, values);
     }
 
     @Deprecated
-    public static TimeInterpolator getInterpolator(int i, float... fArr) {
-        double[] dArr = new double[fArr.length];
-        for (int i2 = 0; i2 < fArr.length; i2++) {
-            dArr[i2] = fArr[i2];
+    public static TimeInterpolator getInterpolator(int styleDef, float... values) {
+        double[] dArr = new double[values.length];
+        for (int i2 = 0; i2 < values.length; i2++) {
+            dArr[i2] = values[i2];
         }
-        return getInterpolator(i, dArr);
+        return getInterpolator(styleDef, dArr);
     }
 
-    public static TimeInterpolator getInterpolator(int i, double... dArr) {
-        return getInterpolator(getInterpolatorStyle(i, dArr));
+    public static TimeInterpolator getInterpolator(int styleDef, double... values) {
+        return getInterpolator(getInterpolatorStyle(styleDef, values));
     }
 
-    private static InterpolateEaseStyle getInterpolatorStyle(int i, double... dArr) {
-        return new InterpolateEaseStyle(i, dArr);
+    private static InterpolateEaseStyle getInterpolatorStyle(int styleDef, double... values) {
+        return new InterpolateEaseStyle(styleDef, values);
     }
 
     @Nullable
@@ -436,10 +436,10 @@ public class EaseManager {
     }
 
     @Deprecated
-    public static TimeInterpolator createTimeInterpolator(int i, double... dArr) {
-        switch (i) {
+    public static TimeInterpolator createTimeInterpolator(int style, double... factors) {
+        switch (style) {
             case 0:
-                return new SpringInterpolator().setDamping((float) dArr[0]).setResponse((float) dArr[1]);
+                return new SpringInterpolator().setDamping((float) factors[0]).setResponse((float) factors[1]);
             case 1:
                 return new LinearInterpolator();
             case 2:
@@ -525,8 +525,8 @@ public class EaseManager {
         return easing.newMotion();
     }
 
-    private static Motion createDurationMotion(int i) {
-        FolmeEase easing = getEasing(i, 1.0d);
+    private static Motion createDurationMotion(int styleDef) {
+        FolmeEase easing = getEasing(styleDef, 1.0d);
         if (easing instanceof SimpleEasing) {
             MotionConverter motionConverter = new MotionConverter(easing.newMotion(), 0.0d, 1.0d);
             motionConverter.setInitialV(((SimpleEasing) easing).startSpeed() * 1.0d);
@@ -535,132 +535,132 @@ public class EaseManager {
         return easing.newMotion();
     }
 
-    public static FolmeEase getEasing(int i, double... dArr) {
+    public static FolmeEase getEasing(int i, double... params) {
         if (i != -1) {
             if (i == 200) {
-                ensureParamsLength(dArr, 2, "perlin2");
-                return new PerlinEasing(dArr[0], dArr[1], PerlinEasing.INTERPOLATOR2);
+                ensureParamsLength(params, 2, "perlin2");
+                return new PerlinEasing(params[0], params[1], PerlinEasing.INTERPOLATOR2);
             }
             if (i == 201) {
-                ensureParamsLength(dArr, 2, "perlin");
-                return new PerlinEasing(dArr[0], dArr[1], PerlinEasing.INTERPOLATOR);
+                ensureParamsLength(params, 2, "perlin");
+                return new PerlinEasing(params[0], params[1], PerlinEasing.INTERPOLATOR);
             }
             switch (i) {
                 case 1:
                     break;
                 case 2:
-                    ensureParamsLength(dArr, 1, "quadIn");
-                    return new QuadInEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "quadIn");
+                    return new QuadInEasing(params[0]);
                 case 3:
-                    ensureParamsLength(dArr, 1, "quadOut");
-                    return new QuadOutEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "quadOut");
+                    return new QuadOutEasing(params[0]);
                 case 4:
-                    ensureParamsLength(dArr, 1, "quadInOut");
-                    return new QuadInOutEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "quadInOut");
+                    return new QuadInOutEasing(params[0]);
                 case 5:
-                    ensureParamsLength(dArr, 1, "cubicIn");
-                    return new CubicInEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "cubicIn");
+                    return new CubicInEasing(params[0]);
                 case 6:
-                    ensureParamsLength(dArr, 1, "cubicOut");
-                    return new CubicOutEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "cubicOut");
+                    return new CubicOutEasing(params[0]);
                 case 7:
-                    ensureParamsLength(dArr, 1, "cubicInOut");
-                    return new CubicInOutEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "cubicInOut");
+                    return new CubicInOutEasing(params[0]);
                 case 8:
-                    ensureParamsLength(dArr, 1, "quadIn");
-                    return new QuartInEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "quadIn");
+                    return new QuartInEasing(params[0]);
                 case 9:
-                    ensureParamsLength(dArr, 1, "quartOut");
-                    return new QuartOutEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "quartOut");
+                    return new QuartOutEasing(params[0]);
                 case 10:
-                    ensureParamsLength(dArr, 1, "quartInOut");
-                    return new QuartInOutEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "quartInOut");
+                    return new QuartInOutEasing(params[0]);
                 case 11:
-                    ensureParamsLength(dArr, 1, "quintIn");
-                    return new CubicBezierEasing(dArr[0], 0.64d, 0.0d, 0.78d, 0.0d);
+                    ensureParamsLength(params, 1, "quintIn");
+                    return new CubicBezierEasing(params[0], 0.64d, 0.0d, 0.78d, 0.0d);
                 case 12:
-                    ensureParamsLength(dArr, 1, "quintOut");
-                    return new CubicBezierEasing(dArr[0], 0.22d, 1.0d, 0.36d, 1.0d);
+                    ensureParamsLength(params, 1, "quintOut");
+                    return new CubicBezierEasing(params[0], 0.22d, 1.0d, 0.36d, 1.0d);
                 case 13:
-                    ensureParamsLength(dArr, 1, "quintInOut");
-                    return new CubicBezierEasing(dArr[0], 0.83d, 0.0d, 0.17d, 1.0d);
+                    ensureParamsLength(params, 1, "quintInOut");
+                    return new CubicBezierEasing(params[0], 0.83d, 0.0d, 0.17d, 1.0d);
                 case 14:
-                    ensureParamsLength(dArr, 1, "sineIn");
-                    return new SineInEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "sineIn");
+                    return new SineInEasing(params[0]);
                 case 15:
-                    ensureParamsLength(dArr, 1, "sineOut");
-                    return new SineOutEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "sineOut");
+                    return new SineOutEasing(params[0]);
                 case 16:
-                    ensureParamsLength(dArr, 1, "sineInOut");
-                    return new SineInOutEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "sineInOut");
+                    return new SineInOutEasing(params[0]);
                 case 17:
-                    ensureParamsLength(dArr, 1, "expoIn");
-                    return new CubicBezierEasing(dArr[0], 0.7d, 0.0d, 0.84d, 0.0d);
+                    ensureParamsLength(params, 1, "expoIn");
+                    return new CubicBezierEasing(params[0], 0.7d, 0.0d, 0.84d, 0.0d);
                 case 18:
-                    ensureParamsLength(dArr, 1, "expoOut");
-                    return new CubicBezierEasing(dArr[0], 0.16d, 1.0d, 0.3d, 1.0d);
+                    ensureParamsLength(params, 1, "expoOut");
+                    return new CubicBezierEasing(params[0], 0.16d, 1.0d, 0.3d, 1.0d);
                 case 19:
-                    ensureParamsLength(dArr, 1, "expoInOut");
-                    return new CubicBezierEasing(dArr[0], 0.87d, 0.0d, 0.13d, 1.0d);
+                    ensureParamsLength(params, 1, "expoInOut");
+                    return new CubicBezierEasing(params[0], 0.87d, 0.0d, 0.13d, 1.0d);
                 case 20:
-                    if (dArr.length == 0) {
+                    if (params.length == 0) {
                         throw new IllegalArgumentException("decelerate must provide more than 1 param(s)");
                     }
-                    if (dArr.length > 1) {
-                        return new DecelerateEasing(dArr[1], dArr[0]);
+                    if (params.length > 1) {
+                        return new DecelerateEasing(params[1], params[0]);
                     }
-                    return new DecelerateEasing(dArr[0]);
+                    return new DecelerateEasing(params[0]);
                 case 21:
-                    ensureParamsLength(dArr, 1, "accelerateDecelerate");
-                    return new AccelerateDecelerateEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "accelerateDecelerate");
+                    return new AccelerateDecelerateEasing(params[0]);
                 case 22:
-                    if (dArr.length == 0) {
+                    if (params.length == 0) {
                         throw new IllegalArgumentException("accelerateInterpolator must provide more than 1 param(s)");
                     }
-                    if (dArr.length > 1) {
-                        return new AccelerateEasing(dArr[1], dArr[0]);
+                    if (params.length > 1) {
+                        return new AccelerateEasing(params[1], params[0]);
                     }
-                    return new AccelerateEasing(dArr[0]);
+                    return new AccelerateEasing(params[0]);
                 case 23:
-                    ensureParamsLength(dArr, 1, "bounce");
-                    return new BounceEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "bounce");
+                    return new BounceEasing(params[0]);
                 case 24:
-                    ensureParamsLength(dArr, 1, "bounceEaseIn");
-                    return new BounceInEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "bounceEaseIn");
+                    return new BounceInEasing(params[0]);
                 case 25:
-                    ensureParamsLength(dArr, 1, "bounceEaseOut");
-                    return new BounceOutEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "bounceEaseOut");
+                    return new BounceOutEasing(params[0]);
                 case 26:
-                    ensureParamsLength(dArr, 1, "bounceEaseInOut");
-                    return new BounceInOutEasing(dArr[0]);
+                    ensureParamsLength(params, 1, "bounceEaseInOut");
+                    return new BounceInOutEasing(params[0]);
                 default:
                     switch (i) {
                         case 100:
-                            ensureParamsLength(dArr, 5, "bezier");
-                            return new CubicBezierEasing(dArr[0], dArr[1], dArr[2], dArr[3], dArr[4]);
+                            ensureParamsLength(params, 5, "bezier");
+                            return new CubicBezierEasing(params[0], params[1], params[2], params[3], params[4]);
                         case 101:
-                            ensureParamsLength(dArr, 3, "springGravity");
-                            return new AndroidSpringGravityEasing(dArr[0], dArr[1], dArr[2]);
+                            ensureParamsLength(params, 3, "springGravity");
+                            return new AndroidSpringGravityEasing(params[0], params[1], params[2]);
                         case 102:
-                            ensureParamsLength(dArr, 2, "functionSpring");
-                            return new AndroidSpringEasing(dArr[0], dArr[1]);
+                            ensureParamsLength(params, 2, "functionSpring");
+                            return new AndroidSpringEasing(params[0], params[1]);
                         case 103:
-                            ensureParamsLength(dArr, 2, "damping");
-                            return new AndroidDampingEasing(dArr[0], dArr[1]);
+                            ensureParamsLength(params, 2, "damping");
+                            return new AndroidDampingEasing(params[0], params[1]);
                         default:
                             throw new IllegalArgumentException("unknown style: " + i);
                     }
             }
         }
-        ensureParamsLength(dArr, 1, "linear");
-        return new LinearEasing(dArr[0]);
+        ensureParamsLength(params, 1, "linear");
+        return new LinearEasing(params[0]);
     }
 
-    private static void ensureParamsLength(double[] dArr, int i, String str) {
-        if (dArr.length == i) {
+    private static void ensureParamsLength(double[] params, int i, String name) {
+        if (params.length == i) {
             return;
         }
-        throw new IllegalArgumentException(str + " must provide " + i + " param(s)");
+        throw new IllegalArgumentException(name + " must provide " + i + " param(s)");
     }
 
     public static class SpringInterpolator implements TimeInterpolator {
@@ -681,8 +681,8 @@ public class EaseManager {
         }
 
         @Override // android.animation.TimeInterpolator
-        public float getInterpolation(float f) {
-            float f2 = (f / 1000.0f) * this.duration;
+        public float getInterpolation(float input) {
+            float f2 = (input / 1000.0f) * this.duration;
             return (float) ((Math.pow(2.718281828459045d, this.r * f2) * ((this.c1 * Math.cos(this.w * f2)) + (this.c2 * Math.sin(this.w * f2)))) + 1.0d);
         }
 
@@ -706,8 +706,8 @@ public class EaseManager {
             return this;
         }
 
-        public SpringInterpolator setDuration(long j) {
-            this.duration = j;
+        public SpringInterpolator setDuration(long d) {
+            this.duration = d;
             return this;
         }
 

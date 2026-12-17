@@ -51,13 +51,13 @@ public class AnimConfig implements DesignReview {
         this(false);
     }
 
-    public AnimConfig(boolean z) {
+    public AnimConfig(boolean isSpecial) {
         this.fromSpeed = Float.MAX_VALUE;
         this.startImmediately = true;
         this.mFocusPropertyNames = null;
         this.mObserverLooper = null;
         this.tintMode = -1;
-        if (!z) {
+        if (!isSpecial) {
             this.mSpecialNameMap = new HashMap();
             this.listeners = new HashSet<>();
         } else {
@@ -115,28 +115,28 @@ public class AnimConfig implements DesignReview {
     }
 
     @Deprecated
-    public AnimConfig setEase(int i, float... fArr) {
-        EaseManager.EaseStyle style = EaseManager.getStyle(i, fArr);
+    public AnimConfig setEase(int value, float... fArr) {
+        EaseManager.EaseStyle style = EaseManager.getStyle(value, fArr);
         this.ease = style;
         if ((style instanceof EaseManager.DurationMotionEaseStyle) && (fArr == null || fArr.length == 0)) {
             style.setFactors(300.0d);
-            LogUtils.logThread("miuix_anim", "Folme use warning!! You can't setEase " + FolmeEase.getStyleName(i) + " by style without factors, trace:" + Log.getStackTraceString(new Throwable()));
+            LogUtils.logThread("miuix_anim", "Folme use warning!! You can't setEase " + FolmeEase.getStyleName(value) + " by style without factors, trace:" + Log.getStackTraceString(new Throwable()));
         }
         return this;
     }
 
-    public AnimConfig setDelay(long j) {
-        this.delay = j;
+    public AnimConfig setDelay(long delayMs) {
+        this.delay = delayMs;
         return this;
     }
 
-    public AnimConfig setFromSpeed(float f) {
-        this.fromSpeed = f;
+    public AnimConfig setFromSpeed(float speed) {
+        this.fromSpeed = speed;
         return this;
     }
 
-    public AnimConfig enableStartImmediately(boolean z) {
-        this.startImmediately = z;
+    public AnimConfig enableStartImmediately(boolean enable) {
+        this.startImmediately = enable;
         return this;
     }
 
@@ -145,8 +145,8 @@ public class AnimConfig implements DesignReview {
         return this;
     }
 
-    public AnimConfig setTintMode(int i) {
-        this.tintMode = i;
+    public AnimConfig setTintMode(int mode) {
+        this.tintMode = mode;
         return this;
     }
 
@@ -209,52 +209,52 @@ public class AnimConfig implements DesignReview {
         return this;
     }
 
-    public AnimConfig setTag(Object obj) {
-        this.tag = obj;
+    public AnimConfig setTag(Object t) {
+        this.tag = t;
         return this;
     }
 
-    public AnimConfig setMinDuration(long j) {
-        this.minDuration = j;
+    public AnimConfig setMinDuration(long md) {
+        this.minDuration = md;
         return this;
     }
 
-    public AnimConfig setSpecial(String str, long j, float... fArr) {
-        return setSpecial(str, (EaseManager.EaseStyle) null, j, fArr);
+    public AnimConfig setSpecial(String name, long delay, float... velocity) {
+        return setSpecial(name, (EaseManager.EaseStyle) null, delay, velocity);
     }
 
-    public AnimConfig setSpecial(String str, EaseManager.EaseStyle easeStyle, float... fArr) {
-        return setSpecial(str, easeStyle, 0L, fArr);
+    public AnimConfig setSpecial(String name, EaseManager.EaseStyle easeStyle, float... velocity) {
+        return setSpecial(name, easeStyle, 0L, velocity);
     }
 
-    public AnimConfig setSpecial(String str, EaseManager.EaseStyle easeStyle, long j, float... fArr) {
-        setSpecial(queryAndCreateSpecial(str, true), easeStyle, j, fArr);
+    public AnimConfig setSpecial(String name, EaseManager.EaseStyle easeStyle, long delay, float... velocity) {
+        setSpecial(queryAndCreateSpecial(name, true), easeStyle, delay, velocity);
         return this;
     }
 
-    public AnimConfig setSpecial(FloatProperty floatProperty, long j, float... fArr) {
-        return setSpecial(floatProperty, (EaseManager.EaseStyle) null, j, fArr);
+    public AnimConfig setSpecial(FloatProperty floatProperty, long delay, float... velocity) {
+        return setSpecial(floatProperty, (EaseManager.EaseStyle) null, delay, velocity);
     }
 
-    public AnimConfig setSpecial(FloatProperty floatProperty, EaseManager.EaseStyle easeStyle, float... fArr) {
-        setSpecial(floatProperty, easeStyle, -1L, fArr);
+    public AnimConfig setSpecial(FloatProperty floatProperty, EaseManager.EaseStyle easeStyle, float... velocity) {
+        setSpecial(floatProperty, easeStyle, -1L, velocity);
         return this;
     }
 
-    public AnimConfig setSpecial(FloatProperty floatProperty, EaseManager.EaseStyle easeStyle, long j, float... fArr) {
-        setSpecial(queryAndCreateSpecial(floatProperty, true), easeStyle, j, fArr);
+    public AnimConfig setSpecial(FloatProperty floatProperty, EaseManager.EaseStyle easeStyle, long delay, float... velocity) {
+        setSpecial(queryAndCreateSpecial(floatProperty, true), easeStyle, delay, velocity);
         return this;
     }
 
-    public void setSpecial(AnimSpecialConfig animSpecialConfig, EaseManager.EaseStyle easeStyle, long j, float... fArr) {
+    public void setSpecial(AnimSpecialConfig animSpecialConfig, EaseManager.EaseStyle easeStyle, long delay, float... velocity) {
         if (easeStyle != null) {
             animSpecialConfig.setEase(easeStyle);
         }
-        if (j > 0) {
-            animSpecialConfig.setDelay(j);
+        if (delay > 0) {
+            animSpecialConfig.setDelay(delay);
         }
-        if (fArr.length > 0) {
-            animSpecialConfig.setFromSpeed(fArr[0]);
+        if (velocity.length > 0) {
+            animSpecialConfig.setFromSpeed(velocity[0]);
         }
     }
 
@@ -282,19 +282,19 @@ public class AnimConfig implements DesignReview {
         return queryAndCreateSpecial(floatProperty, true);
     }
 
-    public AnimSpecialConfig queryAndCreateSpecial(String str) {
-        return queryAndCreateSpecial(str, true);
+    public AnimSpecialConfig queryAndCreateSpecial(String name) {
+        return queryAndCreateSpecial(name, true);
     }
 
-    private AnimSpecialConfig queryAndCreateSpecial(@Nullable FloatProperty floatProperty, boolean z) {
+    private AnimSpecialConfig queryAndCreateSpecial(@Nullable FloatProperty floatProperty, boolean create) {
         if (floatProperty == null) {
             return null;
         }
-        return queryAndCreateSpecial(floatProperty.getName(), z);
+        return queryAndCreateSpecial(floatProperty.getName(), create);
     }
 
-    public AnimSpecialConfig getSpecialConfig(String str) {
-        return queryAndCreateSpecial(str, false);
+    public AnimSpecialConfig getSpecialConfig(String name) {
+        return queryAndCreateSpecial(name, false);
     }
 
     public AnimConfig setSpecial(FloatProperty floatProperty, AnimSpecialConfig animSpecialConfig) {
@@ -306,12 +306,12 @@ public class AnimConfig implements DesignReview {
         return this;
     }
 
-    public AnimConfig setSpecial(String str, AnimSpecialConfig animSpecialConfig) {
+    public AnimConfig setSpecial(String name, AnimSpecialConfig animSpecialConfig) {
         if (animSpecialConfig != null) {
-            this.mSpecialNameMap.put(str, animSpecialConfig);
+            this.mSpecialNameMap.put(name, animSpecialConfig);
             return this;
         }
-        this.mSpecialNameMap.remove(str);
+        this.mSpecialNameMap.remove(name);
         return this;
     }
 
@@ -319,13 +319,13 @@ public class AnimConfig implements DesignReview {
         return this.mSpecialNameMap.keySet();
     }
 
-    private AnimSpecialConfig queryAndCreateSpecial(String str, boolean z) {
-        AnimSpecialConfig animSpecialConfig = this.mSpecialNameMap.get(str);
-        if (animSpecialConfig != null || !z) {
+    private AnimSpecialConfig queryAndCreateSpecial(String name, boolean create) {
+        AnimSpecialConfig animSpecialConfig = this.mSpecialNameMap.get(name);
+        if (animSpecialConfig != null || !create) {
             return animSpecialConfig;
         }
         AnimSpecialConfig animSpecialConfig2 = new AnimSpecialConfig();
-        this.mSpecialNameMap.put(str, animSpecialConfig2);
+        this.mSpecialNameMap.put(name, animSpecialConfig2);
         return animSpecialConfig2;
     }
 

@@ -33,26 +33,26 @@ public class SpringForce implements Force {
         this.mMassState = new DynamicAnimation.MassState();
     }
 
-    public SpringForce(float f) {
+    public SpringForce(float finalPosition) {
         this.mNaturalFreq = Math.sqrt(1500.0d);
         this.mDampingRatio = 0.5d;
         this.mInitialized = false;
         this.mFinalPosition = Double.MAX_VALUE;
         this.mMassState = new DynamicAnimation.MassState();
-        this.mFinalPosition = f;
+        this.mFinalPosition = finalPosition;
     }
 
-    public SpringForce setStiffness(float f) {
-        if (f <= 0.0f) {
+    public SpringForce setStiffness(float value) {
+        if (value <= 0.0f) {
             throw new IllegalArgumentException("Spring stiffness constant must be positive.");
         }
-        this.mNaturalFreq = Math.sqrt(f);
+        this.mNaturalFreq = Math.sqrt(value);
         this.mInitialized = false;
         return this;
     }
 
-    public SpringForce setResponse(float f) {
-        this.mNaturalFreq = 6.283185307179586d / f;
+    public SpringForce setResponse(float response) {
+        this.mNaturalFreq = 6.283185307179586d / response;
         this.mInitialized = false;
         return this;
     }
@@ -62,11 +62,11 @@ public class SpringForce implements Force {
         return (float) (d * d);
     }
 
-    public SpringForce setDampingRatio(float f) {
-        if (f < 0.0f) {
+    public SpringForce setDampingRatio(float dampingRatio) {
+        if (dampingRatio < 0.0f) {
             throw new IllegalArgumentException("Damping ratio must be non-negative");
         }
-        this.mDampingRatio = f;
+        this.mDampingRatio = dampingRatio;
         this.mInitialized = false;
         return this;
     }
@@ -75,8 +75,8 @@ public class SpringForce implements Force {
         return (float) this.mDampingRatio;
     }
 
-    public SpringForce setFinalPosition(float f) {
-        this.mFinalPosition = f;
+    public SpringForce setFinalPosition(float finalPosition) {
+        this.mFinalPosition = finalPosition;
         return this;
     }
 
@@ -85,15 +85,15 @@ public class SpringForce implements Force {
     }
 
     @Override // org.miui.animation.physics.Force
-    public float getAcceleration(float f, float f2) {
-        float finalPosition = f - getFinalPosition();
+    public float getAcceleration(float lastDisplacement, float lastVelocity) {
+        float finalPosition = lastDisplacement - getFinalPosition();
         double d = this.mNaturalFreq;
-        return (float) (((-(d * d)) * finalPosition) - (((d * 2.0d) * this.mDampingRatio) * f2));
+        return (float) (((-(d * d)) * finalPosition) - (((d * 2.0d) * this.mDampingRatio) * lastVelocity));
     }
 
     @Override // org.miui.animation.physics.Force
-    public boolean isAtEquilibrium(float f, float f2) {
-        return ((double) Math.abs(f2)) < this.mVelocityThreshold && ((double) Math.abs(f - getFinalPosition())) < this.mValueThreshold;
+    public boolean isAtEquilibrium(float value, float velocity) {
+        return ((double) Math.abs(velocity)) < this.mVelocityThreshold && ((double) Math.abs(value - getFinalPosition())) < this.mValueThreshold;
     }
 
     public void init() {
@@ -116,18 +116,18 @@ public class SpringForce implements Force {
         this.mInitialized = true;
     }
 
-    public DynamicAnimation.MassState updateValues(double d, double d2, long j) {
+    public DynamicAnimation.MassState updateValues(double lastDisplacement, double lastVelocity, long timeElapsed) {
         double dPow;
         double dCos;
         init();
-        double d3 = j / 1.0E9d;
-        double d4 = d - this.mFinalPosition;
+        double d3 = timeElapsed / 1.0E9d;
+        double d4 = lastDisplacement - this.mFinalPosition;
         double d5 = this.mDampingRatio;
         if (d5 > 1.0d) {
             double d6 = this.mGammaMinus;
             double d7 = this.mGammaPlus;
-            double d8 = d4 - (((d6 * d4) - d2) / (d6 - d7));
-            double d9 = ((d4 * d6) - d2) / (d6 - d7);
+            double d8 = d4 - (((d6 * d4) - lastVelocity) / (d6 - d7));
+            double d9 = ((d4 * d6) - lastVelocity) / (d6 - d7);
             dPow = (Math.pow(2.718281828459045d, d6 * d3) * d8) + (Math.pow(2.718281828459045d, this.mGammaPlus * d3) * d9);
             double d10 = this.mGammaMinus;
             double dPow2 = d8 * d10 * Math.pow(2.718281828459045d, d10 * d3);
@@ -135,7 +135,7 @@ public class SpringForce implements Force {
             dCos = dPow2 + (d9 * d11 * Math.pow(2.718281828459045d, d11 * d3));
         } else if (d5 == 1.0d) {
             double d12 = this.mNaturalFreq;
-            double d13 = d2 + (d12 * d4);
+            double d13 = lastVelocity + (d12 * d4);
             double d14 = d4 + (d13 * d3);
             dPow = Math.pow(2.718281828459045d, (-d12) * d3) * d14;
             double dPow3 = d14 * Math.pow(2.718281828459045d, (-this.mNaturalFreq) * d3);
@@ -144,7 +144,7 @@ public class SpringForce implements Force {
         } else {
             double d16 = 1.0d / this.mDampedFreq;
             double d17 = this.mNaturalFreq;
-            double d18 = d16 * ((d5 * d17 * d4) + d2);
+            double d18 = d16 * ((d5 * d17 * d4) + lastVelocity);
             dPow = Math.pow(2.718281828459045d, (-d5) * d17 * d3) * ((Math.cos(this.mDampedFreq * d3) * d4) + (Math.sin(this.mDampedFreq * d3) * d18));
             double d19 = this.mNaturalFreq;
             double d20 = this.mDampingRatio;
@@ -160,8 +160,8 @@ public class SpringForce implements Force {
         return massState;
     }
 
-    public void setValueThreshold(double d) {
-        double dAbs = Math.abs(d);
+    public void setValueThreshold(double threshold) {
+        double dAbs = Math.abs(threshold);
         this.mValueThreshold = dAbs;
         this.mVelocityThreshold = dAbs * 62.5d;
     }

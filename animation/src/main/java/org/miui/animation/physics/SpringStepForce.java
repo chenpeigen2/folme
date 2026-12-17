@@ -17,12 +17,12 @@ public final class SpringStepForce extends SpringForce {
     }
 
     @Override // org.miui.animation.physics.SpringForce
-    public DynamicAnimation.MassState updateValues(double d, double d2, long j) {
+    public DynamicAnimation.MassState updateValues(double value, double velocity, long timeNanos) {
         init();
-        double d3 = j / 1.0E9d;
-        double stiffness = ((1.0d - (this.mDampedFreq * d3)) * d2) + (getStiffness() * (this.mFinalPosition - d) * d3);
+        double d3 = timeNanos / 1.0E9d;
+        double stiffness = ((1.0d - (this.mDampedFreq * d3)) * velocity) + (getStiffness() * (this.mFinalPosition - value) * d3);
         DynamicAnimation.MassState massState = this.mMassState;
-        massState.mValue = (float) (d + ((d2 + stiffness) * 0.5d * d3));
+        massState.mValue = (float) (value + ((velocity + stiffness) * 0.5d * d3));
         massState.mVelocity = (float) stiffness;
         return massState;
     }

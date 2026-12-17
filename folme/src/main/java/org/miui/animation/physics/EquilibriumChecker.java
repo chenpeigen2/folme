@@ -15,22 +15,22 @@ public class EquilibriumChecker {
     private float mValueThreshold;
     private float mVelocityThreshold;
 
-    public void init(FloatProperty floatProperty, double d) {
+    public void init(FloatProperty floatProperty, double targetValue) {
         float minVisibleChange = floatProperty.getMinVisibleChange() * 0.75f;
         this.mValueThreshold = minVisibleChange;
         this.mVelocityThreshold = minVisibleChange * 16.666666f;
-        this.mTargetValue = d;
+        this.mTargetValue = targetValue;
     }
 
-    public boolean isAtEquilibrium(int i, double d, double d2) {
-        return (i != -2 || isAt(d, this.mTargetValue)) && i != -3 && Math.abs(d2) < ((double) this.mVelocityThreshold);
+    public boolean isAtEquilibrium(int easeStyle, double value, double velocity) {
+        return (easeStyle != -2 || isAt(value, this.mTargetValue)) && easeStyle != -3 && Math.abs(velocity) < ((double) this.mVelocityThreshold);
     }
 
     public float getVelocityThreshold() {
         return this.mVelocityThreshold;
     }
 
-    private boolean isAt(double d, double d2) {
-        return Math.abs(this.mTargetValue) == 3.4028234663852886E38d || Math.abs(d - d2) < ((double) this.mValueThreshold);
+    private boolean isAt(double value, double target) {
+        return Math.abs(this.mTargetValue) == 3.4028234663852886E38d || Math.abs(value - target) < ((double) this.mValueThreshold);
     }
 }

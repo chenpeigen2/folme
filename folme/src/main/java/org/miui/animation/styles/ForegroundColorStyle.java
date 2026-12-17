@@ -19,11 +19,11 @@ public class ForegroundColorStyle {
     public static final int MIUIX_TOUCH_RECT_LOCATION_MODE_RELATIVE = 4104;
 
     /* JADX INFO: Access modifiers changed from: private */
-    public static boolean isInvalid(View view) {
-        return view == null;
+    public static boolean isInvalid(View target) {
+        return target == null;
     }
 
-    public static void start(final IAnimTarget iAnimTarget, final int i) {
+    public static void start(final IAnimTarget iAnimTarget, final int infoTintMode) {
         ThreadPoolUtil.post(new Runnable() { // from class: org.miui.animation.styles.ForegroundColorStyle.1
             @Override // java.lang.Runnable
             public void run() {
@@ -31,7 +31,7 @@ public class ForegroundColorStyle {
                 if (ForegroundColorStyle.isInvalid(view)) {
                     return;
                 }
-                int i2 = i;
+                int i2 = infoTintMode;
                 TintDrawable andGet = TintDrawable.setAndGet(view);
                 Object tag = view.getTag(R.id.miuix_animation_tag_view_hover_corners);
                 if (tag instanceof Float) {

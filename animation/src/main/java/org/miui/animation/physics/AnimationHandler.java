@@ -21,15 +21,15 @@ public class AnimationHandler {
     private boolean mListDirty = false;
 
     public interface AnimationFrameCallback {
-        boolean doAnimationFrame(long j);
+        boolean doAnimationFrame(long frameTime);
     }
 
     public class AnimationCallbackDispatcher {
         public AnimationCallbackDispatcher() {
         }
 
-        public void dispatchAnimationFrame(long j) {
-            AnimationHandler.this.doAnimationFrame(j);
+        public void dispatchAnimationFrame(long frameTimeNanos) {
+            AnimationHandler.this.doAnimationFrame(frameTimeNanos);
             if (AnimationHandler.this.mAnimationCallbacks.size() > 0) {
                 AnimationHandler.this.getProvider().postFrameCallback();
             }
@@ -72,15 +72,15 @@ public class AnimationHandler {
         return this.mProvider;
     }
 
-    public void addAnimationFrameCallback(AnimationFrameCallback animationFrameCallback, long j) {
+    public void addAnimationFrameCallback(AnimationFrameCallback animationFrameCallback, long delay) {
         if (this.mAnimationCallbacks.size() == 0) {
             getProvider().postFrameCallback();
         }
         if (!this.mAnimationCallbacks.contains(animationFrameCallback)) {
             this.mAnimationCallbacks.add(animationFrameCallback);
         }
-        if (j > 0) {
-            this.mDelayedCallbackStartTime.put(animationFrameCallback, Long.valueOf(SystemClock.uptimeMillis() + j));
+        if (delay > 0) {
+            this.mDelayedCallbackStartTime.put(animationFrameCallback, Long.valueOf(SystemClock.uptimeMillis() + delay));
         }
     }
 
@@ -102,23 +102,23 @@ public class AnimationHandler {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public void doAnimationFrame(long j) {
+    public void doAnimationFrame(long frameTime) {
         long jUptimeMillis = SystemClock.uptimeMillis();
         for (int i = 0; i < this.mAnimationCallbacks.size(); i++) {
             AnimationFrameCallback animationFrameCallback = this.mAnimationCallbacks.get(i);
             if (animationFrameCallback != null && isCallbackDue(animationFrameCallback, jUptimeMillis)) {
-                animationFrameCallback.doAnimationFrame(j);
+                animationFrameCallback.doAnimationFrame(frameTime);
             }
         }
         cleanUpList();
     }
 
-    private boolean isCallbackDue(AnimationFrameCallback animationFrameCallback, long j) {
+    private boolean isCallbackDue(AnimationFrameCallback animationFrameCallback, long currentTime) {
         Long l = this.mDelayedCallbackStartTime.get(animationFrameCallback);
         if (l == null) {
             return true;
         }
-        if (l.longValue() >= j) {
+        if (l.longValue() >= currentTime) {
             return false;
         }
         this.mDelayedCallbackStartTime.remove(animationFrameCallback);
@@ -166,8 +166,8 @@ public class AnimationHandler {
             };
             this.mChoreographerCallback = new Choreographer.FrameCallback() { // from class: org.miui.animation.physics.AnimationHandler.FrameCallbackProvider33.2
                 @Override // android.view.Choreographer.FrameCallback
-                public void doFrame(long j) {
-                    FrameCallbackProvider33.this.mDispatcher.dispatchAnimationFrame(j);
+                public void doFrame(long frameTimeNanos) {
+                    FrameCallbackProvider33.this.mDispatcher.dispatchAnimationFrame(frameTimeNanos);
                 }
             };
         }
@@ -210,8 +210,8 @@ public class AnimationHandler {
             this.mLooper = Looper.myLooper();
             this.mChoreographerCallback = new Choreographer.FrameCallback() { // from class: org.miui.animation.physics.AnimationHandler.FrameCallbackProvider16.1
                 @Override // android.view.Choreographer.FrameCallback
-                public void doFrame(long j) {
-                    FrameCallbackProvider16.this.mDispatcher.dispatchAnimationFrame(j);
+                public void doFrame(long frameTimeNanos) {
+                    FrameCallbackProvider16.this.mDispatcher.dispatchAnimationFrame(frameTimeNanos);
                 }
             };
         }

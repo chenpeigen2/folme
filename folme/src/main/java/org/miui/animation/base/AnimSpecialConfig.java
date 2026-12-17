@@ -14,7 +14,7 @@ public class AnimSpecialConfig extends AnimConfig implements DesignReview {
 
     @Override // org.miui.animation.base.AnimConfig
     @Deprecated
-    public AnimSpecialConfig getSpecialConfig(String str) {
+    public AnimSpecialConfig getSpecialConfig(String name) {
         return this;
     }
 
@@ -26,7 +26,7 @@ public class AnimSpecialConfig extends AnimConfig implements DesignReview {
 
     @Override // org.miui.animation.base.AnimConfig
     @Deprecated
-    public AnimSpecialConfig queryAndCreateSpecial(String str) {
+    public AnimSpecialConfig queryAndCreateSpecial(String name) {
         return this;
     }
 
@@ -38,7 +38,7 @@ public class AnimSpecialConfig extends AnimConfig implements DesignReview {
 
     @Override // org.miui.animation.base.AnimConfig
     @Deprecated
-    public AnimConfig setSpecial(String str, AnimSpecialConfig animSpecialConfig) {
+    public AnimConfig setSpecial(String name, AnimSpecialConfig animSpecialConfig) {
         return this;
     }
 
@@ -52,66 +52,66 @@ public class AnimSpecialConfig extends AnimConfig implements DesignReview {
         super(true);
     }
 
-    public AnimSpecialConfig setMinAndMax(double d, double d2) {
+    public AnimSpecialConfig setMinAndMax(double min, double max) {
         this.hasSetSafeValue = true;
-        if (d > d2) {
-            this.minValue = d2;
-            this.maxValue = d;
+        if (min > max) {
+            this.minValue = max;
+            this.maxValue = min;
             return this;
         }
-        this.minValue = d;
-        this.maxValue = d2;
+        this.minValue = min;
+        this.maxValue = max;
         return this;
     }
 
-    public AnimSpecialConfig setSpecial(long j, float... fArr) {
-        super.setSpecial(this, (EaseManager.EaseStyle) null, j, fArr);
+    public AnimSpecialConfig setSpecial(long delay, float... velocity) {
+        super.setSpecial(this, (EaseManager.EaseStyle) null, delay, velocity);
         return this;
     }
 
-    public AnimSpecialConfig setSpecial(EaseManager.EaseStyle easeStyle, float... fArr) {
-        super.setSpecial(this, easeStyle, -1L, fArr);
+    public AnimSpecialConfig setSpecial(EaseManager.EaseStyle easeStyle, float... velocity) {
+        super.setSpecial(this, easeStyle, -1L, velocity);
         return this;
     }
 
-    public AnimSpecialConfig setSpecial(EaseManager.EaseStyle easeStyle, long j, float... fArr) {
-        super.setSpecial(this, easeStyle, j, fArr);
-        return this;
-    }
-
-    @Override // org.miui.animation.base.AnimConfig
-    public AnimConfig setSpecial(String str, long j, float... fArr) {
-        super.setSpecial(this, (EaseManager.EaseStyle) null, j, fArr);
+    public AnimSpecialConfig setSpecial(EaseManager.EaseStyle easeStyle, long delay, float... velocity) {
+        super.setSpecial(this, easeStyle, delay, velocity);
         return this;
     }
 
     @Override // org.miui.animation.base.AnimConfig
-    public AnimConfig setSpecial(String str, EaseManager.EaseStyle easeStyle, float... fArr) {
-        super.setSpecial(this, easeStyle, -1L, fArr);
+    public AnimConfig setSpecial(String name, long delay, float... velocity) {
+        super.setSpecial(this, (EaseManager.EaseStyle) null, delay, velocity);
         return this;
     }
 
     @Override // org.miui.animation.base.AnimConfig
-    public AnimConfig setSpecial(String str, EaseManager.EaseStyle easeStyle, long j, float... fArr) {
-        super.setSpecial(this, easeStyle, j, fArr);
+    public AnimConfig setSpecial(String name, EaseManager.EaseStyle easeStyle, float... velocity) {
+        super.setSpecial(this, easeStyle, -1L, velocity);
         return this;
     }
 
     @Override // org.miui.animation.base.AnimConfig
-    public AnimConfig setSpecial(FloatProperty floatProperty, long j, float... fArr) {
-        super.setSpecial(this, (EaseManager.EaseStyle) null, j, fArr);
+    public AnimConfig setSpecial(String name, EaseManager.EaseStyle easeStyle, long delay, float... velocity) {
+        super.setSpecial(this, easeStyle, delay, velocity);
         return this;
     }
 
     @Override // org.miui.animation.base.AnimConfig
-    public AnimConfig setSpecial(FloatProperty floatProperty, EaseManager.EaseStyle easeStyle, float... fArr) {
-        super.setSpecial(this, easeStyle, -1L, fArr);
+    public AnimConfig setSpecial(FloatProperty floatProperty, long delay, float... velocity) {
+        super.setSpecial(this, (EaseManager.EaseStyle) null, delay, velocity);
         return this;
     }
 
     @Override // org.miui.animation.base.AnimConfig
-    public AnimConfig setSpecial(FloatProperty floatProperty, EaseManager.EaseStyle easeStyle, long j, float... fArr) {
-        super.setSpecial(this, easeStyle, j, fArr);
+    public AnimConfig setSpecial(FloatProperty floatProperty, EaseManager.EaseStyle easeStyle, float... velocity) {
+        super.setSpecial(this, easeStyle, -1L, velocity);
+        return this;
+    }
+
+    @Override // org.miui.animation.base.AnimConfig
+    public AnimConfig setSpecial(FloatProperty floatProperty, EaseManager.EaseStyle easeStyle, long delay, float... velocity) {
+        super.setSpecial(this, easeStyle, delay, velocity);
         return this;
     }
 

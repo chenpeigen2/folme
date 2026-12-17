@@ -63,9 +63,9 @@ class TransitionInfo extends LinkNode<TransitionInfo> implements DesignReview {
         UpdateInfo getUpdateInfo(FloatProperty floatProperty);
     }
 
-    public static void decreasePrepareCountForDelayAnim(AnimStats animStats, AnimStats animStats2, UpdateInfo updateInfo, byte b) {
+    public static void decreasePrepareCountForDelayAnim(AnimStats animStats, AnimStats animStats2, UpdateInfo updateInfo, byte op) {
         int i;
-        if (b != 1 || updateInfo.animInfo.delay <= 0 || (i = animStats.prepareCount) <= 0) {
+        if (op != 1 || updateInfo.animInfo.delay <= 0 || (i = animStats.prepareCount) <= 0) {
             return;
         }
         animStats.prepareCount = i - 1;
@@ -80,9 +80,9 @@ class TransitionInfo extends LinkNode<TransitionInfo> implements DesignReview {
         } while (transitionInfo != null);
     }
 
-    public static void tickOnFrame(TransitionInfo transitionInfo, long j) {
+    public static void tickOnFrame(TransitionInfo transitionInfo, long deltaNanos) {
         if (transitionInfo.frameCount != 0 || transitionInfo.config.startImmediately) {
-            transitionInfo.currentTime += j;
+            transitionInfo.currentTime += deltaNanos;
         }
         transitionInfo.frameCount++;
     }
@@ -273,10 +273,10 @@ class TransitionInfo extends LinkNode<TransitionInfo> implements DesignReview {
         return true;
     }
 
-    public void refreshTasks(List<UpdateInfo> list, boolean z) {
+    public void refreshTasks(List<UpdateInfo> newUpdateList, boolean isInit) {
         boolean zIsLogMainEnabled = LogUtils.isLogMainEnabled();
-        this.updateList = list;
-        int size = list.size();
+        this.updateList = newUpdateList;
+        int size = newUpdateList.size();
         int iMax = Math.max(1, size / 100);
         int iCeil = (int) Math.ceil(size / iMax);
         if (this.animTasks.size() < iMax) {
@@ -303,7 +303,7 @@ class TransitionInfo extends LinkNode<TransitionInfo> implements DesignReview {
                 LogUtils.debug(" |---- refreshTasks startPos=" + i + " amount=" + i2 + " config.focusCount=" + this.config.getFocusPropertyCount() + " focusCount=" + i3, new Object[0]);
             }
             animTask.setup(i, i2, i3);
-            if (z) {
+            if (isInit) {
                 animTask.animStats.prepareCount = i2;
             } else {
                 animTask.updateAnimStats();

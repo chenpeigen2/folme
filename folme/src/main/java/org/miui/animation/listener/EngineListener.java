@@ -8,9 +8,9 @@ public abstract class EngineListener {
     public void onComplete() {
     }
 
-    public void onDoFrame(long j, long j2) {
+    public void onDoFrame(long totalTimeNanos, long deltaTimeNanos) {
     }
 
-    public void onPostDoFrame(long j, long j2) {
+    public void onPostDoFrame(long totalTimeNanos, long deltaTimeNanos) {
     }
 }

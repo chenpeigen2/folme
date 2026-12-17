@@ -26,19 +26,19 @@ import org.miui.animation.utils.CommonUtils;
 public class TintDrawable extends Drawable {
     private static final View.OnAttachStateChangeListener sListener = new View.OnAttachStateChangeListener() { // from class: org.miui.animation.styles.TintDrawable.1
         @Override // android.view.View.OnAttachStateChangeListener
-        public void onViewAttachedToWindow(View view) {
+        public void onViewAttachedToWindow(View v) {
         }
 
         @Override // android.view.View.OnAttachStateChangeListener
-        public void onViewDetachedFromWindow(View view) {
-            TintDrawable tintDrawable = TintDrawable.get(view);
+        public void onViewDetachedFromWindow(View v) {
+            TintDrawable tintDrawable = TintDrawable.get(v);
             if (tintDrawable != null) {
                 Drawable drawable = tintDrawable.mOriDrawable;
                 if (drawable != null) {
-                    view.setForeground(drawable);
+                    v.setForeground(drawable);
                 }
                 tintDrawable.clear();
-                view.removeOnAttachStateChangeListener(this);
+                v.removeOnAttachStateChangeListener(this);
             }
         }
     };
@@ -69,7 +69,7 @@ public class TintDrawable extends Drawable {
     }
 
     @Override // android.graphics.drawable.Drawable
-    public void setAlpha(int i) {
+    public void setAlpha(int alpha) {
     }
 
     @Override // android.graphics.drawable.Drawable
@@ -106,17 +106,17 @@ public class TintDrawable extends Drawable {
         this.mOriDrawable = drawable;
     }
 
-    public void setHoverCorner(float f) {
-        this.mTintStyle = f != 0.0f ? 4 : this.mTintStyle;
-        this.mHoverRadius = f;
+    public void setHoverCorner(float radius) {
+        this.mTintStyle = radius != 0.0f ? 4 : this.mTintStyle;
+        this.mHoverRadius = radius;
     }
 
-    public synchronized void initTintBuffer(int i) {
+    public synchronized void initTintBuffer(int tintMode) {
         try {
             if (this.mView == null) {
                 return;
             }
-            getRectRoundEnableFromView(i);
+            getRectRoundEnableFromView(tintMode);
             int i2 = this.mTintStyle;
             if (i2 == 2) {
                 tintStyleLoadData();
@@ -125,7 +125,7 @@ public class TintDrawable extends Drawable {
                 int height = this.mView.getHeight();
                 if (width > 0 && height > 0) {
                     if (createBitmap(width, height)) {
-                        InitTintTask initTintTask = new InitTintTask(i);
+                        InitTintTask initTintTask = new InitTintTask(tintMode);
                         this.mInitTintTask = initTintTask;
                         this.mView.post(initTintTask);
                     }
@@ -165,18 +165,18 @@ public class TintDrawable extends Drawable {
         }
     }
 
-    private boolean createBitmap(int i, int i2) {
+    private boolean createBitmap(int width, int height) {
         synchronized (this.mBitmapLock) {
             try {
                 Bitmap bitmap = this.mBitmap;
-                if (bitmap != null && bitmap.getWidth() == i && this.mBitmap.getHeight() == this.mView.getHeight()) {
+                if (bitmap != null && bitmap.getWidth() == width && this.mBitmap.getHeight() == this.mView.getHeight()) {
                     Log.w("miuix_anim", "createBitmap failed " + this.mBitmap);
                     return false;
                 }
                 recycleBitmap();
                 this.mPaint.setAntiAlias(true);
                 try {
-                    this.mBitmap = Bitmap.createBitmap(this.mView.getResources().getDisplayMetrics(), i, i2, Bitmap.Config.ARGB_8888);
+                    this.mBitmap = Bitmap.createBitmap(this.mView.getResources().getDisplayMetrics(), width, height, Bitmap.Config.ARGB_8888);
                     return true;
                 } catch (OutOfMemoryError unused) {
                     Log.w("miuix_anim", "TintDrawable.createBitmap failed, out of memory");
@@ -208,7 +208,7 @@ public class TintDrawable extends Drawable {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public void initBitmap(int i) {
+    public void initBitmap(int tintMode) {
         synchronized (this.mBitmapLock) {
             this.mInitTintTask = null;
             Bitmap bitmap = this.mBitmap;
@@ -222,7 +222,7 @@ public class TintDrawable extends Drawable {
                 canvas.translate(-this.mView.getScrollX(), -this.mView.getScrollY());
                 this.mView.setForeground(this.mOriDrawable);
                 this.mView.draw(canvas);
-                if (i == 0) {
+                if (tintMode == 0) {
                     try {
                         this.mPaint.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(new float[]{1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, Float.MAX_VALUE, 0.0f})));
                         canvas.drawBitmap(this.mBitmap, 0.0f, 0.0f, this.mPaint);
@@ -275,22 +275,22 @@ public class TintDrawable extends Drawable {
         }
     }
 
-    private void drawRectRound(@NonNull Canvas canvas, int i) {
+    private void drawRectRound(@NonNull Canvas canvas, int color) {
         this.mPaint.setAntiAlias(true);
         this.mPaint.setShader(null);
         this.mPaint.setColorFilter(null);
-        this.mPaint.setColor(i);
+        this.mPaint.setColor(color);
         int i2 = this.mTouchRectLocationMode;
         if (i2 == 1) {
             setBounds(this.mView.getWidth(), this.mView.getHeight());
-            realPerFromDrawRoundRect(canvas, i, this.mBounds);
+            realPerFromDrawRoundRect(canvas, color, this.mBounds);
             return;
         }
         if (i2 != 4) {
             if (i2 != 4104) {
                 return;
             }
-            perFromDrawRoundRectRelative(canvas, i);
+            perFromDrawRoundRectRelative(canvas, color);
             return;
         }
         setBounds(this.mView.getWidth(), this.mView.getHeight());
@@ -309,7 +309,7 @@ public class TintDrawable extends Drawable {
             RectF rectF4 = this.mCornerBounds;
             rectF4.bottom = rectF4.top;
         }
-        realPerFromDrawRoundRect(canvas, i, this.mCornerBounds);
+        realPerFromDrawRoundRect(canvas, color, this.mCornerBounds);
     }
 
     /* renamed from: org.miui.animation.styles.TintDrawable$3, reason: invalid class name */
@@ -338,7 +338,7 @@ public class TintDrawable extends Drawable {
         }
     }
 
-    private void perFromDrawRoundRectRelative(Canvas canvas, int i) {
+    private void perFromDrawRoundRectRelative(Canvas canvas, int color) {
         if (this.mTouchRectRoundRect != null) {
             int i2 = AnonymousClass3.$SwitchMap$miuix$animation$ITouchStyle$TouchRectGravity[this.mTouchRectGravity.ordinal()];
             if (i2 == 1) {
@@ -351,10 +351,10 @@ public class TintDrawable extends Drawable {
                 setBounds((this.mView.getWidth() - Math.max(0.0f, this.mTouchRectRoundRect.width())) * 0.5f, (this.mView.getHeight() - Math.max(0.0f, this.mTouchRectRoundRect.height())) * 0.5f, Math.max(0.0f, this.mTouchRectRoundRect.width()), Math.max(0.0f, this.mTouchRectRoundRect.height()));
             }
         }
-        realPerFromDrawRoundRect(canvas, i, this.mBounds);
+        realPerFromDrawRoundRect(canvas, color, this.mBounds);
     }
 
-    private void realPerFromDrawRoundRect(@NonNull Canvas canvas, int i, RectF rectF) {
+    private void realPerFromDrawRoundRect(@NonNull Canvas canvas, int color, RectF rectF) {
         float[] fArr = this.mTouchRadius;
         if (fArr.length == 1) {
             float f = fArr[0];
@@ -366,33 +366,33 @@ public class TintDrawable extends Drawable {
         }
     }
 
-    private void setBounds(float f, float f2) {
+    private void setBounds(float rectWidth, float rectHeight) {
         float scrollX = this.mView.getScrollX();
         float scrollY = this.mView.getScrollY();
-        this.mBounds.set(scrollX, scrollY, scrollX + f, scrollY + f2);
-        this.mSrcRect.set(0, 0, (int) f, (int) f2);
+        this.mBounds.set(scrollX, scrollY, scrollX + rectWidth, scrollY + rectHeight);
+        this.mSrcRect.set(0, 0, (int) rectWidth, (int) rectHeight);
     }
 
-    private void setBounds(float f, float f2, float f3, float f4) {
-        this.mBounds.set(f, f2, f + f3, f2 + f4);
-        this.mSrcRect.set(0, 0, (int) f3, (int) f4);
+    private void setBounds(float offsetX, float offsetY, float rectWidth, float rectHeight) {
+        this.mBounds.set(offsetX, offsetY, offsetX + rectWidth, offsetY + rectHeight);
+        this.mSrcRect.set(0, 0, (int) rectWidth, (int) rectHeight);
     }
 
-    private void drawHoverTint(@NonNull Canvas canvas, int i) {
+    private void drawHoverTint(@NonNull Canvas canvas, int color) {
         this.mCornerBounds.set(this.mSrcRect);
-        this.mPaint.setColorFilter(new PorterDuffColorFilter(i, PorterDuff.Mode.SRC_IN));
+        this.mPaint.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
         RectF rectF = this.mCornerBounds;
         float f = this.mHoverRadius;
         canvas.drawRoundRect(rectF, f, f, this.mPaint);
     }
 
-    private void drawBlackeningByExtractingBg(Canvas canvas, int i) {
+    private void drawBlackeningByExtractingBg(Canvas canvas, int color) {
         synchronized (this.mBitmapLock) {
             try {
                 Bitmap bitmap = this.mBitmap;
                 if (bitmap != null && !bitmap.isRecycled()) {
                     if (!this.mSrcRect.isEmpty() && !this.mBounds.isEmpty()) {
-                        this.mPaint.setColorFilter(new PorterDuffColorFilter(i, PorterDuff.Mode.SRC_IN));
+                        this.mPaint.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
                         canvas.drawBitmap(this.mBitmap, this.mSrcRect, this.mBounds, this.mPaint);
                     }
                     return;
@@ -427,8 +427,8 @@ public class TintDrawable extends Drawable {
         throw runtimeException;
     }
 
-    private void getRectRoundEnableFromView(int i) {
-        this.mTintStyle = i == 3 ? 2 : this.mTintStyle;
+    private void getRectRoundEnableFromView(int tintMode) {
+        this.mTintStyle = tintMode == 3 ? 2 : this.mTintStyle;
     }
 
     private void getRectRoundGravityFromView() {
@@ -517,8 +517,8 @@ public class TintDrawable extends Drawable {
     public class InitTintTask implements Runnable {
         private final int mTintMode;
 
-        public InitTintTask(int i) {
-            this.mTintMode = i;
+        public InitTintTask(int tintMode) {
+            this.mTintMode = tintMode;
         }
 
         @Override // java.lang.Runnable

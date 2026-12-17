@@ -98,53 +98,53 @@ public class AnimState implements DesignReview {
         this(null, null, false);
     }
 
-    public AnimState(Object obj) {
-        this(obj, null, false);
+    public AnimState(Object t) {
+        this(t, null, false);
     }
 
-    public AnimState(Object obj, String str) {
-        this(obj, str, false);
+    public AnimState(Object t, String alias) {
+        this(t, alias, false);
     }
 
-    public AnimState(Object obj, boolean z) {
+    public AnimState(Object t, boolean duplicate) {
         this.tempValueProperty = new ValueProperty("");
         this.tempIntValueProperty = new IntValueProperty("");
         this.mConfig = new AnimConfig();
         this.mInitMap = new ConcurrentHashMap();
         this.mMap = new ConcurrentHashMap();
-        setTag(obj);
-        if (obj instanceof String) {
-            setAlias((String) obj);
+        setTag(t);
+        if (t instanceof String) {
+            setAlias((String) t);
         }
-        this.needDuplicate = z;
+        this.needDuplicate = duplicate;
     }
 
-    public AnimState(Object obj, String str, boolean z) {
+    public AnimState(Object t, String alias, boolean duplicate) {
         this.tempValueProperty = new ValueProperty("");
         this.tempIntValueProperty = new IntValueProperty("");
         this.mConfig = new AnimConfig();
         this.mInitMap = new ConcurrentHashMap();
         this.mMap = new ConcurrentHashMap();
-        setTag(obj);
-        if (str == null) {
-            if (obj instanceof String) {
-                setAlias((String) obj);
+        setTag(t);
+        if (alias == null) {
+            if (t instanceof String) {
+                setAlias((String) t);
             }
         } else {
-            setAlias(str);
+            setAlias(alias);
         }
-        this.needDuplicate = z;
+        this.needDuplicate = duplicate;
     }
 
-    public final void setTag(Object obj) {
-        if (obj == null) {
-            obj = "TAG_" + sId.incrementAndGet();
+    public final void setTag(Object tag) {
+        if (tag == null) {
+            tag = "TAG_" + sId.incrementAndGet();
         }
-        this.mTag = obj;
+        this.mTag = tag;
     }
 
-    public final AnimState setAlias(String str) {
-        this.mAlias = str;
+    public final AnimState setAlias(String animAlias) {
+        this.mAlias = animAlias;
         return this;
     }
 
@@ -179,154 +179,154 @@ public class AnimState implements DesignReview {
         return this.mAlias;
     }
 
-    public AnimState add(String str, float f) {
-        return add(str, f, (long[]) null);
+    public AnimState add(String name, float value) {
+        return add(name, value, (long[]) null);
     }
 
-    public AnimState add(String str, float f, long... jArr) {
-        if (jArr != null && jArr.length > 0) {
-            setConfigFlag(str, jArr[0]);
+    public AnimState add(String name, float value, long... flags) {
+        if (flags != null && flags.length > 0) {
+            setConfigFlag(name, flags[0]);
         }
-        return add((Object) str, (double) f);
+        return add((Object) name, (double) value);
     }
 
-    public AnimState add(String str, int i) {
-        return add(str, i, (long[]) null);
+    public AnimState add(String name, int value) {
+        return add(name, value, (long[]) null);
     }
 
-    public AnimState add(String str, int i, long... jArr) {
-        if (jArr != null && jArr.length > 0) {
-            setConfigFlag(str, 4 | jArr[0]);
+    public AnimState add(String name, int value, long... flags) {
+        if (flags != null && flags.length > 0) {
+            setConfigFlag(name, 4 | flags[0]);
         } else {
-            setConfigFlag(str, 4 | getConfigFlags(str));
+            setConfigFlag(name, 4 | getConfigFlags(name));
         }
-        return add((Object) str, (double) i);
+        return add((Object) name, (double) value);
     }
 
-    public AnimState add(ViewProperty viewProperty, float f, long... jArr) {
-        return add((FloatProperty) viewProperty, f, jArr);
+    public AnimState add(ViewProperty viewProperty, float value, long... flags) {
+        return add((FloatProperty) viewProperty, value, flags);
     }
 
-    public AnimState add(ViewProperty viewProperty, int i, long... jArr) {
-        return add((FloatProperty) viewProperty, i, jArr);
+    public AnimState add(ViewProperty viewProperty, int value, long... flags) {
+        return add((FloatProperty) viewProperty, value, flags);
     }
 
-    public AnimState add(FloatProperty floatProperty, float f, long... jArr) {
-        if (jArr != null && jArr.length > 0) {
-            setConfigFlag(floatProperty, jArr[0]);
+    public AnimState add(FloatProperty floatProperty, float value, long... flags) {
+        if (flags != null && flags.length > 0) {
+            setConfigFlag(floatProperty, flags[0]);
         }
-        return add((Object) floatProperty, (double) f);
+        return add((Object) floatProperty, (double) value);
     }
 
-    public AnimState add(FloatProperty floatProperty, int i, long... jArr) {
-        if (jArr != null && jArr.length > 0) {
-            setConfigFlag(floatProperty, 4 | jArr[0]);
-        } else {
-            setConfigFlag(floatProperty, 4 | getConfigFlags(floatProperty));
-        }
-        return add((Object) floatProperty, (double) i);
-    }
-
-    public AnimState add(Object obj, double d) {
-        if (Double.isNaN(d)) {
-            Log.w("miuix_anim", "warning! the add value is NaN, will not add to AnimState. key: " + obj + " trace: " + Log.getStackTraceString(new Throwable()));
-            return this;
-        }
-        if (Double.isInfinite(d)) {
-            Log.w("miuix_anim", "warning! the add value is Infinite, will not add to AnimState. key: " + obj + " trace: " + Log.getStackTraceString(new Throwable()));
-            return this;
-        }
-        if (removeInitMapValue(obj)) {
-            setConfigFlag(obj, getConfigFlags(obj) & (-9));
-        }
-        setMapValue(obj, d);
-        return this;
-    }
-
-    public AnimState addWithInit(String str, float f, float f2) {
-        return addWithInit(str, f, f2, (long[]) null);
-    }
-
-    public AnimState addWithInit(String str, float f, float f2, long... jArr) {
-        if (jArr != null && jArr.length > 0) {
-            setConfigFlag(str, jArr[0]);
-        }
-        return addWithInit((Object) str, (double) f, (double) f2);
-    }
-
-    public AnimState addWithInit(String str, int i, int i2) {
-        return addWithInit(str, i, i2, (long[]) null);
-    }
-
-    public AnimState addWithInit(String str, int i, int i2, long... jArr) {
-        if (jArr != null && jArr.length > 0) {
-            setConfigFlag(str, 4 | jArr[0]);
-        } else {
-            setConfigFlag(str, 4 | getConfigFlags(str));
-        }
-        return addWithInit((Object) str, (double) i, (double) i2);
-    }
-
-    public AnimState addWithInit(ViewProperty viewProperty, float f, float f2, long... jArr) {
-        return addWithInit((FloatProperty) viewProperty, f, f2, jArr);
-    }
-
-    public AnimState addWithInit(ViewProperty viewProperty, int i, int i2, long... jArr) {
-        return addWithInit((FloatProperty) viewProperty, i, i2, jArr);
-    }
-
-    public AnimState addWithInit(FloatProperty floatProperty, float f, float f2, long... jArr) {
-        if (jArr != null && jArr.length > 0) {
-            setConfigFlag(floatProperty, jArr[0]);
-        }
-        return addWithInit((Object) floatProperty, (double) f, (double) f2);
-    }
-
-    public AnimState addWithInit(FloatProperty floatProperty, int i, int i2, long... jArr) {
-        if (jArr != null && jArr.length > 0) {
-            setConfigFlag(floatProperty, 4 | jArr[0]);
+    public AnimState add(FloatProperty floatProperty, int value, long... flags) {
+        if (flags != null && flags.length > 0) {
+            setConfigFlag(floatProperty, 4 | flags[0]);
         } else {
             setConfigFlag(floatProperty, 4 | getConfigFlags(floatProperty));
         }
-        return addWithInit((Object) floatProperty, (double) i, (double) i2);
+        return add((Object) floatProperty, (double) value);
     }
 
-    public AnimState addWithInit(Object obj, double d, double d2) {
-        if (Double.isNaN(d)) {
-            Log.w("miuix_anim", "warning! the add initValue is NaN, will not add to AnimState. key: " + obj + " trace: " + Log.getStackTraceString(new Throwable()));
+    public AnimState add(Object target, double value2) {
+        if (Double.isNaN(value2)) {
+            Log.w("miuix_anim", "warning! the add value is NaN, will not add to AnimState. key: " + target + " trace: " + Log.getStackTraceString(new Throwable()));
             return this;
         }
-        if (Double.isInfinite(d)) {
-            Log.w("miuix_anim", "warning! the add initValue is Infinite, will not add to AnimState. key: " + obj + " trace: " + Log.getStackTraceString(new Throwable()));
+        if (Double.isInfinite(value2)) {
+            Log.w("miuix_anim", "warning! the add value is Infinite, will not add to AnimState. key: " + target + " trace: " + Log.getStackTraceString(new Throwable()));
             return this;
         }
-        if (Double.isNaN(d2)) {
-            Log.w("miuix_anim", "warning! the add value is NaN, will not add to AnimState. key: " + obj + " trace: " + Log.getStackTraceString(new Throwable()));
-            return this;
+        if (removeInitMapValue(target)) {
+            setConfigFlag(target, getConfigFlags(target) & (-9));
         }
-        if (Double.isInfinite(d2)) {
-            Log.w("miuix_anim", "warning! the add value is Infinite, will not add to AnimState. key: " + obj + " trace: " + Log.getStackTraceString(new Throwable()));
-            return this;
-        }
-        setConfigFlag(obj, getConfigFlags(obj) | 8);
-        setInitMapValue(obj, d);
-        setMapValue(obj, d2);
+        setMapValue(target, value2);
         return this;
     }
 
-    public void setConfigFlag(Object obj, long j) {
-        this.mConfig.queryAndCreateSpecial(obj instanceof FloatProperty ? ((FloatProperty) obj).getName() : (String) obj).flags = j;
+    public AnimState addWithInit(String name, float value, float value2) {
+        return addWithInit(name, value, value2, (long[]) null);
     }
 
-    public boolean contains(Object obj) {
-        if (obj == null) {
+    public AnimState addWithInit(String name, float initValue, float value, long... flags) {
+        if (flags != null && flags.length > 0) {
+            setConfigFlag(name, flags[0]);
+        }
+        return addWithInit((Object) name, (double) initValue, (double) value);
+    }
+
+    public AnimState addWithInit(String name, int value, int value2) {
+        return addWithInit(name, value, value2, (long[]) null);
+    }
+
+    public AnimState addWithInit(String name, int initValue, int value, long... flags) {
+        if (flags != null && flags.length > 0) {
+            setConfigFlag(name, 4 | flags[0]);
+        } else {
+            setConfigFlag(name, 4 | getConfigFlags(name));
+        }
+        return addWithInit((Object) name, (double) initValue, (double) value);
+    }
+
+    public AnimState addWithInit(ViewProperty viewProperty, float initValue, float value, long... flags) {
+        return addWithInit((FloatProperty) viewProperty, initValue, value, flags);
+    }
+
+    public AnimState addWithInit(ViewProperty viewProperty, int initValue, int value, long... flags) {
+        return addWithInit((FloatProperty) viewProperty, initValue, value, flags);
+    }
+
+    public AnimState addWithInit(FloatProperty floatProperty, float initValue, float value, long... flags) {
+        if (flags != null && flags.length > 0) {
+            setConfigFlag(floatProperty, flags[0]);
+        }
+        return addWithInit((Object) floatProperty, (double) initValue, (double) value);
+    }
+
+    public AnimState addWithInit(FloatProperty floatProperty, int initValue, int value, long... flags) {
+        if (flags != null && flags.length > 0) {
+            setConfigFlag(floatProperty, 4 | flags[0]);
+        } else {
+            setConfigFlag(floatProperty, 4 | getConfigFlags(floatProperty));
+        }
+        return addWithInit((Object) floatProperty, (double) initValue, (double) value);
+    }
+
+    public AnimState addWithInit(Object target, double value2, double value3) {
+        if (Double.isNaN(value2)) {
+            Log.w("miuix_anim", "warning! the add initValue is NaN, will not add to AnimState. key: " + target + " trace: " + Log.getStackTraceString(new Throwable()));
+            return this;
+        }
+        if (Double.isInfinite(value2)) {
+            Log.w("miuix_anim", "warning! the add initValue is Infinite, will not add to AnimState. key: " + target + " trace: " + Log.getStackTraceString(new Throwable()));
+            return this;
+        }
+        if (Double.isNaN(value3)) {
+            Log.w("miuix_anim", "warning! the add value is NaN, will not add to AnimState. key: " + target + " trace: " + Log.getStackTraceString(new Throwable()));
+            return this;
+        }
+        if (Double.isInfinite(value3)) {
+            Log.w("miuix_anim", "warning! the add value is Infinite, will not add to AnimState. key: " + target + " trace: " + Log.getStackTraceString(new Throwable()));
+            return this;
+        }
+        setConfigFlag(target, getConfigFlags(target) | 8);
+        setInitMapValue(target, value2);
+        setMapValue(target, value3);
+        return this;
+    }
+
+    public void setConfigFlag(Object key, long flag) {
+        this.mConfig.queryAndCreateSpecial(key instanceof FloatProperty ? ((FloatProperty) key).getName() : (String) key).flags = flag;
+    }
+
+    public boolean contains(Object property) {
+        if (property == null) {
             return false;
         }
-        if (this.mMap.containsKey(obj)) {
+        if (this.mMap.containsKey(property)) {
             return true;
         }
-        if (obj instanceof FloatProperty) {
-            return this.mMap.containsKey(((FloatProperty) obj).getName());
+        if (property instanceof FloatProperty) {
+            return this.mMap.containsKey(((FloatProperty) property).getName());
         }
         return false;
     }
@@ -347,8 +347,8 @@ public class AnimState implements DesignReview {
         return Integer.MAX_VALUE;
     }
 
-    public int getInt(String str) {
-        return getInt(new IntValueProperty(str));
+    public int getInt(String name) {
+        return getInt(new IntValueProperty(name));
     }
 
     public float getFloat(FloatProperty floatProperty) {
@@ -359,8 +359,8 @@ public class AnimState implements DesignReview {
         return Float.MAX_VALUE;
     }
 
-    public float getFloat(String str) {
-        Double mapValue = getMapValue(str);
+    public float getFloat(String name) {
+        Double mapValue = getMapValue(name);
         if (mapValue != null) {
             return mapValue.floatValue();
         }
@@ -383,51 +383,51 @@ public class AnimState implements DesignReview {
         return Double.MAX_VALUE;
     }
 
-    private Double getInitMapValue(Object obj) {
-        Double d = this.mInitMap.get(obj);
-        return (d == null && (obj instanceof FloatProperty)) ? this.mInitMap.get(((FloatProperty) obj).getName()) : d;
+    private Double getInitMapValue(Object key) {
+        Double d = this.mInitMap.get(key);
+        return (d == null && (key instanceof FloatProperty)) ? this.mInitMap.get(((FloatProperty) key).getName()) : d;
     }
 
-    private void setInitMapValue(Object obj, double d) {
-        if (obj instanceof FloatProperty) {
-            FloatProperty floatProperty = (FloatProperty) obj;
+    private void setInitMapValue(Object key, double value) {
+        if (key instanceof FloatProperty) {
+            FloatProperty floatProperty = (FloatProperty) key;
             if (this.mInitMap.containsKey(floatProperty.getName())) {
-                this.mInitMap.put(floatProperty.getName(), Double.valueOf(d));
+                this.mInitMap.put(floatProperty.getName(), Double.valueOf(value));
                 return;
             }
         }
-        this.mInitMap.put(obj, Double.valueOf(d));
+        this.mInitMap.put(key, Double.valueOf(value));
     }
 
-    private boolean removeInitMapValue(Object obj) {
-        if (obj instanceof FloatProperty) {
-            FloatProperty floatProperty = (FloatProperty) obj;
+    private boolean removeInitMapValue(Object key) {
+        if (key instanceof FloatProperty) {
+            FloatProperty floatProperty = (FloatProperty) key;
             if (this.mInitMap.containsKey(floatProperty.getName())) {
                 this.mInitMap.remove(floatProperty.getName());
                 return true;
             }
         }
-        if (!this.mInitMap.containsKey(obj)) {
+        if (!this.mInitMap.containsKey(key)) {
             return false;
         }
-        this.mInitMap.remove(obj);
+        this.mInitMap.remove(key);
         return true;
     }
 
-    private Double getMapValue(Object obj) {
-        Double d = this.mMap.get(obj);
-        return (d == null && (obj instanceof FloatProperty)) ? this.mMap.get(((FloatProperty) obj).getName()) : d;
+    private Double getMapValue(Object key) {
+        Double d = this.mMap.get(key);
+        return (d == null && (key instanceof FloatProperty)) ? this.mMap.get(((FloatProperty) key).getName()) : d;
     }
 
-    private void setMapValue(Object obj, double d) {
-        if (obj instanceof FloatProperty) {
-            FloatProperty floatProperty = (FloatProperty) obj;
+    private void setMapValue(Object key, double value) {
+        if (key instanceof FloatProperty) {
+            FloatProperty floatProperty = (FloatProperty) key;
             if (this.mMap.containsKey(floatProperty.getName())) {
-                this.mMap.put(floatProperty.getName(), Double.valueOf(d));
+                this.mMap.put(floatProperty.getName(), Double.valueOf(value));
                 return;
             }
         }
-        this.mMap.put(obj, Double.valueOf(d));
+        this.mMap.put(key, Double.valueOf(value));
     }
 
     private double getProperValue(IAnimTarget iAnimTarget, FloatProperty floatProperty, double d) {
@@ -446,8 +446,8 @@ public class AnimState implements DesignReview {
         return d2;
     }
 
-    public long getConfigFlags(Object obj) {
-        AnimSpecialConfig specialConfig = this.mConfig.getSpecialConfig(obj instanceof FloatProperty ? ((FloatProperty) obj).getName() : (String) obj);
+    public long getConfigFlags(Object key) {
+        AnimSpecialConfig specialConfig = this.mConfig.getSpecialConfig(key instanceof FloatProperty ? ((FloatProperty) key).getName() : (String) key);
         if (specialConfig != null) {
             return specialConfig.flags;
         }
@@ -458,35 +458,35 @@ public class AnimState implements DesignReview {
         return this.mConfig;
     }
 
-    public AnimState remove(Object obj) {
-        this.mMap.remove(obj);
-        if (obj instanceof FloatProperty) {
-            this.mMap.remove(((FloatProperty) obj).getName());
+    public AnimState remove(Object key) {
+        this.mMap.remove(key);
+        if (key instanceof FloatProperty) {
+            this.mMap.remove(((FloatProperty) key).getName());
         }
         return this;
     }
 
-    public FloatProperty getProperty(IAnimTarget iAnimTarget, Object obj) {
-        FloatProperty floatProperty = ((obj instanceof String) && (iAnimTarget instanceof ViewTarget)) ? ViewTarget.getFloatProperty((String) obj) : null;
-        return floatProperty == null ? getProperty(obj) : floatProperty;
+    public FloatProperty getProperty(IAnimTarget iAnimTarget, Object target) {
+        FloatProperty floatProperty = ((target instanceof String) && (iAnimTarget instanceof ViewTarget)) ? ViewTarget.getFloatProperty((String) target) : null;
+        return floatProperty == null ? getProperty(target) : floatProperty;
     }
 
-    public FloatProperty getProperty(Object obj) {
-        if (obj instanceof FloatProperty) {
-            return (FloatProperty) obj;
+    public FloatProperty getProperty(Object key) {
+        if (key instanceof FloatProperty) {
+            return (FloatProperty) key;
         }
-        String str = (String) obj;
+        String str = (String) key;
         if (CommonUtils.hasFlags(getConfigFlags(str), 4L)) {
             return new IntValueProperty(str);
         }
         return new ValueProperty(str);
     }
 
-    public FloatProperty getTempProperty(Object obj) {
-        if (obj instanceof FloatProperty) {
-            return (FloatProperty) obj;
+    public FloatProperty getTempProperty(Object key) {
+        if (key instanceof FloatProperty) {
+            return (FloatProperty) key;
         }
-        String str = (String) obj;
+        String str = (String) key;
         ValueProperty valueProperty = CommonUtils.hasFlags(getConfigFlags(str), 4L) ? this.tempIntValueProperty : this.tempValueProperty;
         valueProperty.setName(str);
         return valueProperty;

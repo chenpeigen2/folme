@@ -44,7 +44,7 @@ public class ColorStateEffect extends DrawableStateEffect {
     public int pressedColor;
 
     public interface ColorObserver {
-        void onColorChanged(int i);
+        void onColorChanged(int color);
     }
 
     static {

@@ -24,23 +24,23 @@ public class ListenerNotifier {
     static final EndNotifier sEndAll = new EndNotifier();
 
     public interface INotifier {
-        void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo);
+        void doNotify(Object tag, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo);
     }
 
     public static class BeginNotifier implements INotifier {
         @Override // org.miui.animation.listener.ListenerNotifier.INotifier
-        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
-            transitionListener.onBegin(obj);
+        public void doNotify(Object tag, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onBegin(tag);
             if (collection != null) {
-                transitionListener.onBegin(obj, collection);
+                transitionListener.onBegin(tag, collection);
             }
         }
     }
 
     public static class PropertyBeginNotifier implements INotifier {
         @Override // org.miui.animation.listener.ListenerNotifier.INotifier
-        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
-            transitionListener.onBegin(obj, collection);
+        public void doNotify(Object tag, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onBegin(tag, collection);
         }
     }
 
@@ -48,29 +48,29 @@ public class ListenerNotifier {
         static final List<UpdateInfo> sEmptyList = new ArrayList();
 
         @Override // org.miui.animation.listener.ListenerNotifier.INotifier
-        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
-            transitionListener.onUpdate(obj, sEmptyList);
+        public void doNotify(Object tag, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onUpdate(tag, sEmptyList);
         }
     }
 
     public static class UpdateNotifier implements INotifier {
         @Override // org.miui.animation.listener.ListenerNotifier.INotifier
-        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
-            transitionListener.onUpdate(obj, collection);
+        public void doNotify(Object tag, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onUpdate(tag, collection);
         }
     }
 
     public static class CancelNotifier implements INotifier {
         @Override // org.miui.animation.listener.ListenerNotifier.INotifier
-        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
-            transitionListener.onCancel(obj);
+        public void doNotify(Object tag, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onCancel(tag);
         }
     }
 
     public static class EndNotifier implements INotifier {
         @Override // org.miui.animation.listener.ListenerNotifier.INotifier
-        public void doNotify(Object obj, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
-            transitionListener.onComplete(obj);
+        public void doNotify(Object tag, TransitionListener transitionListener, Collection<UpdateInfo> collection, UpdateInfo updateInfo) {
+            transitionListener.onComplete(tag);
         }
     }
 
@@ -78,16 +78,16 @@ public class ListenerNotifier {
         this.mTarget = iAnimTarget;
     }
 
-    public boolean addListeners(Object obj, AnimConfig animConfig) {
+    public boolean addListeners(Object key, AnimConfig animConfig) {
         if (animConfig.listeners.isEmpty()) {
             return false;
         }
-        CommonUtils.addTo(animConfig.listeners, getListenerSet(obj));
+        CommonUtils.addTo(animConfig.listeners, getListenerSet(key));
         return true;
     }
 
-    public void removeListeners(Object obj) {
-        List<TransitionListener> listRemove = this.mListenerMap.remove(obj);
+    public void removeListeners(Object key) {
+        List<TransitionListener> listRemove = this.mListenerMap.remove(key);
         FolmeEngine engine = FolmeFactory.getEngine();
         if (engine != null) {
             ObjectPool.release(engine.getObjPool(), listRemove);
@@ -102,8 +102,8 @@ public class ListenerNotifier {
         this.mListenerMap.clear();
     }
 
-    private List<TransitionListener> getListenerSet(Object obj) {
-        List<TransitionListener> arrayList = this.mListenerMap.get(obj);
+    private List<TransitionListener> getListenerSet(Object key) {
+        List<TransitionListener> arrayList = this.mListenerMap.get(key);
         if (arrayList == null) {
             FolmeEngine engine = FolmeFactory.getEngine();
             if (engine != null) {
@@ -111,7 +111,7 @@ public class ListenerNotifier {
             } else {
                 arrayList = new ArrayList<>();
             }
-            this.mListenerMap.put(obj, arrayList);
+            this.mListenerMap.put(key, arrayList);
         }
         return arrayList;
     }

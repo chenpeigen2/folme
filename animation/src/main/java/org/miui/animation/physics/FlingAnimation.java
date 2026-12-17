@@ -22,11 +22,11 @@ public final class FlingAnimation extends DynamicAnimation<FlingAnimation> {
         dragForce.setValueThreshold(getValueThreshold());
     }
 
-    public FlingAnimation setFriction(float f) {
-        if (f <= 0.0f) {
+    public FlingAnimation setFriction(float friction) {
+        if (friction <= 0.0f) {
             throw new IllegalArgumentException("Friction must be positive");
         }
-        this.mFlingForce.setFrictionScalar(f);
+        this.mFlingForce.setFrictionScalar(friction);
         return this;
     }
 
@@ -35,26 +35,26 @@ public final class FlingAnimation extends DynamicAnimation<FlingAnimation> {
     }
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public FlingAnimation setMinValue(float f) {
-        super.setMinValue(f);
+    public FlingAnimation setMinValue(float minValue) {
+        super.setMinValue(minValue);
         return this;
     }
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public FlingAnimation setMaxValue(float f) {
-        super.setMaxValue(f);
+    public FlingAnimation setMaxValue(float maxValue) {
+        super.setMaxValue(maxValue);
         return this;
     }
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public FlingAnimation setStartVelocity(float f) {
-        super.setStartVelocity(f);
+    public FlingAnimation setStartVelocity(float startVelocity) {
+        super.setStartVelocity(startVelocity);
         return this;
     }
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public boolean updateValueAndVelocity(long j) {
-        DynamicAnimation.MassState massStateUpdateValueAndVelocity = this.mFlingForce.updateValueAndVelocity(this.mValue, this.mVelocity, j);
+    public boolean updateValueAndVelocity(long deltaT) {
+        DynamicAnimation.MassState massStateUpdateValueAndVelocity = this.mFlingForce.updateValueAndVelocity(this.mValue, this.mVelocity, deltaT);
         float f = massStateUpdateValueAndVelocity.mValue;
         this.mValue = f;
         float f2 = massStateUpdateValueAndVelocity.mVelocity;
@@ -73,18 +73,18 @@ public final class FlingAnimation extends DynamicAnimation<FlingAnimation> {
     }
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public float getAcceleration(float f, float f2) {
-        return this.mFlingForce.getAcceleration(f, f2);
+    public float getAcceleration(float value, float velocity) {
+        return this.mFlingForce.getAcceleration(value, velocity);
     }
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public boolean isAtEquilibrium(float f, float f2) {
-        return f >= this.mMaxValue || f <= this.mMinValue || this.mFlingForce.isAtEquilibrium(f, f2);
+    public boolean isAtEquilibrium(float value, float velocity) {
+        return value >= this.mMaxValue || value <= this.mMinValue || this.mFlingForce.isAtEquilibrium(value, velocity);
     }
 
     @Override // org.miui.animation.physics.DynamicAnimation
-    public void setValueThreshold(float f) {
-        this.mFlingForce.setValueThreshold(f);
+    public void setValueThreshold(float threshold) {
+        this.mFlingForce.setValueThreshold(threshold);
     }
 
     public static final class DragForce implements Force {
@@ -99,18 +99,18 @@ public final class FlingAnimation extends DynamicAnimation<FlingAnimation> {
             this.mMassState = new DynamicAnimation.MassState();
         }
 
-        public void setFrictionScalar(float f) {
-            this.mFriction = f * (-4.2f);
+        public void setFrictionScalar(float frictionScalar) {
+            this.mFriction = frictionScalar * (-4.2f);
         }
 
         public float getFrictionScalar() {
             return this.mFriction / (-4.2f);
         }
 
-        public DynamicAnimation.MassState updateValueAndVelocity(float f, float f2, long j) {
-            double d = j / 1.0E9d;
-            this.mMassState.mVelocity = (float) (f2 * Math.exp(this.mFriction * d));
-            this.mMassState.mValue = (float) ((f - (f2 / this.mFriction)) + ((f2 / this.mFriction) * Math.exp(this.mFriction * d)));
+        public DynamicAnimation.MassState updateValueAndVelocity(float value, float velocity, long deltaT) {
+            double d = deltaT / 1.0E9d;
+            this.mMassState.mVelocity = (float) (velocity * Math.exp(this.mFriction * d));
+            this.mMassState.mValue = (float) ((value - (velocity / this.mFriction)) + ((velocity / this.mFriction) * Math.exp(this.mFriction * d)));
             DynamicAnimation.MassState massState = this.mMassState;
             if (isAtEquilibrium(massState.mValue, massState.mVelocity)) {
                 this.mMassState.mVelocity = 0.0f;
@@ -119,17 +119,17 @@ public final class FlingAnimation extends DynamicAnimation<FlingAnimation> {
         }
 
         @Override // org.miui.animation.physics.Force
-        public float getAcceleration(float f, float f2) {
-            return f2 * this.mFriction;
+        public float getAcceleration(float value, float velocity) {
+            return velocity * this.mFriction;
         }
 
         @Override // org.miui.animation.physics.Force
-        public boolean isAtEquilibrium(float f, float f2) {
-            return Math.abs(f2) < this.mVelocityThreshold;
+        public boolean isAtEquilibrium(float value, float velocity) {
+            return Math.abs(velocity) < this.mVelocityThreshold;
         }
 
-        public void setValueThreshold(float f) {
-            this.mVelocityThreshold = f * 62.5f;
+        public void setValueThreshold(float threshold) {
+            this.mVelocityThreshold = threshold * 62.5f;
         }
     }
 }

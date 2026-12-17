@@ -86,19 +86,19 @@ public class Folme {
         public static final int THIN = 0;
     }
 
-    private static float getPredict(float f, float f2) {
-        return (-f) / (f2 * (-4.2f));
+    private static float getPredict(float velocity, float friction) {
+        return (-velocity) / (friction * (-4.2f));
     }
 
-    public static float perFromValue(float f, float f2, float f3) {
-        if (f3 == f2) {
+    public static float perFromValue(float now, float from, float to) {
+        if (to == from) {
             return 0.0f;
         }
-        return (f - f2) / (f3 - f2);
+        return (now - from) / (to - from);
     }
 
-    public static float valueFromPer(float f, float f2, float f3) {
-        return f2 + ((f3 - f2) * f);
+    public static float valueFromPer(float per, float from, float to) {
+        return from + ((to - from) * per);
     }
 
     static {
@@ -122,8 +122,8 @@ public class Folme {
         sTimeRatio.set(Float.valueOf(Settings.Global.getFloat(context.getContentResolver(), "animator_duration_scale", 1.0f)));
     }
 
-    public static void setAnimPlayRatio(float f) {
-        sTimeRatio.set(Float.valueOf(f));
+    public static void setAnimPlayRatio(float ratio) {
+        sTimeRatio.set(Float.valueOf(ratio));
     }
 
     public static float getTimeRatio() {
@@ -177,8 +177,8 @@ public class Folme {
         return sEnableSleep;
     }
 
-    public static IVarFontStyle useVarFontAt(TextView textView, int i, int i2) {
-        return new FolmeFont().useAt(textView, i, i2);
+    public static IVarFontStyle useVarFontAt(TextView textView, int fontType, int initFontWeight) {
+        return new FolmeFont().useAt(textView, fontType, initFontWeight);
     }
 
     public static void addEngineListener(EngineListener engineListener) {
@@ -720,8 +720,8 @@ public class Folme {
         return sUiLooperMap.get(Long.valueOf(j));
     }
 
-    public static void setEnableSleep(boolean z) {
-        sEnableSleep = z;
+    public static void setEnableSleep(boolean enableSleep) {
+        sEnableSleep = enableSleep;
     }
 
     public static IStateStyle useValue(Object... objArr) {
@@ -1111,8 +1111,8 @@ public class Folme {
         return null;
     }
 
-    public static void setDraggingState(View view, boolean z) {
-        if (z) {
+    public static void setDraggingState(View view, boolean isDragging) {
+        if (isDragging) {
             view.setTag(org.miui.folme.R.id.miuix_animation_tag_is_dragging, Boolean.TRUE);
         } else {
             view.setTag(org.miui.folme.R.id.miuix_animation_tag_is_dragging, null);
@@ -1153,8 +1153,8 @@ public class Folme {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public static void clearInvalidTargets(List<IAnimTarget> list) {
-        for (IAnimTarget iAnimTarget : list) {
+    public static void clearInvalidTargets(List<IAnimTarget> targets) {
+        for (IAnimTarget iAnimTarget : targets) {
             if (iAnimTarget.canClearInvalid()) {
                 clean(iAnimTarget);
             }
@@ -1243,77 +1243,77 @@ public class Folme {
         });
     }
 
-    private static void clearTargetMessage(int i) {
+    private static void clearTargetMessage(int msgTag) {
         Handler mainHandler = getMainHandler();
         if (mainHandler != null) {
-            mainHandler.removeMessages(i);
+            mainHandler.removeMessages(msgTag);
         }
     }
 
-    public static float afterFrictionValue(float f, float f2) {
-        if (f2 == 0.0f) {
+    public static float afterFrictionValue(float value, float range) {
+        if (range == 0.0f) {
             return 0.0f;
         }
-        float f3 = f >= 0.0f ? 1.0f : -1.0f;
-        float fMin = Math.min(Math.abs(f) / f2, 1.0f);
+        float f3 = value >= 0.0f ? 1.0f : -1.0f;
+        float fMin = Math.min(Math.abs(value) / range, 1.0f);
         float f4 = fMin * fMin;
-        return f3 * ((((f4 * fMin) / 3.0f) - f4) + fMin) * f2;
+        return f3 * ((((f4 * fMin) / 3.0f) - f4) + fMin) * range;
     }
 
     public static float getDefaultThresholdVelocity() {
         return DEFAULT_THRESHOLD_VELOCITY;
     }
 
-    public static float getPredictDistance(float f) {
-        return getPredict(f, 0.4761905f);
+    public static float getPredictDistance(float velocity) {
+        return getPredict(velocity, 0.4761905f);
     }
 
-    public static float getPredictDistanceWithFriction(float f, float f2, float... fArr) {
-        if (fArr != null && fArr.length > 0) {
-            return getPredict(f, f2, fArr[0]);
+    public static float getPredictDistanceWithFriction(float velocity, float friction, float... thresholdVelocity) {
+        if (thresholdVelocity != null && thresholdVelocity.length > 0) {
+            return getPredict(velocity, friction, thresholdVelocity[0]);
         }
-        return getPredict(f, f2);
+        return getPredict(velocity, friction);
     }
 
-    public static float getPredictDistance(float f, float... fArr) {
-        if (fArr != null && fArr.length > 0) {
-            return getPredict(f, 0.4761905f, fArr[0]);
+    public static float getPredictDistance(float velocity, float... thresholdVelocity) {
+        if (thresholdVelocity != null && thresholdVelocity.length > 0) {
+            return getPredict(velocity, 0.4761905f, thresholdVelocity[0]);
         }
-        return getPredict(f, 0.4761905f);
+        return getPredict(velocity, 0.4761905f);
     }
 
-    public static float getPredictFriction(float f, float f2, float f3, float... fArr) {
-        float f4 = f2 - f;
-        if (f3 * f4 <= 0.0f) {
+    public static float getPredictFriction(float startValue, float targetValue, float velocity, float... thresholdVelocity) {
+        float f4 = targetValue - startValue;
+        if (velocity * f4 <= 0.0f) {
             return -1.0f;
         }
-        float fSignum = Math.signum(f3) * Math.abs(getDefaultThresholdVelocity());
-        if (fArr != null && fArr.length > 0) {
-            fSignum = Math.signum(f3) * Math.abs(fArr[0]);
+        float fSignum = Math.signum(velocity) * Math.abs(getDefaultThresholdVelocity());
+        if (thresholdVelocity != null && thresholdVelocity.length > 0) {
+            fSignum = Math.signum(velocity) * Math.abs(thresholdVelocity[0]);
         }
-        return (f3 - fSignum) / (f4 * 4.2f);
+        return (velocity - fSignum) / (f4 * 4.2f);
     }
 
-    private static float getPredict(float f, float f2, float f3) {
-        return getPredict(f, f2) - getPredict(f3, f2);
+    private static float getPredict(float velocity, float friction, float thresholdVelocity) {
+        return getPredict(velocity, friction) - getPredict(thresholdVelocity, friction);
     }
 
-    public static void setThreadPriority(int i) throws SecurityException, IllegalArgumentException {
+    public static void setThreadPriority(int priority) throws SecurityException, IllegalArgumentException {
         try {
             Iterator<Looper> it = sUiLooperMap.values().iterator();
             while (it.hasNext()) {
-                Process.setThreadPriority((int) it.next().getThread().getId(), i);
+                Process.setThreadPriority((int) it.next().getThread().getId(), priority);
             }
-            ThreadPoolUtil.setThreadPriority(i);
-            Log.w("miuix_anim", "setThreadPriority " + i + " success");
+            ThreadPoolUtil.setThreadPriority(priority);
+            Log.w("miuix_anim", "setThreadPriority " + priority + " success");
         } catch (IllegalArgumentException e) {
-            Log.w("miuix_anim", "setThreadPriority " + i + " failed: " + e);
+            Log.w("miuix_anim", "setThreadPriority " + priority + " failed: " + e);
         } catch (SecurityException e2) {
-            Log.w("miuix_anim", "setThreadPriority " + i + " failed: " + e2);
+            Log.w("miuix_anim", "setThreadPriority " + priority + " failed: " + e2);
         }
     }
 
-    public static void setLogLevel(int i) {
-        LogUtils.setLogLevel(i);
+    public static void setLogLevel(int logLevel) {
+        LogUtils.setLogLevel(logLevel);
     }
 }

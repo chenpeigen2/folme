@@ -15,10 +15,10 @@ class AnimOperationInfo {
     public final IAnimTarget target;
     public int usedCount = 0;
 
-    public AnimOperationInfo(IAnimTarget iAnimTarget, byte b, String[] strArr, FloatProperty[] floatPropertyArr) {
-        this.op = b;
+    public AnimOperationInfo(IAnimTarget iAnimTarget, byte op2, String[] names, FloatProperty[] floatPropertyArr) {
+        this.op = op2;
         this.target = iAnimTarget;
-        if (strArr == null || !(iAnimTarget instanceof ValueTarget)) {
+        if (names == null || !(iAnimTarget instanceof ValueTarget)) {
             if (floatPropertyArr != null) {
                 this.propList = Arrays.asList(floatPropertyArr);
                 return;
@@ -28,7 +28,7 @@ class AnimOperationInfo {
             }
         }
         this.propList = new ArrayList();
-        for (String str : strArr) {
+        for (String str : names) {
             this.propList.add(ValueTarget.getFloatProperty(str));
         }
     }

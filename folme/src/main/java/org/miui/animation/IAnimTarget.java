@@ -53,7 +53,7 @@ public abstract class IAnimTarget<T> {
 
     public abstract T getTargetObject();
 
-    public double getVelocity(String str) {
+    public double getVelocity(String name) {
         return 0.0d;
     }
 
@@ -61,10 +61,10 @@ public abstract class IAnimTarget<T> {
         return true;
     }
 
-    public void onFrameEnd(boolean z) {
+    public void onFrameEnd(boolean isFinished) {
     }
 
-    public void setVelocity(String str, double d) {
+    public void setVelocity(String name, double velocity) {
     }
 
     public IAnimTarget(@Nullable Looper looper) {
@@ -129,8 +129,8 @@ public abstract class IAnimTarget<T> {
         return this.id;
     }
 
-    public void setFlags(long j) {
-        this.mFlags = j;
+    public void setFlags(long flags) {
+        this.mFlags = flags;
         this.mFlagsSetTime = SystemClock.elapsedRealtime();
     }
 
@@ -138,8 +138,8 @@ public abstract class IAnimTarget<T> {
         return SystemClock.elapsedRealtime() - this.mFlagsSetTime > 3;
     }
 
-    public boolean hasFlags(long j) {
-        return CommonUtils.hasFlags(this.mFlags, j);
+    public boolean hasFlags(long flags) {
+        return CommonUtils.hasFlags(this.mFlags, flags);
     }
 
     public boolean isSleep() {
@@ -161,8 +161,8 @@ public abstract class IAnimTarget<T> {
         return isIdle(false);
     }
 
-    public boolean isIdle(boolean z) {
-        return z ? (this.animManager.hasAnimSetup() || isAnimRunning(new FloatProperty[0])) ? false : true : (this.animManager.hasAnimSetup() || isAnimRunning(new FloatProperty[0]) || !isValidFlag()) ? false : true;
+    public boolean isIdle(boolean enabled) {
+        return enabled ? (this.animManager.hasAnimSetup() || isAnimRunning(new FloatProperty[0])) ? false : true : (this.animManager.hasAnimSetup() || isAnimRunning(new FloatProperty[0]) || !isValidFlag()) ? false : true;
     }
 
     public void awake() {
@@ -180,8 +180,8 @@ public abstract class IAnimTarget<T> {
         return getMinVisibleChange((Object) floatProperty);
     }
 
-    public float getMinVisibleChange(Object obj) {
-        Float f = this.mMinVisibleChanges.get(obj);
+    public float getMinVisibleChange(Object key) {
+        Float f = this.mMinVisibleChanges.get(key);
         if (f != null) {
             return f.floatValue();
         }
@@ -189,33 +189,33 @@ public abstract class IAnimTarget<T> {
         return f2 != Float.MAX_VALUE ? f2 : getDefaultMinVisible();
     }
 
-    public IAnimTarget setDefaultMinVisibleChange(float f) {
-        this.mDefaultMinVisible = f;
+    public IAnimTarget setDefaultMinVisibleChange(float defaultMinVisible) {
+        this.mDefaultMinVisible = defaultMinVisible;
         return this;
     }
 
     @Deprecated
-    public IAnimTarget setMinVisibleChange(float f, FloatProperty... floatPropertyArr) {
+    public IAnimTarget setMinVisibleChange(float minVisible, FloatProperty... floatPropertyArr) {
         for (FloatProperty floatProperty : floatPropertyArr) {
-            floatProperty.setMinVisibleChange(f);
+            floatProperty.setMinVisibleChange(minVisible);
         }
         return this;
     }
 
     @Deprecated
-    public IAnimTarget setMinVisibleChange(Object obj, float f) {
-        if (obj instanceof FloatProperty) {
-            ((FloatProperty) obj).setMinVisibleChange(f);
+    public IAnimTarget setMinVisibleChange(Object key, float minVisible) {
+        if (key instanceof FloatProperty) {
+            ((FloatProperty) key).setMinVisibleChange(minVisible);
             return this;
         }
-        this.mMinVisibleChanges.put(obj, Float.valueOf(f));
+        this.mMinVisibleChanges.put(key, Float.valueOf(minVisible));
         return this;
     }
 
     @Deprecated
-    public IAnimTarget setMinVisibleChange(float f, String... strArr) {
-        for (String str : strArr) {
-            setMinVisibleChange(str, f);
+    public IAnimTarget setMinVisibleChange(float minVisible, String... names) {
+        for (String str : names) {
+            setMinVisibleChange(str, minVisible);
         }
         return this;
     }
@@ -229,9 +229,9 @@ public abstract class IAnimTarget<T> {
         post(runnable);
     }
 
-    public void getLocationOnScreen(int[] iArr) {
-        iArr[1] = 0;
-        iArr[0] = 0;
+    public void getLocationOnScreen(int[] location) {
+        location[1] = 0;
+        location[0] = 0;
     }
 
     public float getValue(FloatProperty floatProperty) {
@@ -242,16 +242,16 @@ public abstract class IAnimTarget<T> {
         return Float.MAX_VALUE;
     }
 
-    public final void setValue(final FloatProperty floatProperty, final float f) {
+    public final void setValue(final FloatProperty floatProperty, final float value) {
         TargetHandler handler = getHandler();
         if (handler == null || handler.isInTargetThread()) {
-            doSetValue(floatProperty, f);
+            doSetValue(floatProperty, value);
         } else {
             handler.post(new Runnable() { // from class: org.miui.animation.IAnimTarget.1
                 @Override // java.lang.Runnable
                 public void run() {
                     try {
-                        IAnimTarget.this.doSetValue(floatProperty, f);
+                        IAnimTarget.this.doSetValue(floatProperty, value);
                     } catch (Exception e) {
                         LogUtils.logThread("miuix_anim", "----- setValue onPost Exception:" + Log.getStackTraceString(e));
                     }
@@ -260,12 +260,12 @@ public abstract class IAnimTarget<T> {
         }
     }
 
-    public void doSetValue(FloatProperty floatProperty, float f) {
+    public void doSetValue(FloatProperty floatProperty, float value) {
         T targetObject = getTargetObject();
-        if (targetObject == null || Math.abs(f) == Float.MAX_VALUE || Float.isNaN(f) || Float.isInfinite(f)) {
+        if (targetObject == null || Math.abs(value) == Float.MAX_VALUE || Float.isNaN(value) || Float.isInfinite(value)) {
             return;
         }
-        floatProperty.setValue(targetObject, f);
+        floatProperty.setValue(targetObject, value);
     }
 
     public int getIntValue(IIntValueProperty iIntValueProperty) {
@@ -276,16 +276,16 @@ public abstract class IAnimTarget<T> {
         return Integer.MAX_VALUE;
     }
 
-    public final void setIntValue(final IIntValueProperty iIntValueProperty, final int i) {
+    public final void setIntValue(final IIntValueProperty iIntValueProperty, final int value) {
         TargetHandler handler = getHandler();
         if (handler == null || handler.isInTargetThread()) {
-            doSetIntValue(iIntValueProperty, i);
+            doSetIntValue(iIntValueProperty, value);
         } else {
             handler.post(new Runnable() { // from class: org.miui.animation.IAnimTarget.2
                 @Override // java.lang.Runnable
                 public void run() {
                     try {
-                        IAnimTarget.this.doSetIntValue(iIntValueProperty, i);
+                        IAnimTarget.this.doSetIntValue(iIntValueProperty, value);
                     } catch (Exception e) {
                         LogUtils.logThread("miuix_anim", "----- setIntValue onPost Exception:" + Log.getStackTraceString(e));
                     }
@@ -294,12 +294,12 @@ public abstract class IAnimTarget<T> {
         }
     }
 
-    public void doSetIntValue(IIntValueProperty iIntValueProperty, int i) {
+    public void doSetIntValue(IIntValueProperty iIntValueProperty, int value) {
         T targetObject = getTargetObject();
-        if (targetObject == null || Math.abs(i) == Integer.MAX_VALUE) {
+        if (targetObject == null || Math.abs(value) == Integer.MAX_VALUE) {
             return;
         }
-        iIntValueProperty.setIntValue(targetObject, i);
+        iIntValueProperty.setIntValue(targetObject, value);
     }
 
     public double getVelocity(@Nullable FloatProperty floatProperty) {
@@ -313,9 +313,9 @@ public abstract class IAnimTarget<T> {
         return floatProperty.getMinVisibleChange() * 0.75f * 8.333333f;
     }
 
-    public void setVelocity(FloatProperty floatProperty, double d) {
-        if (d != 3.4028234663852886E38d) {
-            this.animManager.setVelocity(floatProperty, (float) d);
+    public void setVelocity(FloatProperty floatProperty, double v) {
+        if (v != 3.4028234663852886E38d) {
+            this.animManager.setVelocity(floatProperty, (float) v);
         }
     }
 
@@ -336,10 +336,10 @@ public abstract class IAnimTarget<T> {
         }
     }
 
-    public void postDelayed(Runnable runnable, long j) {
+    public void postDelayed(Runnable runnable, long delayMs) {
         TargetHandler handler = getHandler();
         if (handler != null) {
-            handler.postDelayed(runnable, j);
+            handler.postDelayed(runnable, delayMs);
         }
     }
 
@@ -358,8 +358,8 @@ public abstract class IAnimTarget<T> {
         return floatProperty instanceof IIntValueProperty;
     }
 
-    public void trackVelocity(FloatProperty floatProperty, double d) {
-        this.mTracker.trackVelocity(this, floatProperty, d);
+    public void trackVelocity(FloatProperty floatProperty, double value) {
+        this.mTracker.trackVelocity(this, floatProperty, value);
     }
 
     public String toString() {
@@ -387,8 +387,8 @@ public abstract class IAnimTarget<T> {
         super.finalize();
     }
 
-    public void enableCheckValue(boolean z) {
-        this.mShouldCheckValue = z;
+    public void enableCheckValue(boolean enable) {
+        this.mShouldCheckValue = enable;
     }
 
     public boolean shouldCheckValue() {

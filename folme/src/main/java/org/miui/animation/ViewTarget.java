@@ -65,16 +65,16 @@ public class ViewTarget extends IAnimTarget<View> {
         pViewPropertySet.add(ViewPropertyExt.FOREGROUND);
         sCreator = new ITargetCreator<View>() { // from class: org.miui.animation.ViewTarget.1
             @Override // org.miui.animation.ITargetCreator
-            public IAnimTarget createTarget(@NonNull View view) {
-                ViewTarget viewTarget = new ViewTarget(view, view.getHandler() != null ? view.getHandler().getLooper() : null);
+            public IAnimTarget createTarget(@NonNull View targetObject) {
+                ViewTarget viewTarget = new ViewTarget(targetObject, targetObject.getHandler() != null ? targetObject.getHandler().getLooper() : null);
                 viewTarget.init();
                 return viewTarget;
             }
         };
         sSimpleCreator = new ITargetCreator<View>() { // from class: org.miui.animation.ViewTarget.2
             @Override // org.miui.animation.ITargetCreator
-            public IAnimTarget createTarget(@NonNull View view) {
-                ViewTarget viewTarget = new ViewTarget(view, view.getHandler() != null ? view.getHandler().getLooper() : null);
+            public IAnimTarget createTarget(@NonNull View targetObject) {
+                ViewTarget viewTarget = new ViewTarget(targetObject, targetObject.getHandler() != null ? targetObject.getHandler().getLooper() : null);
                 viewTarget.mIsSimple = true;
                 viewTarget.init();
                 return viewTarget;
@@ -82,9 +82,9 @@ public class ViewTarget extends IAnimTarget<View> {
         };
     }
 
-    public static FloatProperty getFloatProperty(String str) {
+    public static FloatProperty getFloatProperty(String propertyName) {
         for (ViewProperty viewProperty : pViewPropertySet) {
-            if (viewProperty.getName().contentEquals(str)) {
+            if (viewProperty.getName().contentEquals(propertyName)) {
                 return viewProperty;
             }
         }
@@ -306,20 +306,20 @@ public class ViewTarget extends IAnimTarget<View> {
     }
 
     @Override // org.miui.animation.IAnimTarget
-    public void getLocationOnScreen(int[] iArr) {
+    public void getLocationOnScreen(int[] location) {
         View view = this.mViewRef.get();
         if (view == null) {
-            iArr[1] = Integer.MAX_VALUE;
-            iArr[0] = Integer.MAX_VALUE;
+            location[1] = Integer.MAX_VALUE;
+            location[0] = Integer.MAX_VALUE;
         } else {
-            view.getLocationOnScreen(iArr);
+            view.getLocationOnScreen(location);
         }
     }
 
     @Override // org.miui.animation.IAnimTarget
-    public void onFrameEnd(boolean z) {
+    public void onFrameEnd(boolean isFinished) {
         View view = this.mViewRef.get();
-        if (!z || view == null) {
+        if (!isFinished || view == null) {
             return;
         }
         view.setTag(R.id.miuix_animation_tag_set_height, null);
@@ -328,17 +328,17 @@ public class ViewTarget extends IAnimTarget<View> {
     }
 
     @Override // org.miui.animation.IAnimTarget
-    public double getVelocity(String str) {
-        return getVelocity(getFloatProperty(str));
+    public double getVelocity(String name) {
+        return getVelocity(getFloatProperty(name));
     }
 
     @Override // org.miui.animation.IAnimTarget
-    public void setVelocity(String str, double d) {
-        FloatProperty floatProperty = getFloatProperty(str);
+    public void setVelocity(String name, double velocity) {
+        FloatProperty floatProperty = getFloatProperty(name);
         if (floatProperty == null) {
             return;
         }
-        setVelocity(floatProperty, d);
+        setVelocity(floatProperty, velocity);
     }
 
     @Override // org.miui.animation.IAnimTarget
@@ -503,10 +503,10 @@ public class ViewTarget extends IAnimTarget<View> {
         }
     }
 
-    private void setCorner(float f) {
+    private void setCorner(float radius) {
         View view = this.mViewRef.get();
         if (view != null) {
-            view.setTag(R.id.miuix_animation_tag_view_hover_corners, Float.valueOf(f));
+            view.setTag(R.id.miuix_animation_tag_view_hover_corners, Float.valueOf(radius));
         }
     }
 

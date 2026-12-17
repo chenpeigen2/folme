@@ -85,18 +85,18 @@ public class AndroidEngine extends FolmeEngine implements AnimationHandler.Anima
         return androidEngine;
     }
 
-    public static void turboThreadIfNeed(int i) {
+    public static void turboThreadIfNeed(int tid) {
         AndroidEngine inst = getInst();
         if (inst == null) {
             return;
         }
         HashMap<Integer, Boolean> map = inst.mScheduler.mAnimTaskSchedMap;
-        if (map.containsKey(Integer.valueOf(i)) || BoostHelper.getInstance().isTurboSchedDisabled || Folme.appContext == null) {
+        if (map.containsKey(Integer.valueOf(tid)) || BoostHelper.getInstance().isTurboSchedDisabled || Folme.appContext == null) {
             return;
         }
         try {
-            BoostHelper.getInstance().setTurboSchedActionWithPriority(new int[]{i}, 1000L, Folme.appContext);
-            map.put(Integer.valueOf(i), Boolean.TRUE);
+            BoostHelper.getInstance().setTurboSchedActionWithPriority(new int[]{tid}, 1000L, Folme.appContext);
+            map.put(Integer.valueOf(tid), Boolean.TRUE);
         } catch (Exception unused) {
         }
     }
@@ -129,8 +129,8 @@ public class AndroidEngine extends FolmeEngine implements AnimationHandler.Anima
     }
 
     @Override // org.miui.animation.internal.FolmeEngine
-    public void scheduleNextFrame(long j) {
-        AnimationHandler.getInstance().addAnimationFrameCallback(this, j);
+    public void scheduleNextFrame(long delay) {
+        AnimationHandler.getInstance().addAnimationFrameCallback(this, delay);
     }
 
     @Override // org.miui.animation.internal.FolmeEngine

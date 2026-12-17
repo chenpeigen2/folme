@@ -58,8 +58,8 @@ public class AnimDebugger {
         }
     }
 
-    public static StateDebugInfo parseDebugConfig(String str) throws IOException {
-        JsonReader jsonReader = new JsonReader(new StringReader(str));
+    public static StateDebugInfo parseDebugConfig(String debugJson) throws IOException {
+        JsonReader jsonReader = new JsonReader(new StringReader(debugJson));
         jsonReader.setLenient(false);
         try {
             StateDebugInfo stateDebugInfo = new StateDebugInfo();

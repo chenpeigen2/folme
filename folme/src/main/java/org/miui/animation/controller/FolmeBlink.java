@@ -40,10 +40,10 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
     public IBlinkStyle resetConfig() {
         this.mToHighlightConfig.setEase(FolmeEase.cubicOut(600L)).addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.2
             @Override // org.miui.animation.listener.TransitionListener
-            public void onComplete(Object obj) {
-                super.onComplete(obj);
+            public void onComplete(Object toTag) {
+                super.onComplete(toTag);
                 if (LogUtils.isLogMainEnabled()) {
-                    LogUtils.debug("blink.reset: onComplete " + obj, new Object[0]);
+                    LogUtils.debug("blink.reset: onComplete " + toTag, new Object[0]);
                 }
                 IFolmeStateStyle iFolmeStateStyle = FolmeBlink.this.mState;
                 iFolmeStateStyle.to(iFolmeStateStyle.getState(IBlinkStyle.BlinkType.NORMAL), FolmeBlink.this.mToNormalConfig);
@@ -51,8 +51,8 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
         });
         this.mToNormalConfig.setEase(FolmeEase.sinInOut(400L)).addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.3
             @Override // org.miui.animation.listener.TransitionListener
-            public void onComplete(Object obj) {
-                super.onComplete(obj);
+            public void onComplete(Object toTag) {
+                super.onComplete(toTag);
                 FolmeBlink folmeBlink = FolmeBlink.this;
                 folmeBlink.mFlashCount++;
                 Object targetObject = folmeBlink.mState.getTarget().getTargetObject();
@@ -78,8 +78,8 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
         this.mToHighlightConfig = animConfig;
         animConfig.addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.4
             @Override // org.miui.animation.listener.TransitionListener
-            public void onComplete(Object obj) {
-                super.onComplete(obj);
+            public void onComplete(Object toTag) {
+                super.onComplete(toTag);
                 IFolmeStateStyle iFolmeStateStyle = FolmeBlink.this.mState;
                 iFolmeStateStyle.to(iFolmeStateStyle.getState(IBlinkStyle.BlinkType.NORMAL), FolmeBlink.this.mToNormalConfig);
             }
@@ -92,8 +92,8 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
         this.mToNormalConfig = animConfig;
         animConfig.addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.5
             @Override // org.miui.animation.listener.TransitionListener
-            public void onComplete(Object obj) {
-                super.onComplete(obj);
+            public void onComplete(Object toTag) {
+                super.onComplete(toTag);
                 FolmeBlink folmeBlink = FolmeBlink.this;
                 folmeBlink.mFlashCount++;
                 Object targetObject = folmeBlink.mState.getTarget().getTargetObject();
@@ -112,14 +112,14 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
     }
 
     @Override // org.miui.animation.IBlinkStyle
-    public IBlinkStyle setInterval(long j) {
-        this.mInterval = j;
+    public IBlinkStyle setInterval(long interval) {
+        this.mInterval = interval;
         return this;
     }
 
     @Override // org.miui.animation.IBlinkStyle
-    public IBlinkStyle setLimitCount(int i) {
-        this.mLimitCount = i;
+    public IBlinkStyle setLimitCount(int limitCount) {
+        this.mLimitCount = limitCount;
         return this;
     }
 
@@ -149,11 +149,11 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
         setTintColor();
         this.mToNormalConfig.addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.6
             @Override // org.miui.animation.listener.TransitionListener
-            public void onComplete(Object obj) {
-                super.onComplete(obj);
+            public void onComplete(Object toTag) {
+                super.onComplete(toTag);
                 FolmeBlink.this.mFlashCount++;
                 if (LogUtils.isLogMainEnabled()) {
-                    LogUtils.debug("blink: onComplete " + obj + " flashcount=" + FolmeBlink.this.mFlashCount, new Object[0]);
+                    LogUtils.debug("blink: onComplete " + toTag + " flashcount=" + FolmeBlink.this.mFlashCount, new Object[0]);
                 }
                 Object targetObject = FolmeBlink.this.mState.getTarget().getTargetObject();
                 FolmeBlink folmeBlink = FolmeBlink.this;
@@ -169,10 +169,10 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
         });
         this.mToHighlightConfig.addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.7
             @Override // org.miui.animation.listener.TransitionListener
-            public void onComplete(Object obj) {
-                super.onComplete(obj);
+            public void onComplete(Object toTag) {
+                super.onComplete(toTag);
                 if (LogUtils.isLogMainEnabled()) {
-                    LogUtils.debug("blink: onComplete " + obj, new Object[0]);
+                    LogUtils.debug("blink: onComplete " + toTag, new Object[0]);
                 }
                 IFolmeStateStyle iFolmeStateStyle = FolmeBlink.this.mState;
                 iFolmeStateStyle.to(iFolmeStateStyle.getState(IBlinkStyle.BlinkType.NORMAL), FolmeBlink.this.mToNormalConfig);
@@ -180,8 +180,8 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
         });
         this.mStopConfig.addListeners(new TransitionListener() { // from class: org.miui.animation.controller.FolmeBlink.8
             @Override // org.miui.animation.listener.TransitionListener
-            public void onComplete(Object obj) {
-                super.onComplete(obj);
+            public void onComplete(Object toTag) {
+                super.onComplete(toTag);
                 FolmeBlink.this.mState.cancel(ViewPropertyExt.FOREGROUND);
                 FolmeBlink folmeBlink = FolmeBlink.this;
                 folmeBlink.mFlashCount = 0;
@@ -191,8 +191,8 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
             }
 
             @Override // org.miui.animation.listener.TransitionListener
-            public void onCancel(Object obj) {
-                super.onCancel(obj);
+            public void onCancel(Object toTag) {
+                super.onCancel(toTag);
                 FolmeBlink.this.mState.cancel(ViewPropertyExt.FOREGROUND);
                 FolmeBlink folmeBlink = FolmeBlink.this;
                 folmeBlink.mFlashCount = 0;
@@ -223,35 +223,35 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
     }
 
     @Override // org.miui.animation.IBlinkStyle
-    public IBlinkStyle setBlinkPadding(float f, float f2, float f3, float f4) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_padding_rect, new RectF(f, f2, f3, f4));
+    public IBlinkStyle setBlinkPadding(float left, float top, float right, float bottom) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_padding_rect, new RectF(left, top, right, bottom));
         setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_rect_location_mode, 4);
         return this;
     }
 
     @Override // org.miui.animation.IBlinkStyle
-    public IBlinkStyle setBlinkRadius(float f) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, Float.valueOf(f));
+    public IBlinkStyle setBlinkRadius(float Radius) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, Float.valueOf(Radius));
         return this;
     }
 
     @Override // org.miui.animation.IBlinkStyle
-    public IBlinkStyle setBlinkRadius(float f, float f2, float f3, float f4) {
-        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, new RectF(f, f2, f3, f4));
+    public IBlinkStyle setBlinkRadius(float topLeftRadius, float topRightRadius, float bottomRightRadius, float bottomLeftRadius) {
+        setTargetValue(org.miui.animation.R.id.miuix_animation_tag_view_touch_corners, new RectF(topLeftRadius, topRightRadius, bottomRightRadius, bottomLeftRadius));
         return this;
     }
 
     @Override // org.miui.animation.IBlinkStyle
-    public IBlinkStyle setTintMode(int i) {
-        this.mToHighlightConfig.setTintMode(i);
-        this.mToNormalConfig.setTintMode(i);
+    public IBlinkStyle setTintMode(int tintMode) {
+        this.mToHighlightConfig.setTintMode(tintMode);
+        this.mToNormalConfig.setTintMode(tintMode);
         return this;
     }
 
-    private void setTargetValue(int i, Object obj) {
+    private void setTargetValue(int animationId, Object obj) {
         Object targetObject = this.mState.getTarget().getTargetObject();
         if (targetObject instanceof View) {
-            ((View) targetObject).setTag(i, obj);
+            ((View) targetObject).setTag(animationId, obj);
         }
     }
 
@@ -272,8 +272,8 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
     }
 
     @Override // org.miui.animation.IBlinkStyle
-    public void startBlink(int i, AnimConfig... animConfigArr) {
-        this.mLimitCount = i;
+    public void startBlink(int limitCount, AnimConfig... animConfigArr) {
+        this.mLimitCount = limitCount;
         if (animConfigArr.length > 0) {
             setToHighlightConfig(animConfigArr[0]);
             if (animConfigArr.length > 1) {
@@ -306,10 +306,10 @@ public class FolmeBlink extends FolmeBase implements IBlinkStyle, BlinkStateSubj
     }
 
     @Override // org.miui.animation.internal.BlinkStateSubject
-    public void notifyState(boolean z) {
+    public void notifyState(boolean isFinished) {
         Iterator<BlinkStateObserver> it = this.mBlinkStateObserverList.iterator();
         while (it.hasNext()) {
-            it.next().updateBlinkState(z);
+            it.next().updateBlinkState(isFinished);
         }
     }
 

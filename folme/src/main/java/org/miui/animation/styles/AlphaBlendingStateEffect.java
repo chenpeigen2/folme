@@ -32,7 +32,7 @@ public class AlphaBlendingStateEffect extends DrawableStateEffect {
     public float pressedAlpha;
 
     public interface AlphaObserver {
-        void onAlphaChanged(float f);
+        void onAlphaChanged(float alpha);
     }
 
     static {
@@ -67,9 +67,9 @@ public class AlphaBlendingStateEffect extends DrawableStateEffect {
         this.mAlphaObserver = alphaObserver;
     }
 
-    public void setAlphaF(float f) {
-        this.mAlpha = f;
-        this.mAlphaObserver.onAlphaChanged(f);
+    public void setAlphaF(float alphaF) {
+        this.mAlpha = alphaF;
+        this.mAlphaObserver.onAlphaChanged(alphaF);
     }
 
     public float getAlphaF() {

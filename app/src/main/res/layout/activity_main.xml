@@ -39,13 +39,26 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvFps"
+            android:layout_width="68dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_track"
+            android:gravity="center"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:text="-- FPS"
+            android:textColor="#059669"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/tvEngineStatus"
-            android:layout_width="wrap_content"
+            android:layout_width="76dp"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_track"
-            android:paddingStart="12dp"
+            android:gravity="center"
             android:paddingTop="6dp"
-            android:paddingEnd="12dp"
             android:paddingBottom="6dp"
             android:text="IDLE"
             android:textColor="#475569"

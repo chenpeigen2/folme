@@ -19,20 +19,20 @@ public class DecelerateEasing implements SimpleEasing {
         this(1.0d);
     }
 
-    public DecelerateEasing(double d) {
-        if (d <= 0.0d) {
+    public DecelerateEasing(double duration2) {
+        if (duration2 <= 0.0d) {
             throw new IllegalArgumentException("duration must be positive");
         }
         this.factor = 1.0d;
-        this.duration = d;
+        this.duration = duration2;
     }
 
-    public DecelerateEasing(double d, double d2) {
-        if (d2 <= 0.0d) {
+    public DecelerateEasing(double duration2, double factor2) {
+        if (factor2 <= 0.0d) {
             throw new IllegalArgumentException("duration must be positive");
         }
-        this.factor = Math.max(0.0d, d);
-        this.duration = d2;
+        this.factor = Math.max(0.0d, duration2);
+        this.duration = factor2;
     }
 
     @Override // org.miui.animation.FolmeEase

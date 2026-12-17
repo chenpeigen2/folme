@@ -7,7 +7,7 @@ import org.miui.animation.IStateStyle;
 public interface IFolmeStateStyle extends IStateStyle {
     void addState(AnimState animState);
 
-    AnimState getState(Object obj);
+    AnimState getState(Object tag);
 
     @Override // org.miui.animation.FolmeStyle
     IAnimTarget getTarget();

@@ -158,14 +158,14 @@ class AnimScheduler {
         }
     }
 
-    private void doOperationForUpdateInfoList(TransitionInfo transitionInfo, AnimOperationInfo animOperationInfo, AnimStats animStats, List<UpdateInfo> list) {
+    private void doOperationForUpdateInfoList(TransitionInfo transitionInfo, AnimOperationInfo animOperationInfo, AnimStats animStats, List<UpdateInfo> updateInfoList) {
         boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
         boolean z = transitionInfo.state == 2;
         for (AnimTask animTask : transitionInfo.animTasks) {
             int i = animTask.startPos;
             int animCount = animTask.getAnimCount() + i;
             while (i < animCount) {
-                UpdateInfo updateInfo = list.get(i);
+                UpdateInfo updateInfo = updateInfoList.get(i);
                 if (updateInfo != null) {
                     boolean zHandleSetToPropertyOnUpdate = handleSetToPropertyOnUpdate(updateInfo, animTask.animStats, animStats);
                     if (zIsLogMoreEnable) {
@@ -183,8 +183,8 @@ class AnimScheduler {
         }
     }
 
-    public final boolean isInMainThread(long j) {
-        return this.runnerThreadId == j;
+    public final boolean isInMainThread(long currentTid) {
+        return this.runnerThreadId == currentTid;
     }
 
     public final void execute(Runnable runnable) {
@@ -265,9 +265,9 @@ class AnimScheduler {
         to(transitionInfo);
     }
 
-    public void executeDoAnimOnFrame(final long j, final long j2) {
+    public void executeDoAnimOnFrame(final long frameTimeNanos, final long deltaTNanos) {
         if (isInMainThread(Thread.currentThread().getId())) {
-            doAnimationFrame(j, j2);
+            doAnimationFrame(frameTimeNanos, deltaTNanos);
             return;
         }
         Handler handler = this.handler;
@@ -275,13 +275,13 @@ class AnimScheduler {
             handler.post(new Runnable() { // from class: org.miui.animation.internal.AnimScheduler$$ExternalSyntheticLambda1
                 @Override // java.lang.Runnable
                 public final void run() {
-                    AnimScheduler.this.doAnimationFrame(j, j2);
+                    AnimScheduler.this.doAnimationFrame(frameTimeNanos, deltaTNanos);
                 }
             });
             return;
         }
         Log.w("miuix_anim", "executeOnFrame warning!! this scheduler has no handler" + LogUtils.getStackTrace(8));
-        doAnimationFrame(j, j2);
+        doAnimationFrame(frameTimeNanos, deltaTNanos);
     }
 
     public void executeNotifyTransitionBegin(@NonNull final TransitionInfo transitionInfo) {
@@ -412,10 +412,10 @@ class AnimScheduler {
         this.mEngine.start();
     }
 
-    public final void doAnimationFrame(long j, long j2) {
+    public final void doAnimationFrame(long frameTimeNanos, long deltaTimeNanos) {
         boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug(String.format("++ doAnimationFrame: deltaTNanos=%d Scheduler@%s", Long.valueOf(j2), Integer.valueOf(hashCode())), new Object[0]);
+            LogUtils.debug(String.format("++ doAnimationFrame: deltaTNanos=%d Scheduler@%s", Long.valueOf(deltaTimeNanos), Integer.valueOf(hashCode())), new Object[0]);
         }
         setup();
         if (zIsLogMoreEnable) {
@@ -432,13 +432,13 @@ class AnimScheduler {
                 this.mTotalTNanos = 0L;
                 this.mFrameCount = 0;
             }
-            runAnimTaskOnFrame(j, j2, averageDeltaNanos);
+            runAnimTaskOnFrame(frameTimeNanos, deltaTimeNanos, averageDeltaNanos);
         }
         releaseIdleOneShotTargetAfterRun();
     }
 
-    public void runAnimTaskOnFrame(long j, long j2, long j3) {
-        long j4 = j2;
+    public void runAnimTaskOnFrame(long totalTimeNanos, long deltaTimeNanos, long averageDeltaNanos) {
+        long j4 = deltaTimeNanos;
         HashSet hashSet = new HashSet<>(this.mRunningTarget);
         this.mTotalTNanos += j4;
         if (j4 > 0) {
@@ -446,7 +446,7 @@ class AnimScheduler {
         }
         boolean zIsLogMoreEnable = LogUtils.isLogMoreEnable();
         if (LogUtils.isLogMainEnabled()) {
-            LogUtils.debug("+++ runAnimTaskOnFrame start frameCount=" + this.mFrameCount + " nowNanos=" + j + " deltaTNanos=" + j4 + " averageDelta=" + j3 + " Scheduler@" + hashCode(), new Object[0]);
+            LogUtils.debug("+++ runAnimTaskOnFrame start frameCount=" + this.mFrameCount + " nowNanos=" + totalTimeNanos + " deltaTNanos=" + j4 + " averageDelta=" + averageDeltaNanos + " Scheduler@" + hashCode(), new Object[0]);
         }
         this.mRunningAnimCount = 0;
         Iterator it = hashSet.iterator();
@@ -455,7 +455,7 @@ class AnimScheduler {
         }
         for (TransitionInfo transitionInfo : this.mTransListForRun) {
             this.mRunningAnimCount += transitionInfo.getAnimCount();
-            TransitionInfo.tickOnFrame(transitionInfo, j3);
+            TransitionInfo.tickOnFrame(transitionInfo, averageDeltaNanos);
             this.mAnimTaskForRun.addAll(transitionInfo.animTasks);
         }
         boolean zIsEmpty = this.mTransListForRun.isEmpty();
@@ -469,7 +469,7 @@ class AnimScheduler {
         if (zIsLogMoreEnable) {
             LogUtils.debug("+++ runAnimTaskOnFrame mTaskStackList.size " + this.mTaskStackList.size(), new Object[0]);
         }
-        double d = j3 / 1.0E9d;
+        double d = averageDeltaNanos / 1.0E9d;
         if (this.mHasTaskStackRunning) {
             AnimTask animTask = this.mTaskStackList.get(0);
             int i = 1;
@@ -479,11 +479,11 @@ class AnimScheduler {
                     int i3 = i;
                     AnimTask.asyncStart(this.mTaskStackList.get(i2), this, this.mTotalTNanos, j4, i3, d);
                     i2++;
-                    j4 = j2;
+                    j4 = deltaTimeNanos;
                     i = i3;
                 }
             }
-            AnimTask.start(animTask, this, this.mTotalTNanos, j2, i, d);
+            AnimTask.start(animTask, this, this.mTotalTNanos, deltaTimeNanos, i, d);
             this.mTaskStackList.clear();
         }
         if (zIsLogMoreEnable) {
@@ -834,8 +834,8 @@ class AnimScheduler {
         return true;
     }
 
-    private void assignAnimTaskToStack(List<AnimTask> list, int i, int i2) {
-        for (AnimTask animTask : list) {
+    private void assignAnimTaskToStack(List<AnimTask> animTasks, int maxAnimCountInStack, int maxStackCount) {
+        for (AnimTask animTask : animTasks) {
             if (this.mTaskStackList.isEmpty()) {
                 this.mTaskStackList.add(animTask);
                 if (animTask.next != null) {
@@ -860,7 +860,7 @@ class AnimScheduler {
                 }
                 AnimTask animTask3 = (AnimTask) minAnimCountOfOtherStack.first;
                 int iIntValue = ((Integer) minAnimCountOfOtherStack.second).intValue();
-                if (this.mTaskStackList.size() <= i2 - 1 && iIntValue + animTask.getAnimCount() > i) {
+                if (this.mTaskStackList.size() <= maxStackCount - 1 && iIntValue + animTask.getAnimCount() > maxAnimCountInStack) {
                     this.mTaskStackList.add(animTask);
                 } else {
                     animTask3.addToTail(animTask);

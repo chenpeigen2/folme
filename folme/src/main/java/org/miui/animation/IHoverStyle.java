@@ -56,49 +56,49 @@ public interface IHoverStyle extends IStateContainer {
 
     void onMotionEventEx(View view, MotionEvent motionEvent, AnimConfig... animConfigArr);
 
-    IHoverStyle setAlpha(float f, HoverType... hoverTypeArr);
+    IHoverStyle setAlpha(float alpha, HoverType... hoverTypeArr);
 
-    IHoverStyle setBackgroundColor(float f, float f2, float f3, float f4);
+    IHoverStyle setBackgroundColor(float a, float r, float g, float value);
 
-    IHoverStyle setBackgroundColor(int i);
+    IHoverStyle setBackgroundColor(int color);
 
-    IHoverStyle setCorner(float f);
+    IHoverStyle setCorner(float radius);
 
-    void setDarkFeedbackColor(int i);
+    void setDarkFeedbackColor(int color);
 
     IHoverStyle setEffect(HoverEffect hoverEffect);
 
-    void setFeedbackColor(int i);
+    void setFeedbackColor(int feedbackColor);
 
-    void setFeedbackRadius(float f);
+    void setFeedbackRadius(float feedbackRadius);
 
-    void setHotXOffset(int i);
+    void setHotXOffset(int xOffset);
 
-    void setHotYOffset(int i);
+    void setHotYOffset(int yOffset);
 
     void setHoverEnter();
 
     void setHoverExit();
 
-    void setMagicView(boolean z);
+    void setMagicView(boolean isMagicView);
 
-    IHoverStyle setParentView(View view);
+    IHoverStyle setParentView(View child);
 
-    void setPointerHide(boolean z);
+    void setPointerHide(boolean isPointerHide);
 
     void setPointerShape(Bitmap bitmap);
 
-    void setPointerShapeType(int i);
+    void setPointerShapeType(int pointerShapeType);
 
-    IHoverStyle setScale(float f, HoverType... hoverTypeArr);
+    IHoverStyle setScale(float scale, HoverType... hoverTypeArr);
 
-    IHoverStyle setTint(float f, float f2, float f3, float f4);
+    IHoverStyle setTint(float a, float r, float g, float value);
 
-    IHoverStyle setTint(int i);
+    IHoverStyle setTint(int color);
 
-    IHoverStyle setTintMode(int i);
+    IHoverStyle setTintMode(int tintMode);
 
-    IHoverStyle setTranslate(float f, HoverType... hoverTypeArr);
+    IHoverStyle setTranslate(float translate, HoverType... hoverTypeArr);
 
-    void setWrapped(boolean z);
+    void setWrapped(boolean isWrapped);
 }

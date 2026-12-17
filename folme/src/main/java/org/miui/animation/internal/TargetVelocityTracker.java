@@ -52,9 +52,9 @@ public class TargetVelocityTracker {
         }
     }
 
-    public void trackVelocity(IAnimTarget iAnimTarget, FloatProperty floatProperty, double d) {
+    public void trackVelocity(IAnimTarget iAnimTarget, FloatProperty floatProperty, double value) {
         MonitorInfo monitor = getMonitor(floatProperty);
-        monitor.monitor.update(d);
+        monitor.monitor.update(value);
         float velocity = monitor.monitor.getVelocity(0);
         if (velocity != 0.0f) {
             monitor.resetTask.post(iAnimTarget, floatProperty);

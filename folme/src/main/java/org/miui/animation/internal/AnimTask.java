@@ -32,27 +32,27 @@ public class AnimTask extends LinkNode<AnimTask> implements Runnable {
     public int startPos;
     public long totalTNanos;
 
-    public static boolean isRunning(byte b) {
-        return b == 1 || b == 2;
+    public static boolean isRunning(byte op) {
+        return op == 1 || op == 2;
     }
 
-    public static void start(AnimTask animTask, AnimScheduler animScheduler, long j, long j2, int i, double d) {
-        animTask.totalTNanos = j;
-        animTask.deltaTNanos = j2;
+    public static void start(AnimTask animTask, AnimScheduler animScheduler, long timeNanos, long timeNanos2, int value, double value2) {
+        animTask.totalTNanos = timeNanos;
+        animTask.deltaTNanos = timeNanos2;
         animTask.runInMainThread = true;
         animTask.scheduler = animScheduler;
-        animTask.frameCount = i;
-        animTask.delta = d;
+        animTask.frameCount = value;
+        animTask.delta = value2;
         animTask.run();
     }
 
-    public static void asyncStart(AnimTask animTask, AnimScheduler animScheduler, long j, long j2, int i, double d) {
-        animTask.totalTNanos = j;
-        animTask.deltaTNanos = j2;
+    public static void asyncStart(AnimTask animTask, AnimScheduler animScheduler, long timeNanos, long timeNanos2, int value, double value2) {
+        animTask.totalTNanos = timeNanos;
+        animTask.deltaTNanos = timeNanos2;
         animTask.runInMainThread = false;
         animTask.scheduler = animScheduler;
-        animTask.frameCount = i;
-        animTask.delta = d;
+        animTask.frameCount = value;
+        animTask.delta = value2;
         ThreadPoolUtil.post(animTask);
     }
 
@@ -65,12 +65,12 @@ public class AnimTask extends LinkNode<AnimTask> implements Runnable {
         return i;
     }
 
-    public void setup(int i, int i2, int i3) {
+    public void setup(int value, int value2, int value3) {
         this.animStats.clear();
         AnimStats animStats = this.animStats;
-        animStats.animCount = i2;
-        animStats.focusCount = i3;
-        this.startPos = i;
+        animStats.animCount = value2;
+        animStats.focusCount = value3;
+        this.startPos = value;
     }
 
     /* JADX WARN: Removed duplicated region for block: B:29:0x007b  */

@@ -149,12 +149,12 @@ class AnimTaskStackRunner {
     }
 
 
-    public static void setup(AnimStats animStats, AnimData animData, IAnimTarget iAnimTarget, AnimConfig animConfig, AnimSpecialConfig animSpecialConfig, long j, long j2, Object obj) {
+    public static void setup(AnimStats animStats, AnimData animData, IAnimTarget iAnimTarget, AnimConfig animConfig, AnimSpecialConfig animSpecialConfig, long totalTNanos, long deltaTNanos, Object infoKeyForLog) {
         double d = animData.startValue;
         if (d == Double.MAX_VALUE || d == 3.4028234663852886E38d || d == 2.147483647E9d) {
             animData.startValue = AnimValueUtils.getValue(iAnimTarget, animData.property, d);
         }
-        long j3 = j - j2;
+        long j3 = totalTNanos - deltaTNanos;
         animData.initTime = j3;
         animStats.startedCount++;
         if (animData.op != 2 || animData.delay > 0) {
@@ -179,15 +179,15 @@ class AnimTaskStackRunner {
         setStartData(animData);
         if (animData.logEnabled) {
             LogUtils.logThread("miuix_anim", "++++++ data.setup path1");
-            printSetupInUpdateLog(animData, iAnimTarget, obj);
+            printSetupInUpdateLog(animData, iAnimTarget, infoKeyForLog);
         }
     }
 
-    public static void reuse(AnimStats animStats, AnimData animData, IAnimTarget iAnimTarget, AnimConfig animConfig, AnimSpecialConfig animSpecialConfig, long j, long j2) {
+    public static void reuse(AnimStats animStats, AnimData animData, IAnimTarget iAnimTarget, AnimConfig animConfig, AnimSpecialConfig animSpecialConfig, long totalTNanos, long deltaTNanos) {
         if (AnimValueUtils.isInvalid(animData.startValue)) {
             animData.startValue = AnimValueUtils.getValue(iAnimTarget, animData.property, animData.startValue);
         }
-        animData.initTime = j - j2;
+        animData.initTime = totalTNanos - deltaTNanos;
         animData.setOp((byte) 1);
         int i = animStats.failCount;
         if (i > 0) {
@@ -202,14 +202,14 @@ class AnimTaskStackRunner {
         }
     }
 
-    public static void start(AnimStats animStats, AnimData animData, IAnimTarget iAnimTarget, long j, long j2, TransitionInfo transitionInfo) {
+    public static void start(AnimStats animStats, AnimData animData, IAnimTarget iAnimTarget, long totalTNanos, long deltaTNanos, TransitionInfo transitionInfo) {
         long j3;
         if (animData.delay > 0) {
             if (animData.logEnabled) {
-                j3 = j;
+                j3 = totalTNanos;
                 printDelayTaskLog(animData, transitionInfo.key, j3);
             } else {
-                j3 = j;
+                j3 = totalTNanos;
             }
             if (transitionInfo.currentTime < transitionInfo.startTime + (animData.delay * 1000000)) {
                 return;
@@ -222,10 +222,10 @@ class AnimTaskStackRunner {
                 LogUtils.logThread("miuix_anim", "+++++ data.delay-start: time's up", "info.id=" + transitionInfo.id, String.format("p='%s'", animData.property.getName()));
             }
         } else {
-            j3 = j;
+            j3 = totalTNanos;
         }
         animStats.prepareCount--;
-        int iInitTask = initTask(iAnimTarget, animData, j3, j2);
+        int iInitTask = initTask(iAnimTarget, animData, j3, deltaTNanos);
         if (iInitTask != INIT_RESULT_CODE_SUCCESS) {
             finishProperty(animStats, animData);
             if (animData.logEnabled) {
@@ -248,22 +248,22 @@ class AnimTaskStackRunner {
         }
     }
 
-    private static void update(AnimStats animStats, AnimData animData, IAnimTarget iAnimTarget, long j, long j2, double d, int i, TransitionInfo transitionInfo) {
+    private static void update(AnimStats animStats, AnimData animData, IAnimTarget iAnimTarget, long totalTNanos, long deltaNanos, double delta, int i, TransitionInfo transitionInfo) {
         double d2;
         if (animData.velocity == 0.0d && animData.justStart) {
             d2 = 0.0d;
         } else {
             animData.frameCount++;
-            d2 = d;
+            d2 = delta;
         }
         animStats.updateCount++;
         animData.frameInterval = d2;
         animData.duration += d2;
         FloatProperty floatProperty = animData.property;
         if (floatProperty == ViewPropertyExt.FOREGROUND || floatProperty == ViewPropertyExt.BACKGROUND || (floatProperty instanceof ColorProperty)) {
-            FolmeCore.doAnimationFrame(iAnimTarget, true, animData, j, d2, i);
+            FolmeCore.doAnimationFrame(iAnimTarget, true, animData, totalTNanos, d2, i);
         } else {
-            FolmeCore.doAnimationFrame(iAnimTarget, false, animData, j, d2, i);
+            FolmeCore.doAnimationFrame(iAnimTarget, false, animData, totalTNanos, d2, i);
             if (animData.logEnabled) {
                 LogUtils.logThread("miuix_anim", "------ data.update doAnimationFrame: info.id=" + transitionInfo.id, String.format("p='%s'", animData.property.getName()), "value=" + animData.value, "velocity=" + animData.velocity);
             }
@@ -285,7 +285,7 @@ class AnimTaskStackRunner {
         animData.reset();
     }
 
-    private static int initTask(IAnimTarget iAnimTarget, AnimData animData, long j, long j2) {
+    private static int initTask(IAnimTarget iAnimTarget, AnimData animData, long totalTNanos, long deltaTNanos) {
         if ((animData.property instanceof ViewPropertyExt.ForegroundProperty) && !ForegroundColorStyle.isValid(iAnimTarget, animData)) {
             animData.value = animData.targetValue;
             animData.progress = 1.0d;
@@ -299,7 +299,7 @@ class AnimTaskStackRunner {
             animData.value = animData.startValue;
             return INIT_RESULT_CODE_VALUE_INVALID;
         }
-        animData.startTime = j - j2;
+        animData.startTime = totalTNanos - deltaTNanos;
         animData.frameCount = 0;
         animData.setOp((byte) 2);
         return INIT_RESULT_CODE_SUCCESS;
@@ -328,31 +328,31 @@ class AnimTaskStackRunner {
         return animData.startValue == animData.targetValue && Math.abs(animData.velocity) < 16.66666603088379d;
     }
 
-    private static void printDelayTaskLog(AnimData animData, Object obj, long j) {
-        LogUtils.logThread("miuix_anim", "++++++ data.start:check delay", "tag=" + obj + "@" + obj.hashCode(), String.format("p='%s'", animData.property.getName()), "delay=" + animData.delay, "op=" + ((int) animData.op), "initTime=" + animData.initTime, "totalT_ms=" + ((j * 1.0d) / 1000000.0d));
+    private static void printDelayTaskLog(AnimData animData, Object infoKeyForLog, long totalTNanos) {
+        LogUtils.logThread("miuix_anim", "++++++ data.start:check delay", "tag=" + infoKeyForLog + "@" + infoKeyForLog.hashCode(), String.format("p='%s'", animData.property.getName()), "delay=" + animData.delay, "op=" + ((int) animData.op), "initTime=" + animData.initTime, "totalT_ms=" + ((totalTNanos * 1.0d) / 1000000.0d));
     }
 
-    private static void printSetValueFailedLog(AnimData animData, Object obj) {
-        LogUtils.logThread("miuix_anim", "++++++ data.start:setValueFailed, break", String.format("p='%s'", animData.property.getName()), "tag=" + obj + "@" + obj.hashCode(), "op=" + ((int) animData.op), "value=" + animData.value, "start-v=" + animData.startValue, "target-v= " + animData.targetValue);
+    private static void printSetValueFailedLog(AnimData animData, Object infoKeyForLog) {
+        LogUtils.logThread("miuix_anim", "++++++ data.start:setValueFailed, break", String.format("p='%s'", animData.property.getName()), "tag=" + infoKeyForLog + "@" + infoKeyForLog.hashCode(), "op=" + ((int) animData.op), "value=" + animData.value, "start-v=" + animData.startValue, "target-v= " + animData.targetValue);
     }
 
-    private static void printValueInvalidFailedLog(AnimData animData, Object obj) {
-        LogUtils.logThread("miuix_anim", "++++++ data.start:valueInvalidFailedLog, start-v equal target-v, so break", String.format("p='%s'", animData.property.getName()), "tag=" + obj + "@" + obj.hashCode(), "op=" + ((int) animData.op), "value=" + animData.value, "start-v=" + animData.startValue, "target-v=" + animData.targetValue, "velocity=" + animData.velocity);
+    private static void printValueInvalidFailedLog(AnimData animData, Object infoKeyForLog) {
+        LogUtils.logThread("miuix_anim", "++++++ data.start:valueInvalidFailedLog, start-v equal target-v, so break", String.format("p='%s'", animData.property.getName()), "tag=" + infoKeyForLog + "@" + infoKeyForLog.hashCode(), "op=" + ((int) animData.op), "value=" + animData.value, "start-v=" + animData.startValue, "target-v=" + animData.targetValue, "velocity=" + animData.velocity);
     }
 
-    private static void printStartFinishLog(AnimData animData, IAnimTarget iAnimTarget, Object obj) {
-        LogUtils.logThread("miuix_anim", "++++++ data.start:finish", String.format("p='%s'", animData.property.getName()), "tag=" + obj + "@" + obj.hashCode(), "op=" + ((int) animData.op), "value=" + animData.value, "start-v=" + animData.startValue, "target-v=" + animData.targetValue, "progress=" + animData.progress, "ease=" + animData.ease, "delay=" + animData.delay, "velocity=" + animData.velocity, "target=" + iAnimTarget);
+    private static void printStartFinishLog(AnimData animData, IAnimTarget iAnimTarget, Object infoKeyForLog) {
+        LogUtils.logThread("miuix_anim", "++++++ data.start:finish", String.format("p='%s'", animData.property.getName()), "tag=" + infoKeyForLog + "@" + infoKeyForLog.hashCode(), "op=" + ((int) animData.op), "value=" + animData.value, "start-v=" + animData.startValue, "target-v=" + animData.targetValue, "progress=" + animData.progress, "ease=" + animData.ease, "delay=" + animData.delay, "velocity=" + animData.velocity, "target=" + iAnimTarget);
     }
 
     private static void printSetupLog(AnimData animData, IAnimTarget iAnimTarget, TransitionInfo transitionInfo, AnimStats animStats) {
         LogUtils.logThread("miuix_anim", "++++++ data.setup: info.id=" + transitionInfo.id, String.format("p='%s'", animData.property.getName()), "tag=" + transitionInfo.key + "@" + transitionInfo.key.hashCode(), "value=" + animData.value, "start-v=" + animData.startValue, "target-v=" + animData.targetValue, "progress=" + animData.progress, "animStats=" + animStats, "ease=" + animData.ease, "velocity=" + animData.velocity, "delay=" + animData.delay, "op=" + ((int) animData.op), "target=" + iAnimTarget);
     }
 
-    private static void printSetupInUpdateLog(AnimData animData, IAnimTarget iAnimTarget, Object obj) {
-        LogUtils.logThread("miuix_anim", "++++++ data.setup when op is update and no delay: " + String.format("p='%s'", animData.property.getName()), "tag=" + obj + "@" + obj.hashCode(), "value=" + animData.value, "start-v=" + animData.startValue, "target-v=" + animData.targetValue, "target=" + iAnimTarget, "ease=" + animData.ease, "progress=" + animData.progress, "velocity=" + animData.velocity, "delay=" + animData.delay, "op=" + ((int) animData.op));
+    private static void printSetupInUpdateLog(AnimData animData, IAnimTarget iAnimTarget, Object infoKeyForLog) {
+        LogUtils.logThread("miuix_anim", "++++++ data.setup when op is update and no delay: " + String.format("p='%s'", animData.property.getName()), "tag=" + infoKeyForLog + "@" + infoKeyForLog.hashCode(), "value=" + animData.value, "start-v=" + animData.startValue, "target-v=" + animData.targetValue, "target=" + iAnimTarget, "ease=" + animData.ease, "progress=" + animData.progress, "velocity=" + animData.velocity, "delay=" + animData.delay, "op=" + ((int) animData.op));
     }
 
-    private static void printUpdateAnimLog(AnimData animData, IAnimTarget iAnimTarget, TransitionInfo transitionInfo, double d) {
-        LogUtils.logThread("miuix_anim", "------ data.update: info.id=" + transitionInfo.id, String.format("p='%s'", animData.property.getName()), "tag=" + transitionInfo.key + "@" + transitionInfo.key.hashCode(), "op=" + ((int) animData.op), "frame=" + animData.frameCount, "value=" + animData.value, "start-v=" + animData.startValue, "target-v=" + animData.targetValue, "value_hex=" + Integer.toHexString((int) animData.value), "delta_s=" + d, "interval=" + animData.frameInterval, "progress=" + animData.progress, "target=" + iAnimTarget, "justEnd=" + animData.justEnd, "init-t=" + animData.initTime, "start-t=" + animData.startTime, "velocity=" + animData.velocity);
+    private static void printUpdateAnimLog(AnimData animData, IAnimTarget iAnimTarget, TransitionInfo transitionInfo, double delta) {
+        LogUtils.logThread("miuix_anim", "------ data.update: info.id=" + transitionInfo.id, String.format("p='%s'", animData.property.getName()), "tag=" + transitionInfo.key + "@" + transitionInfo.key.hashCode(), "op=" + ((int) animData.op), "frame=" + animData.frameCount, "value=" + animData.value, "start-v=" + animData.startValue, "target-v=" + animData.targetValue, "value_hex=" + Integer.toHexString((int) animData.value), "delta_s=" + delta, "interval=" + animData.frameInterval, "progress=" + animData.progress, "target=" + iAnimTarget, "justEnd=" + animData.justEnd, "init-t=" + animData.initTime, "start-t=" + animData.startTime, "velocity=" + animData.velocity);
     }
 }

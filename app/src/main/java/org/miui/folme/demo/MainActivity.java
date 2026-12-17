@@ -2,6 +2,7 @@ package org.miui.folme.demo;
 
 import android.annotation.SuppressLint;
 import android.os.Bundle;
+import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
@@ -61,6 +62,40 @@ public class MainActivity extends AppCompatActivity {
     private boolean isHovered = false;
     private boolean isStepAtEnd = false;
 
+    private TextView tvFps;
+    private long fpsStartNanos = 0L;
+    private int fpsFrameCount = 0;
+    private boolean fpsTracking = false;
+    private final Choreographer.FrameCallback fpsCallback = new Choreographer.FrameCallback() {
+        @Override
+        public void doFrame(long frameTimeNanos) {
+            if (!fpsTracking) {
+                return;
+            }
+            if (fpsStartNanos == 0L) {
+                fpsStartNanos = frameTimeNanos;
+            }
+            fpsFrameCount++;
+            long elapsedNanos = frameTimeNanos - fpsStartNanos;
+            if (elapsedNanos >= 500_000_000L) {
+                int fps = Math.round((fpsFrameCount * 1_000_000_000f) / elapsedNanos);
+                if (tvFps != null) {
+                    tvFps.setText(fps + " FPS");
+                    if (fps >= 55) {
+                        tvFps.setTextColor(0xFF059669);
+                    } else if (fps >= 30) {
+                        tvFps.setTextColor(0xFFD97706);
+                    } else {
+                        tvFps.setTextColor(0xFFDC2626);
+                    }
+                }
+                fpsStartNanos = frameTimeNanos;
+                fpsFrameCount = 0;
+            }
+            Choreographer.getInstance().postFrameCallback(this);
+        }
+    };
+
     @SuppressLint("ClickableViewAccessibility")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,6 +103,7 @@ public class MainActivity extends AppCompatActivity {
         Folme.appContext = getApplicationContext();
         setContentView(R.layout.activity_main);
 
+        tvFps = findViewById(R.id.tvFps);
         setupEngineBadge();
         setupTabs();
         setupPageTouch();
@@ -617,6 +653,22 @@ public class MainActivity extends AppCompatActivity {
             animSet.playTogether(moveAnim, scaleAnim);
             animSet.start();
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fpsTracking = true;
+        fpsStartNanos = 0L;
+        fpsFrameCount = 0;
+        Choreographer.getInstance().postFrameCallback(fpsCallback);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        fpsTracking = false;
+        Choreographer.getInstance().removeFrameCallback(fpsCallback);
     }
 
     @Override
