@@ -10,7 +10,7 @@ public final class SpringStepForce extends SpringForce {
             return;
         }
         if (this.mFinalPosition == Double.MAX_VALUE) {
-            throw new IllegalStateException("Error: Final position of the spring must be set before the org.miui.animation starts");
+            throw new IllegalStateException("Error: Final position of the spring must be set before the animation starts");
         }
         this.mDampedFreq = Math.min(this.mNaturalFreq * 2.0d * this.mDampingRatio, 60.0d);
         this.mInitialized = true;

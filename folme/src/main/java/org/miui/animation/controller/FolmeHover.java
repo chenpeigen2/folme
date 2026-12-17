@@ -32,7 +32,6 @@ import org.miui.folme.R;
 
 /* loaded from: classes2.dex */
 public class FolmeHover extends FolmeBase implements IHoverStyle {
-    public static final /* synthetic */ int $r8$clinit = 0;
     private static final String ALIAS_HOVER_ENTER = "hoverEnter";
     private static final String ALIAS_HOVER_EXIT = "hoverExit";
     private static final int CORNER_DIS = 36;

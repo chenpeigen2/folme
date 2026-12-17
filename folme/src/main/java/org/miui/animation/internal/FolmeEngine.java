@@ -119,29 +119,22 @@ public abstract class FolmeEngine {
             LogUtils.debug("- FolmeEngine.endAnim start", new Object[0]);
         }
         this.mLastFrameTimeNanos = 0L;
-        if (!this.mIsRunning) {
-            if (zIsLogMainEnabled) {
-                LogUtils.debug("- FolmeEngine.endAnim return when runner is not running", new Object[0]);
-            }
-            stopNextFrame();
-            Iterator<EngineListener> it = this.mEngineListener.iterator();
-            while (it.hasNext()) {
-                it.next().onComplete();
-            }
-            Set<EngineListener> set = this.mPendingRemoveEngineListener;
-            if (set != null) {
-                Iterator<EngineListener> it2 = set.iterator();
-                while (it2.hasNext()) {
-                    this.mEngineListener.remove(it2.next());
-                }
-                this.mPendingRemoveEngineListener.clear();
-                this.mPendingRemoveEngineListener = null;
-                return;
-            }
-            return;
+        if (this.mIsRunning) {
+            this.mIsRunning = false;
+        } else if (zIsLogMainEnabled) {
+            LogUtils.debug("- FolmeEngine.endAnim called when runner is not running", new Object[0]);
         }
-        this.mIsRunning = false;
         stopNextFrame();
+        for (EngineListener listener : this.mEngineListener) {
+            listener.onComplete();
+        }
+        if (this.mPendingRemoveEngineListener != null) {
+            for (EngineListener listener : this.mPendingRemoveEngineListener) {
+                this.mEngineListener.remove(listener);
+            }
+            this.mPendingRemoveEngineListener.clear();
+            this.mPendingRemoveEngineListener = null;
+        }
         if (zIsLogMainEnabled) {
             LogUtils.debug("- FolmeEngine.endAnim finish", new Object[0]);
         }
@@ -271,42 +264,27 @@ public abstract class FolmeEngine {
     }
 
     public synchronized void addEngineListener(final EngineListener engineListener) {
-        this.mScheduler.execute(new Runnable() { // from class: org.miui.animation.internal.FolmeEngine$$ExternalSyntheticLambda0
-            @Override // java.lang.Runnable
-            public final void run() {
-                FolmeEngine.m1287$r8$lambda$WiQH8kXm2wELRuHPZIZujFIx4(FolmeEngine.this, engineListener);
+        this.mScheduler.execute(() -> {
+            if (this.mIsRunning && !this.mEngineListener.contains(engineListener)) {
+                engineListener.onBegin();
             }
+            this.mEngineListener.add(engineListener);
         });
-    }
-
-    /* renamed from: $r8$lambda$W-iQH8kXm2wELRuHP-ZIZujFIx4, reason: not valid java name */
-    public static /* synthetic */ void m1287$r8$lambda$WiQH8kXm2wELRuHPZIZujFIx4(FolmeEngine folmeEngine, EngineListener engineListener) {
-        if (folmeEngine.mIsRunning && !folmeEngine.mEngineListener.contains(engineListener)) {
-            engineListener.onBegin();
-        }
-        folmeEngine.mEngineListener.add(engineListener);
     }
 
     public synchronized void removeEngineListener(final EngineListener engineListener) {
-        this.mScheduler.execute(new Runnable() { // from class: org.miui.animation.internal.FolmeEngine$$ExternalSyntheticLambda1
-            @Override // java.lang.Runnable
-            public final void run() {
-                FolmeEngine.$r8$lambda$HgF3rOZnQFLbjL0SRKETrz6D5dA(FolmeEngine.this, engineListener);
+        this.mScheduler.execute(() -> {
+            if (this.mEngineListener.contains(engineListener)) {
+                if (this.mIsRunning) {
+                    if (this.mPendingRemoveEngineListener == null) {
+                        this.mPendingRemoveEngineListener = new HashSet<>();
+                    }
+                    this.mPendingRemoveEngineListener.add(engineListener);
+                    return;
+                }
+                this.mEngineListener.remove(engineListener);
             }
         });
-    }
-
-    public static /* synthetic */ void $r8$lambda$HgF3rOZnQFLbjL0SRKETrz6D5dA(FolmeEngine folmeEngine, EngineListener engineListener) {
-        if (folmeEngine.mEngineListener.contains(engineListener)) {
-            if (folmeEngine.mIsRunning) {
-                if (folmeEngine.mPendingRemoveEngineListener == null) {
-                    folmeEngine.mPendingRemoveEngineListener = new HashSet();
-                }
-                folmeEngine.mPendingRemoveEngineListener.add(engineListener);
-                return;
-            }
-            folmeEngine.mEngineListener.remove(engineListener);
-        }
     }
 
     public long getAverageDeltaNanos() {

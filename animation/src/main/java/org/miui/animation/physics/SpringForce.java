@@ -101,7 +101,7 @@ public class SpringForce implements Force {
             return;
         }
         if (this.mFinalPosition == Double.MAX_VALUE) {
-            throw new IllegalStateException("Error: Final position of the spring must be set before the org.miui.animation starts");
+            throw new IllegalStateException("Error: Final position of the spring must be set before the animation starts");
         }
         double d = this.mDampingRatio;
         if (d > 1.0d) {

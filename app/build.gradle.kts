@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "org.miui.folme.demo"
-        minSdk = 21
+        minSdk = 33
         targetSdk = 37
         versionCode = 1
         versionName = "4.0.0-alpha17"
