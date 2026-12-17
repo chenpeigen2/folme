@@ -101,7 +101,7 @@ public class AnimTask extends LinkNode<AnimTask> implements Runnable {
         if (zIsLogDetailEnable) {
             LogUtils.logThread(str, "---- AnimTask run stack onFrame end cost " + (System.currentTimeMillis() - j) + " runStackCount " + iDecrementAndGet + " belong to Scheduler@" + this.scheduler.hashCode() + "-" + id);
         }
-        if (iDecrementAndGet != 0) {
+        if (iDecrementAndGet == 0) {
             this.scheduler.executeUpdate();
         }
     }

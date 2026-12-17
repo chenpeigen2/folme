@@ -38,48 +38,36 @@ public class SpringOperator implements PhysicsOperator {
         }
     }
 
-    /* JADX WARN: Removed duplicated region for block: B:21:0x0092  */
-    /* JADX WARN: Removed duplicated region for block: B:23:0x0096  */
-    /*
-        Code decompiled incorrectly, please refer to instructions dump.
-    */
-    public static void updateValues(AnimData animData, double d, double d2, double d3, double d4, boolean z) {
-        double d5;
-        double d6 = z ? 1.0d : animData.targetValue;
-        double d7 = z ? animData.progress : animData.value;
-        double d8 = animData.velocity;
-        double d9 = d7 - d6;
-        double dExp = Math.exp(d2 * (-0.5d) * d4);
-        double d10 = 0.0d;
-        if (d < 0.0d || d >= 1.0d) {
-            if (d == 1.0d) {
-                double d11 = d8 + (0.5d * d2 * d9);
-                d10 = (d9 + (d11 * d4)) * dExp;
-                animData.velocity = ((-0.5d) * d10 * d2) + (d11 * dExp);
-            } else if (d > 1.0d) {
-                double d12 = (d8 + ((0.5d * d2) * d9)) / d3;
-                double d13 = d3 * d4;
-                double dCosh = Math.cosh(d13);
-                double dSinh = Math.sinh(d13);
-                d5 = ((d9 * dCosh) + (d12 * dSinh)) * dExp;
-                animData.velocity = ((-0.5d) * d5 * d2) + (((d12 * dCosh) + (d9 * dSinh)) * d3 * dExp);
-            }
-            if (!z) {
-                animData.progress = d10 + d6;
-                return;
-            } else {
-                animData.value = d10 + d6;
-                return;
-            }
+    public static void updateValues(AnimData animData, double damping, double dampingTerm, double omegaD, double dt, boolean isProgress) {
+        double target = isProgress ? 1.0d : animData.targetValue;
+        double current = isProgress ? animData.progress : animData.value;
+        double velocity = animData.velocity;
+        double displacement = current - target;
+        double decay = Math.exp(-0.5d * dampingTerm * dt);
+        double newDisplacement = 0.0d;
+        if (damping >= 0.0d && damping < 1.0d) {
+            double c2 = (velocity + (0.5d * dampingTerm * displacement)) / omegaD;
+            double angle = omegaD * dt;
+            double cos = Math.cos(angle);
+            double sin = Math.sin(angle);
+            newDisplacement = ((displacement * cos) + (c2 * sin)) * decay;
+            animData.velocity = (-0.5d * newDisplacement * dampingTerm) + (((c2 * cos) - (displacement * sin)) * omegaD * decay);
+        } else if (damping == 1.0d) {
+            double c2 = velocity + (0.5d * dampingTerm * displacement);
+            newDisplacement = (displacement + (c2 * dt)) * decay;
+            animData.velocity = (-0.5d * newDisplacement * dampingTerm) + (c2 * decay);
+        } else if (damping > 1.0d) {
+            double c2 = (velocity + (0.5d * dampingTerm * displacement)) / omegaD;
+            double angle = omegaD * dt;
+            double cosh = Math.cosh(angle);
+            double sinh = Math.sinh(angle);
+            newDisplacement = ((displacement * cosh) + (c2 * sinh)) * decay;
+            animData.velocity = (-0.5d * newDisplacement * dampingTerm) + (((c2 * cosh) + (displacement * sinh)) * omegaD * decay);
         }
-        double d14 = (d8 + ((0.5d * d2) * d9)) / d3;
-        double d15 = d3 * d4;
-        double dCos = Math.cos(d15);
-        double dSin = Math.sin(d15);
-        d5 = ((d9 * dCos) + (d14 * dSin)) * dExp;
-        animData.velocity = ((-0.5d) * d5 * d2) + (((d14 * dCos) - (d9 * dSin)) * d3 * dExp);
-        d10 = d5;
-        if (!z) {
+        if (isProgress) {
+            animData.progress = newDisplacement + target;
+        } else {
+            animData.value = newDisplacement + target;
         }
     }
 
