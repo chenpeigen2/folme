@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="miuix_folme_color_touch_tint">@color/miuix_folme_color_touch_tint_dark</color>
+    <color name="miuix_folme_color_blink_tint">#26FFFFFF</color>
+    <color name="miuix_folme_color_hover_tint">@color/miuix_folme_color_hover_tint_dark</color>
+</resources>

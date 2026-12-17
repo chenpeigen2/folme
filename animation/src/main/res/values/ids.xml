@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="miuix_animation_tag_foreground_color" type="id" />
+    <item name="miuix_animation_tag_init_layout" type="id" />
+    <item name="miuix_animation_tag_view_hover_corners" type="id" />
+    <item name="miuix_animation_tag_view_touch_corners" type="id" />
+    <item name="miuix_animation_tag_view_touch_rect" type="id" />
+    <item name="miuix_animation_tag_view_touch_rect_location_mode" type="id" />
+    <item name="miuix_animation_tag_view_touch_rect_gravity" type="id" />
+    <item name="miuix_animation_tag_view_touch_rect_offset_x" type="id" />
+    <item name="miuix_animation_tag_view_touch_rect_offset_y" type="id" />
+    <item name="miuix_animation_tag_view_touch_padding_rect" type="id" />
+    <item name="miuix_animation_tag_set_height" type="id" />
+    <item name="miuix_animation_tag_set_width" type="id" />
+</resources>

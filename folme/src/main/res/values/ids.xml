@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="miuix_animation_tag_listview_pos" type="id" />
+    <item name="miuix_animation_tag_touch_listener" type="id" />
+    <item name="miuix_animation_tag_is_dragging" type="id" />
+    <item name="miuix_animation_tag_hover_set_translation_x" type="id"/>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="miuix_folme_color_touch_tint_light">#14000000</color>
+    <color name="miuix_folme_color_touch_tint_light_p1">#04000000</color>
+    <color name="miuix_folme_color_touch_tint_light_p2">#0d000000</color>
+    <color name="miuix_folme_color_touch_tint_light_p3">#12000000</color>
+    <color name="miuix_folme_color_touch_tint_dark">#14FFFFFF</color>
+    <color name="miuix_folme_color_touch_tint_dark_p1">#09818181</color>
+    <color name="miuix_folme_color_touch_tint_dark_p2">#18cfcfcf</color>
+    <color name="miuix_folme_color_touch_tint_dark_p3">#22f4f4f4</color>
+    <color name="miuix_folme_color_touch_tint">@color/miuix_folme_color_touch_tint_light</color>
+    <color name="miuix_folme_color_blink_tint">#14000000</color>
+    <color name="miuix_folme_color_hover_tint_light">#0F000000</color>
+    <color name="miuix_folme_color_hover_tint_dark">#0FFFFFFF</color>
+    <color name="miuix_folme_color_hover_tint">@color/miuix_folme_color_hover_tint_light</color>
+</resources>
