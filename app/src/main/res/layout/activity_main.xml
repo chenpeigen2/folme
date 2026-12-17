@@ -1,319 +1,846 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F8FAFC"
-    android:clipToPadding="false"
-    android:fillViewport="true">
+    android:orientation="vertical"
+    android:paddingTop="40dp">
 
+    <!-- Top Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="44dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="32dp">
+        android:paddingBottom="10dp">
 
-        <!-- Header -->
         <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Folme 4.0 Showcase"
+                android:textColor="#0F172A"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="org.miui.folme · 4.0.0-alpha17"
+                android:textColor="#64748B"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvEngineStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_track"
+            android:paddingStart="12dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="6dp"
+            android:text="IDLE"
+            android:textColor="#475569"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 4-Tab Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:id="@+id/tabTouch"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tab_selected"
+            android:gravity="center"
+            android:text="触控"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tabPhysics"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tab_unselected"
+            android:gravity="center"
+            android:text="物理"
+            android:textColor="#334155"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tabGesture"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tab_unselected"
+            android:gravity="center"
+            android:text="手势"
+            android:textColor="#334155"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tabMorph"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tab_unselected"
+            android:gravity="center"
+            android:text="形变"
+            android:textColor="#334155"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Scrollable Content Pages -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="32dp">
 
+            <!-- ==================== PAGE 1: TOUCH & STATE ==================== -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/pageTouch"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <!-- 2x2 Touch Grid -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Folme 4.0 Demo"
-                    android:textColor="#0F172A"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Touch 按压缩放矩阵"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="12dp"
+                        android:text="对比不同缩放系数与 Tint 前景高亮效果"
+                        android:textColor="#64748B"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/cardTouch1"
+                            android:layout_width="0dp"
+                            android:layout_height="88dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_touch_card"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="标准 0.92x\n点击 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/cardTouch2"
+                            android:layout_width="0dp"
+                            android:layout_height="88dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_puck"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="Q弹 0.84x\n点击 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/cardTouch3"
+                            android:layout_width="0dp"
+                            android:layout_height="88dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_banner"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="轻按 0.96x\n点击 0"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/cardTouch4"
+                            android:layout_width="0dp"
+                            android:layout_height="88dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_track"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="Tint 高亮\n点击 0"
+                            android:textColor="#1E293B"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Visible & Blink -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="org.miui.folme · 4.0.0-alpha17"
-                    android:textColor="#64748B"
-                    android:textSize="13sp" />
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Visible 显隐 &amp; Blink 闪烁提醒"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/visibleBanner"
+                        android:layout_width="match_parent"
+                        android:layout_height="68dp"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_banner"
+                        android:gravity="center"
+                        android:text="Folme Visible / Blink 目标卡片"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnToggleVisible"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:text="切换显隐" />
+
+                        <Button
+                            android:id="@+id/btnBlink"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="闪烁 3 次" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- AlphaBlendingStateEffect (Folme 4.0 disable state) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="4.0 状态效：AlphaBlendingStateEffect"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="实时驱动 Normal / Pressed / Disabled 透明度物理过渡"
+                        android:textColor="#64748B"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/stateEffectTarget"
+                        android:layout_width="match_parent"
+                        android:layout_height="64dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_touch_card"
+                        android:gravity="center"
+                        android:text="当前状态：NORMAL (alpha=1.00)"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnEffectNormal"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:text="Normal" />
+
+                        <Button
+                            android:id="@+id/btnEffectPressed"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:text="Pressed" />
+
+                        <Button
+                            android:id="@+id/btnEffectDisabled"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Disabled" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvEngineStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_track"
-                android:paddingStart="12dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="6dp"
-                android:text="IDLE"
-                android:textColor="#475569"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- 1. Touch Spring -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="1. Touch 按压缩放与点击"
-                android:textColor="#1E293B"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:layout_marginBottom="12dp"
-                android:text="按住卡片体验物理弹簧缩放与透明度变化，松开触发点击计数"
-                android:textColor="#64748B"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/cardTouch"
-                android:layout_width="match_parent"
-                android:layout_height="84dp"
-                android:background="@drawable/bg_touch_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="按住 / 点击体验（已点击 0 次）"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- 2. Interactive Spring Lab -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="2. Spring 物理参数实验室"
-                android:textColor="#1E293B"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvSpringParams"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="damping = 0.70  |  response = 0.40"
-                android:textColor="#0284C7"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <FrameLayout
-                android:id="@+id/springTrack"
-                android:layout_width="match_parent"
-                android:layout_height="108dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_track"
-                android:padding="16dp">
-
-                <View
-                    android:id="@+id/stateBox"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
-                    android:layout_gravity="center_vertical|start"
-                    android:background="@drawable/bg_puck" />
-            </FrameLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="阻尼比 Damping (0.20 ~ 1.20)"
-                android:textColor="#475569"
-                android:textSize="12sp" />
-
-            <SeekBar
-                android:id="@+id/seekDamping"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:max="100"
-                android:progress="50" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="响应时间 Response (0.15 ~ 1.00)"
-                android:textColor="#475569"
-                android:textSize="12sp" />
-
-            <SeekBar
-                android:id="@+id/seekResponse"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:max="85"
-                android:progress="25" />
-
-            <Button
-                android:id="@+id/btnToggleState"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="触发 Spring 状态切换" />
-        </LinearLayout>
-
-        <!-- 3. Draggable Spring Ball -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="3. 自由拖拽 + 惯性弹簧归位"
-                android:textColor="#1E293B"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:layout_marginBottom="12dp"
-                android:text="向任意方向拖曳并甩出，松手后继承初速度弹回中心"
-                android:textColor="#64748B"
-                android:textSize="12sp" />
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="200dp"
-                android:background="@drawable/bg_track">
-
-                <TextView
-                    android:id="@+id/dragBall"
-                    android:layout_width="76dp"
-                    android:layout_height="76dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/bg_drag_ball"
-                    android:elevation="4dp"
-                    android:gravity="center"
-                    android:text="拖拽我"
-                    android:textColor="#FFFFFF"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
-        </LinearLayout>
-
-        <!-- 4. Visible & Blink -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="4. Visible 显隐 &amp; Blink 闪烁"
-                android:textColor="#1E293B"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/visibleBanner"
-                android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_banner"
-                android:gravity="center"
-                android:text="Folme Visible / Blink 目标"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
+            <!-- ==================== PAGE 2: PHYSICS LAB ==================== -->
             <LinearLayout
+                android:id="@+id/pagePhysics"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
+                android:orientation="vertical"
+                android:visibility="gone">
 
-                <Button
-                    android:id="@+id/btnToggleVisible"
-                    android:layout_width="0dp"
+                <!-- Spring Curve + Sliders -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:text="切换显隐" />
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                <Button
-                    android:id="@+id/btnBlink"
-                    android:layout_width="0dp"
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Spring 物理波形与参数实验室"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSpringParams"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="damping = 0.70  |  response = 0.40"
+                        android:textColor="#0284C7"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <org.miui.folme.demo.SpringCurveView
+                        android:id="@+id/springCurveView"
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_track" />
+
+                    <!-- Presets -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnPresetBouncy"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="4dp"
+                            android:layout_weight="1"
+                            android:padding="0dp"
+                            android:text="Q弹"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnPresetMiui"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="4dp"
+                            android:layout_weight="1"
+                            android:padding="0dp"
+                            android:text="MIUI"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnPresetCritical"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="4dp"
+                            android:layout_weight="1"
+                            android:padding="0dp"
+                            android:text="临界"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnPresetHeavy"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:padding="0dp"
+                            android:text="沉稳"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:id="@+id/springTrack"
+                        android:layout_width="match_parent"
+                        android:layout_height="88dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_track"
+                        android:padding="14dp">
+
+                        <View
+                            android:id="@+id/stateBox"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:layout_gravity="center_vertical|start"
+                            android:background="@drawable/bg_puck" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="阻尼比 Damping (0.15 ~ 1.30)"
+                        android:textColor="#475569"
+                        android:textSize="12sp" />
+
+                    <SeekBar
+                        android:id="@+id/seekDamping"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:max="115"
+                        android:progress="55" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="响应时间 Response (0.12 ~ 1.00)"
+                        android:textColor="#475569"
+                        android:textSize="12sp" />
+
+                    <SeekBar
+                        android:id="@+id/seekResponse"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:max="88"
+                        android:progress="28" />
+
+                    <Button
+                        android:id="@+id/btnToggleState"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="触发 Spring 状态切换" />
+                </LinearLayout>
+
+                <!-- Easing Race -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="闪烁 3 次" />
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="6 种 Easing 曲线对比赛跑"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/raceTrack"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_track"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SPRING (0.75, 0.45)" android:textColor="#334155" android:textSize="11sp" />
+                        <View android:id="@+id/raceDot1" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginBottom="6dp" android:background="@drawable/bg_dot" />
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SINE_OUT (500ms)" android:textColor="#334155" android:textSize="11sp" />
+                        <View android:id="@+id/raceDot2" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginBottom="6dp" android:background="@drawable/bg_puck" />
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="EXPO_OUT (500ms)" android:textColor="#334155" android:textSize="11sp" />
+                        <View android:id="@+id/raceDot3" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginBottom="6dp" android:background="@drawable/bg_banner" />
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="CUBIC_INOUT (500ms)" android:textColor="#334155" android:textSize="11sp" />
+                        <View android:id="@+id/raceDot4" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginBottom="6dp" android:background="@drawable/bg_drag_ball" />
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="BOUNCE (600ms)" android:textColor="#334155" android:textSize="11sp" />
+                        <View android:id="@+id/raceDot5" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginBottom="6dp" android:background="@drawable/bg_touch_card" />
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="LINEAR (500ms)" android:textColor="#334155" android:textSize="11sp" />
+                        <View android:id="@+id/raceDot6" android:layout_width="24dp" android:layout_height="24dp" android:background="@drawable/bg_tab_selected" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btnStartRace"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="开始对比赛跑" />
+                </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
 
-        <!-- 5. ValueTarget Numeric Spring -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="5. ValueTarget 数值物理过渡"
-                android:textColor="#1E293B"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvValueCounter"
+            <!-- ==================== PAGE 3: GESTURE & CHAIN ==================== -->
+            <LinearLayout
+                android:id="@+id/pageGesture"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center"
-                android:text="0.0"
-                android:textColor="#0F172A"
-                android:textSize="36sp"
-                android:textStyle="bold" />
+                android:orientation="vertical"
+                android:visibility="gone">
 
-            <Button
-                android:id="@+id/btnAnimateValue"
+                <!-- Free Drag + Velocity Handoff -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="自由拖拽 + 初速度继承归位"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvDragVelocity"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="10dp"
+                        android:text="松手速度：vx = 0 px/s, vy = 0 px/s"
+                        android:textColor="#0284C7"
+                        android:textSize="12sp" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="210dp"
+                        android:background="@drawable/bg_track">
+
+                        <TextView
+                            android:id="@+id/dragBall"
+                            android:layout_width="76dp"
+                            android:layout_height="76dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_drag_ball"
+                            android:elevation="4dp"
+                            android:gravity="center"
+                            android:text="甩出我"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <!-- Spring Chain -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="流体弹簧链（Spring Chain）"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="10dp"
+                        android:text="拖动蓝色领头球，其余 4 个小球按递进响应时间跟随"
+                        android:textColor="#64748B"
+                        android:textSize="12sp" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="220dp"
+                        android:background="@drawable/bg_track">
+
+                        <View android:id="@+id/chainBall4" android:layout_width="34dp" android:layout_height="34dp" android:layout_gravity="center" android:alpha="0.45" android:background="@drawable/bg_banner" />
+                        <View android:id="@+id/chainBall3" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:alpha="0.60" android:background="@drawable/bg_puck" />
+                        <View android:id="@+id/chainBall2" android:layout_width="46dp" android:layout_height="46dp" android:layout_gravity="center" android:alpha="0.75" android:background="@drawable/bg_drag_ball" />
+                        <View android:id="@+id/chainBall1" android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="center" android:alpha="0.90" android:background="@drawable/bg_dot" />
+
+                        <TextView
+                            android:id="@+id/chainLeader"
+                            android:layout_width="64dp"
+                            android:layout_height="64dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_touch_card"
+                            android:elevation="4dp"
+                            android:gravity="center"
+                            android:text="领头"
+                            android:textColor="#FFFFFF"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <!-- FlingAnimation Track -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="FlingAnimation 物理惯性滑轨"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="10dp"
+                        android:text="左右快速拨动滑块，使用 :animation FlingAnimation 惯性滑行"
+                        android:textColor="#64748B"
+                        android:textSize="12sp" />
+
+                    <FrameLayout
+                        android:id="@+id/flingTrack"
+                        android:layout_width="match_parent"
+                        android:layout_height="76dp"
+                        android:background="@drawable/bg_track"
+                        android:padding="10dp">
+
+                        <TextView
+                            android:id="@+id/flingPuck"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:layout_gravity="center_vertical|start"
+                            android:background="@drawable/bg_puck"
+                            android:gravity="center"
+                            android:text="滑我"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ==================== PAGE 4: MORPH & VALUES ==================== -->
+            <LinearLayout
+                android:id="@+id/pageMorph"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="弹簧数值 0 ⇄ 100" />
-        </LinearLayout>
+                android:orientation="vertical"
+                android:visibility="gone">
 
-    </LinearLayout>
-</ScrollView>
+                <!-- Expandable Morph Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="弹簧卡片形变展开（WIDTH / HEIGHT）"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/morphCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="76dp"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_touch_card"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="点击展开 / 收起卡片"
+                            android:textColor="#FFFFFF"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/morphDetail"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:alpha="0"
+                            android:text="Folme 同时驱动 ViewProperty.HEIGHT 与内容透明度，所有尺寸过渡均遵循阻尼弹簧物理方程，支持随时打断反向。"
+                            android:textColor="#E0F2FE"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Background Color Transition -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="ColorProperty 物理背景色过渡"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/colorStage"
+                        android:layout_width="match_parent"
+                        android:layout_height="76dp"
+                        android:layout_marginTop="10dp"
+                        android:background="#2563EB"
+                        android:gravity="center"
+                        android:text="ViewPropertyExt.BACKGROUND"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button android:id="@+id/btnColorBlue" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="蓝" android:textSize="12sp" />
+                        <Button android:id="@+id/btnColorGreen" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="绿" android:textSize="12sp" />
+                        <Button android:id="@+id/btnColorPurple" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="紫" android:textSize="12sp" />
+                        <Button android:id="@+id/btnColorOrange" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="橙" android:textSize="12sp" />
+                        <Button android:id="@+id/btnColorRose" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:padding="0dp" android:text="粉" android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- ValueTarget Circular Gauge -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="ValueTarget 物理仪表盘"
+                        android:textColor="#1E293B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <org.miui.folme.demo.CircularGaugeView
+                        android:id="@+id/circularGauge"
+                        android:layout_width="180dp"
+                        android:layout_height="180dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="8dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="horizontal">
+
+                        <Button android:id="@+id/btnGauge0" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="0%" android:textSize="12sp" />
+                        <Button android:id="@+id/btnGauge35" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="35%" android:textSize="12sp" />
+                        <Button android:id="@+id/btnGauge78" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="78%" android:textSize="12sp" />
+                        <Button android:id="@+id/btnGauge100" android:layout_width="0dp" android:layout_height="38dp" android:layout_marginEnd="4dp" android:layout_weight="1" android:padding="0dp" android:text="100%" android:textSize="12sp" />
+                        <Button android:id="@+id/btnGaugeRand" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:padding="0dp" android:text="随机" android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+        </FrameLayout>
+    </ScrollView>
+</LinearLayout>

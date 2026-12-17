@@ -187,7 +187,7 @@ public class AnimState implements DesignReview {
         if (jArr != null && jArr.length > 0) {
             setConfigFlag(str, jArr[0]);
         }
-        return add(str, f);
+        return add((Object) str, (double) f);
     }
 
     public AnimState add(String str, int i) {
@@ -200,7 +200,7 @@ public class AnimState implements DesignReview {
         } else {
             setConfigFlag(str, 4 | getConfigFlags(str));
         }
-        return add(str, i);
+        return add((Object) str, (double) i);
     }
 
     public AnimState add(ViewProperty viewProperty, float f, long... jArr) {
@@ -215,7 +215,7 @@ public class AnimState implements DesignReview {
         if (jArr != null && jArr.length > 0) {
             setConfigFlag(floatProperty, jArr[0]);
         }
-        return add(floatProperty, f);
+        return add((Object) floatProperty, (double) f);
     }
 
     public AnimState add(FloatProperty floatProperty, int i, long... jArr) {
@@ -224,7 +224,7 @@ public class AnimState implements DesignReview {
         } else {
             setConfigFlag(floatProperty, 4 | getConfigFlags(floatProperty));
         }
-        return add(floatProperty, i);
+        return add((Object) floatProperty, (double) i);
     }
 
     public AnimState add(Object obj, double d) {
@@ -251,7 +251,7 @@ public class AnimState implements DesignReview {
         if (jArr != null && jArr.length > 0) {
             setConfigFlag(str, jArr[0]);
         }
-        return addWithInit(str, f, f2);
+        return addWithInit((Object) str, (double) f, (double) f2);
     }
 
     public AnimState addWithInit(String str, int i, int i2) {
@@ -264,7 +264,7 @@ public class AnimState implements DesignReview {
         } else {
             setConfigFlag(str, 4 | getConfigFlags(str));
         }
-        return addWithInit(str, i, i2);
+        return addWithInit((Object) str, (double) i, (double) i2);
     }
 
     public AnimState addWithInit(ViewProperty viewProperty, float f, float f2, long... jArr) {
@@ -279,7 +279,7 @@ public class AnimState implements DesignReview {
         if (jArr != null && jArr.length > 0) {
             setConfigFlag(floatProperty, jArr[0]);
         }
-        return addWithInit(floatProperty, f, f2);
+        return addWithInit((Object) floatProperty, (double) f, (double) f2);
     }
 
     public AnimState addWithInit(FloatProperty floatProperty, int i, int i2, long... jArr) {
@@ -288,7 +288,7 @@ public class AnimState implements DesignReview {
         } else {
             setConfigFlag(floatProperty, 4 | getConfigFlags(floatProperty));
         }
-        return addWithInit(floatProperty, i, i2);
+        return addWithInit((Object) floatProperty, (double) i, (double) i2);
     }
 
     public AnimState addWithInit(Object obj, double d, double d2) {
